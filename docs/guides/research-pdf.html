@@ -205,9 +205,9 @@ lixity research cite --project ./sample-project --query "reading room" \
   <a href="../screenshots/dashboard-research-timeline.webp"><img src="../screenshots/dashboard-research-timeline.webp" width="2284" height="7141" alt="Claims timeline with an order selector, calendar periods and unplaced claims" loading="lazy" decoding="async"/></a>
   <figcaption>Calendar dates on the timeline in the development checkout.</figcaption>
 </figure>
-<p>In the development checkout, choose <strong>Story order</strong> to link two events that happen one before the other, even when they have no calendar date. Choose <strong>Manuscript order</strong> to see verified quote locations in the open edition. <a href="../research/USAGE.md#story-order-and-manuscript-order">Read the story order guide</a>.</p>
+<p>In the development checkout, choose <strong>Story order</strong> to link two events that happen one before the other, even when they have no calendar date. Choose <strong>Manuscript order</strong> to see verified quote locations in the open edition. <a href="https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#story-order-and-manuscript-order">Read the story order guide</a>.</p>
 <p>Under <strong>Claim connections</strong>, choose two saved claims and the type of connection. If a claim changes later, the link keeps its earlier revision and appears for review. Edit or retract a link through its saved versions.</p>
-<div class="notice-box"><strong>Back up the archive before changing formats.</strong> A causal link requires format v6. A “happens before” link requires format v10. Check <code>lixity about --json</code> and the <a href="../research/USAGE.md#limits">compatibility table</a> for your installed build.</div>
+<div class="notice-box"><strong>Back up the archive before changing formats.</strong> A causal link requires format v6. A “happens before” link requires format v10. Check <code>lixity about --json</code> and the <a href="https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#limits">compatibility table</a> for your installed build.</div>
 <pre><code>lixity research timeline --project ./sample-project --format text
 lixity research relate --project ./sample-project FROM_CLAIM TO_CLAIM \
   --relation causes --rationale "Author interpretation for review"</code></pre>
