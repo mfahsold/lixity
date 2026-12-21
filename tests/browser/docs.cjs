@@ -1698,11 +1698,13 @@ async function checkSandboxQuotationPairs(page) {
               await expect(page.locator('html')).toHaveAttribute('lang', 'de');
               await expect(page.getByRole('link', {name: 'Vollständigen Arbeitsbereich öffnen'}))
                 .toHaveAttribute('href', '../demo/de/report.html');
+              const ownDraft = page.getByRole('region', {name: 'Mit einem eigenen Manuskript arbeiten'});
+              const download = ownDraft.locator('a[href="installation-de.html#desktop"]');
+              await expect(download).toBeVisible();
               await page.locator('#weitere-anleitungen > summary').click();
               await expect(page.getByRole('link', {name: 'Englische Demo (Warehouse 4)', exact: true}))
                 .toHaveAttribute('hreflang', 'en');
               await expect(page.locator('a[hreflang=en][href="first-look.html"]')).toBeVisible();
-              await expect(page.locator('#eigenes-manuskript + p a').first()).toHaveAttribute('href', 'installation-de.html#desktop');
               if (javaScriptEnabled) {
                 const themeName = /Darstellung: (Hell|Dunkel|System)/;
                 await expect(themeControl).toHaveAccessibleName(themeName);

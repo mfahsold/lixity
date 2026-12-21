@@ -2,46 +2,9 @@
 
 [Documentation map](README.md) · [Install Lixity](INSTALLATION.md) · [Workspace manual](WORKSPACE.md)
 
-Pick a phrase you suspect you use too often. Let Lixity find where it
-recurs, then read two of those passages. Would you keep the phrase in
-both? You can start with the example before opening your own manuscript.
-
-## Try a revision before opening a project
-
-Try the [writing workshop](demo/report.html#workshop) in your browser.
-In the development workspace, open it from the welcome screen or project
-actions. Practice creates no project. Copy any lines you want to keep
-before leaving or reloading. Check [desktop availability](guides/installation.html#desktop)
-before downloading a preview. Choose [Conflict](guides/word-echo-en.html#conflict)
-and give each answer one more line. Who has to decide what happens next?
-
-[Compare the hallway scene](guides/word-echo-en.html#repetition).
-Read A and B aloud. On a phone, tap A or B to switch. Mark the repetitions
-to see where the pause disappeared. Clear the marks to edit either draft.
-You can choose a version and return to it after trying another exercise.
-Look above each draft for word and sentence counts. A check mark beside
-the exercise title shows which version you chose.
-Copy any lines you want to keep before reloading or leaving the workspace.
-The exercise leaves your manuscript untouched.
-
-For a second pass, [read the same words with different punctuation](guides/word-echo-en.html#rhythm).
-Tap the table where you hear a pause. Then [compare two answers to Jonas](guides/word-echo-en.html#dialogue).
-Which answer would make you try the handle yourself? These are prepared
-reading exercises. Lixity does not score a character’s honesty or suspense.
-
-[Open the full draft](sandbox/index.html?lang=en&preset=rough-draft-en) to select **hall** under **Repeated words**. The exercise
-shows one prepared cut. The sandbox starts with the original, counts words
-across the longer passage and lists eligible words only from three occurrences.
-A word can drop off that list after a cut and still occur twice. Try the same
-decision in a paragraph of your own. The sandbox keeps text in your browser.
-For saved revisions use the local app and choose **Compare two versions**.
-
-Before installing, [compare two Warehouse 4 chapters](guides/first-look.html#contrast)
-or [edit a short sample in the browser exercise](sandbox/index.html). The
-read-only demo and the film show different things: the demo is an explorable
-English manuscript with research; the film shows a saved revision and export.
-Use the [download guide](guides/installation.html#desktop) for desktop previews
-or the published browser app and CLI.
+Open a draft you already have or start with an editable copy of the
+example novel. If you haven’t installed Lixity yet, you can
+[try a short revision in your browser](#try-a-revision-before-opening-a-project).
 
 <a id="the-journey-at-a-glance"></a>
 <a id="see-a-finished-example-first"></a>
@@ -69,6 +32,25 @@ unchanged until you explicitly save. If you already created the example,
 **Open a project folder** reopens your copy. In the desktop app, new and
 imported manuscripts use a new folder under `~/Lixity` by default; check the
 proposed folder in the form and change it before creating the project.
+
+## Try a revision before opening a project
+
+[Compare the hallway scene](guides/word-echo-en.html#repetition).
+Read both versions aloud, then highlight the repetitions. At which
+mention of the hall would you make a cut? To make the cut yourself,
+[edit the sample](sandbox/index.html?lang=en&preset=rough-draft-en) and
+select **hall** under **Repeated words**. Once it appears twice, it
+drops off the list, which starts at three occurrences.
+
+In the [writing workshop](guides/word-echo-en.html), you can also
+[try the same words with different punctuation](guides/word-echo-en.html#rhythm)
+or [compare two answers to Jonas](guides/word-echo-en.html#dialogue).
+The exercises run in your browser. Copy any lines you want to keep
+before you leave or reload the page.
+
+The [read-only demo](demo/report.html) lets you follow a mark back to
+the passage or a linked source. To use your own draft and save revisions,
+follow the [installation guide](guides/installation.html#desktop).
 
 ## Session checklist
 

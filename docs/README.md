@@ -1,7 +1,7 @@
 # Lixity documentation
 
-Lixity finds repeated wording, compares saved drafts and takes you back to
-the sources you linked. Start with the passage you want to revise.
+Use these guides to find a line you cut, check where a phrase keeps
+turning up or revisit a source as you revise a scene.
 [What Lixity automates and what stays with you](PRODUCT.md)
 
 Use this index to find the reference for your task. The app and its metric
@@ -11,13 +11,12 @@ and Dutch. The technical manuals are maintained in English.
 
 ## Start here
 
-Try a short [repetition exercise](guides/word-echo-en.html) before exploring the project. Compare two readings and choose which pause to keep.
-
-1. [Read the passage behind a mark](guides/first-look.html#passage) in the
-   Warehouse 4 example.
-2. [Compare two versions of a sentence](sandbox/index.html) in the browser.
-3. [Install the desktop preview](guides/installation.html#desktop) and follow
-   the [first session in your project](ONBOARDING.md).
+- [Try a different pause in the same sentence](sandbox/index.html?lang=en&practice=en-rhythm).
+  You can edit both versions in your browser without installing anything.
+- [Read the passage behind a mark](guides/first-look.html#passage) in the
+  read-only Warehouse 4 example.
+- [Install the desktop preview](guides/installation.html#desktop) to save
+  revisions in an editable example or [open your own draft](ONBOARDING.md).
 
 [Installation auf Deutsch](guides/installation-de.html#desktop) ·
 [Browser app and CLI](guides/installation.html#install) ·

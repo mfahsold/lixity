@@ -5,15 +5,18 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
 
-**Lixity is an open-source editor for revising novels.** Which line did you
-cut from the old draft? Where else does your narrator use that phrase?
-Lixity compares saved drafts and finds repeated wording across chapters.
-Open the passages side by side and decide what to keep. The built-in
-analysis runs offline on your computer.
+**Lixity helps you write and revise a novel on your own computer.** Find
+a line you cut from an earlier draft, or read the passages where two
+characters use the same turn of phrase. If you’re editing someone else’s
+draft, keep your notes with the passages you’ll want to discuss. Lixity
+is open source and its built-in analysis runs offline.
 
-[Try the writing workshop](https://lixity.de/guides/word-echo-en.html) ·
-[Explore a read-only novel project](https://lixity.de/demo/report.html) ·
-[Get the desktop preview](https://lixity.de/guides/installation.html#desktop)
+- [Try a browser exercise](https://lixity.de/guides/word-echo-en.html) to
+  revise a few lines without an account or installation.
+- [Explore a read-only novel project](https://lixity.de/demo/report.html) to
+  follow a marked passage back to its source.
+- [Download the desktop preview](https://lixity.de/guides/installation.html#desktop)
+  to open and save your own draft.
 
 <a id="what-changes-when-you-move-a-pause"></a>
 
@@ -42,8 +45,9 @@ the workshop. It runs in your browser without an account or installation.
 
 Who did you expect to walk in? A reader six chapters in might already
 know whose plate it was. Someone at a reading has only those two lines.
-When you choose a scene from your own novel, use Lixity to find the last
-mention of the missing person. What will your audience need to know?
+Try the same check in your own novel. Find the last mention of the
+person before the scene, then read the scene on its own. What will
+your audience need to know?
 
 [Read the next sentence and decide whether to cut it](https://lixity.de/guides/revise-a-manuscript.html).
 
@@ -51,9 +55,9 @@ mention of the missing person. What will your audience need to know?
 
 | What happened in the draft? | Where to start |
 | --- | --- |
-| The chapter lost its nerve after a cut. | [Read the last unchanged line in both versions.](https://lixity.de/guides/compare-novel-drafts.html) |
+| The chapter lost its nerve after a cut. | [Read the same exchange in a different order.](https://lixity.de/guides/compare-novel-drafts.html) |
 | The narrator keeps explaining a gesture. | [Try the scene without its last sentence.](https://lixity.de/guides/revise-a-manuscript.html) |
-| A character knows something too soon. | [Move one clue across a chapter break.](https://lixity.de/guides/review-story-structure.html) |
+| A character knows something too soon. | [See what changes when a clue comes earlier.](https://lixity.de/guides/review-story-structure.html) |
 | A witness could never have seen the event. | [Follow a corrected record back to the scene.](https://lixity.de/blog/lixity-095-corrected-customs-record.html) |
 
 <a id="start-here"></a>
@@ -175,15 +179,14 @@ make check
 ## Release, citation and license
 
 > **Version line:** The documentation source version is **v0.9.6**, in the pre-1.0 **0.x** line.
-> Lixity is not finished yet: 0.x remains the supported preview line until the
-> 4.0.0 stable gates pass. Tags from v1.0.0 through v3.0.1 are historical and
-> burned — their numbers are not reused. Use the latest published GitHub
-> release when choosing a download.
+> The 0.x releases are the current preview line. The release history below
+> explains the older tags and the criteria for a stable 4.0.0 release.
 
-GitHub and PyPI distribute the package from the verified release tag. The desktop
-preview and the website identify their own source commits. Use **Tools → System
-Status & Extensions** on desktop or `lixity doctor` for the local browser service
-to check which build is running.
+GitHub and PyPI publish the local browser app and command-line package. The
+[desktop download page](https://lixity.de/guides/installation.html#desktop)
+shows which installer version is available for your computer. To check the
+installed build, open **Tools → System Status & Extensions** on desktop or
+run `lixity doctor` for the local browser app.
 [Latest GitHub release](https://github.com/mfahsold/lixity/releases/latest) ·
 [v0.9.6 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.6.md) ·
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) ·

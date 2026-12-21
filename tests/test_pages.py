@@ -566,8 +566,8 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn('href="../demo/de/report.html"', german)
         self.assertIn('href="../demo/report.html" hreflang="en"', german)
         self.assertIn('src="../screenshots/dashboard-dossier-receipt.webp"', german)
-        self.assertIn("<code>lixity service start --open</code>", german)
-        self.assertIn('href="installation-de.html#restart"', german)
+        self.assertIn('href="installation-de.html#desktop"', german)
+        self.assertIn('href="installation-de.html#install"', german)
         self.assertTrue((output / "guides/first-look-de.html.md").is_file())
 
     def test_research_preview_pairs_the_harbour_print_with_each_localized_demo(self):
