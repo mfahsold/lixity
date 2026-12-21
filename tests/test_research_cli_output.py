@@ -553,7 +553,7 @@ class TestResearchCliOutput(unittest.TestCase):
             status, output, errors = self.capture(*command, *continuation)
             self.assertNotEqual(status, 0)
             self.assertEqual(output, "")
-            self.assertIn("restart the source listing from the first page", errors)
+            self.assertIn("Restart the source listing from the first page", errors)
 
     def test_invalid_paging_and_json_pager_do_not_call_archive(self):
         with (patch.object(api, "list_sources") as listing, patch.object(api, "list_sources_page") as page,

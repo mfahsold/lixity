@@ -399,7 +399,7 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
         ("extract-article article.html", "extract-article article.html --url https://example.com/article --output article.md"),
     ),
     "sources": (
-        "Omit a selector to list active sources; use show SOURCE_ID to inspect retained passages.\n"
+        "List active sources, or use show SOURCE_ID to inspect retained passages.\n"
         "JSON lists are complete by default. To page through one archive state, use --limit or --offset,\n"
         "then pass the returned next_offset and snapshot as --offset and --expected-snapshot.",
         ("sources --project ./novel --format text", "sources show SOURCE_ID --project ./novel",
@@ -938,18 +938,18 @@ def _add_terms_arguments(command: argparse.ArgumentParser, name: str) -> None:
         command.add_argument(
             "--term", help="Filter manuscript occurrence review to one configured term"
         )
-        term_edit = command.add_mutually_exclusive_group()
-        term_edit.add_argument(
+        term_action = command.add_mutually_exclusive_group()
+        term_action.add_argument(
             "--ambiguity-summary",
             action="store_true",
             help="Group ambiguous occurrences by term and chapter, with counts and first lines",
         )
-        term_edit.add_argument(
+        term_action.add_argument(
             "--set-term",
             metavar="TERM",
             help="Create or update one term/prop profile in lixity.toml",
         )
-        term_edit.add_argument(
+        term_action.add_argument(
             "--delete-term",
             metavar="TERM",
             help="Remove one term/prop profile from lixity.toml",
@@ -1294,12 +1294,12 @@ def _add_queries_arguments(command: argparse.ArgumentParser, name: str) -> None:
             type=int,
             choices=range(1, MAX_SOURCE_PAGE_SIZE + 1),
             metavar=f"1..{MAX_SOURCE_PAGE_SIZE}",
-            help=f"Sources per page (default: {SOURCE_PAGE_SIZE} when paging; also opts JSON into paging)",
+            help=f"Sources per page in text, Markdown or JSON (default {SOURCE_PAGE_SIZE} when paging)",
         )
         command.add_argument(
             "--offset",
             type=_non_negative,
-            help="Zero-based page offset (default: 0; also opts JSON into paging)",
+            help="Zero-based offset for a page (default 0)",
         )
         command.add_argument(
             "--expected-snapshot",
@@ -1469,7 +1469,7 @@ def _add_media_context_arguments(command: argparse.ArgumentParser, name: str) ->
         command.add_argument("--language", help="Override the selected project's analysis language")
         command.add_argument(
             "--expected-preview-sha256",
-            help="Apply the exact reviewed preview; refresh it after any archive write",
+            help="Apply the reviewed preview. Refresh it after any archive write",
         )
         command.add_argument("--actor", default="local-author", help="Author attribution for the revision")
     elif name in ("dossier-drafts", "dossier-from-manuscript"):

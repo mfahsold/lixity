@@ -91,7 +91,7 @@ def geography_report(summary: dict[str, Any]) -> str:
 
 
 def term_ambiguity_summary(result: dict[str, Any]) -> dict[str, Any]:
-    """Group existing flags without guessing which term a passage means."""
+    """Group flags from an existing manuscript term review."""
     groups: dict[tuple[str, int | None, str | None], dict[str, Any]] = {}
     for hit in result["occurrences"]:
         if not hit["ambiguous"]:
@@ -142,7 +142,7 @@ def manuscript_report(command: str, result: dict[str, Any], *, table: bool) -> s
         elif result["schema_version"] == "research-terms-ambiguity-local/1":
             count = result["ambiguous_count"]
             status = f"{count} flagged" if count is not None else f"source {result['source_state']}"
-            heading = f"Ambiguous manuscript terms: {result['source_path']} ({status})"
+            heading = f"Ambiguous terms in {result['source_path']} ({status})"
             headers = ("Term", "Chapter", "Occurrences", "First line")
             rows = [
                 [

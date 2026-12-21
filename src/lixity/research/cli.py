@@ -344,7 +344,7 @@ def _validate_operation(args: argparse.Namespace) -> int | None:
     if command == "sources":
         paginated = args.limit is not None or args.offset is not None
         if args.source_id and (paginated or args.expected_snapshot is not None):
-            print("[error] Paging options apply to source lists, not source details", file=sys.stderr)
+            print("[error] Omit the source ID to use paging options", file=sys.stderr)
             return 2
         if args.expected_snapshot is not None and (args.format != "json" or not paginated):
             print("[error] --expected-snapshot requires JSON source paging with --limit or --offset", file=sys.stderr)

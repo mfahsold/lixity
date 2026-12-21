@@ -1734,7 +1734,7 @@ def list_sources_page(
         raise ResearchError("Expected snapshot must be a SHA-256 digest")
     snapshot = Repository(project).snapshot()
     if expected_snapshot is not None and snapshot.digest != expected_snapshot:
-        raise ResearchConflictError("Research snapshot changed; restart the source listing from the first page")
+        raise ResearchConflictError("The archive changed. Restart the source listing from the first page.")
     result = _list_sources(snapshot)
     ordered = result["sources"]
     ordered.sort(key=lambda source: (source["title"].casefold(), source["id"]))
