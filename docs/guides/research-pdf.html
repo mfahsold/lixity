@@ -202,11 +202,12 @@ lixity research cite --project ./sample-project --query "reading room" \
   <figcaption>Open <strong>Claims &amp; evidence</strong>, switch to <strong>Timeline</strong>, follow a row to its claim and read the placement hint (<a href="../videos/research-timeline.gif">also as GIF</a>).</figcaption>
 </figure>
 <figure class="walkthrough">
-  <a href="../screenshots/dashboard-research-timeline.webp"><img src="../screenshots/dashboard-research-timeline.webp" width="2284" height="6995" alt="Claims timeline with a shared axis, placed period badges and a placement hint for free-text periods" loading="lazy" decoding="async"/></a>
-  <figcaption>The chronology strip, placed cards and the placement hint in one view.</figcaption>
+  <a href="../screenshots/dashboard-research-timeline.webp"><img src="../screenshots/dashboard-research-timeline.webp" width="2284" height="7141" alt="Claims timeline with an order selector, calendar periods and unplaced claims" loading="lazy" decoding="async"/></a>
+  <figcaption>Calendar dates on the timeline in the development checkout.</figcaption>
 </figure>
-<p>Under <strong>Cause and effect claims</strong>, choose a proposed cause and effect, review their saved versions and save your interpretation explicitly. A later claim edit leaves the link pinned to its earlier versions and marks it for review. Edit or retract through the shared revision editor; earlier interpretations remain in history. Self-links are rejected, cycles are allowed, and no causal truth or additional links are inferred.</p>
-<div class="notice-box"><strong>Before the first causal save:</strong> back up the complete archive. A saved causal link requires record/manifest v6 support. Product numbers and archive capabilities are independent. Check <code>lixity about --json</code> and the <a href="https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#limits">current compatibility table</a>; older physical stores may also need the explicit manifest migration. Reading the timeline changes no record schema.</div>
+<p>In the development checkout, choose <strong>Story order</strong> to link two events that happen one before the other, even when they have no calendar date. Choose <strong>Manuscript order</strong> to see verified quote locations in the open edition. <a href="../research/USAGE.md#story-order-and-manuscript-order">Read the story order guide</a>.</p>
+<p>Under <strong>Claim connections</strong>, choose two saved claims and the type of connection. If a claim changes later, the link keeps its earlier revision and appears for review. Edit or retract a link through its saved versions.</p>
+<div class="notice-box"><strong>Back up the archive before changing formats.</strong> A causal link requires format v6. A “happens before” link requires format v10. Check <code>lixity about --json</code> and the <a href="../research/USAGE.md#limits">compatibility table</a> for your installed build.</div>
 <pre><code>lixity research timeline --project ./sample-project --format text
 lixity research relate --project ./sample-project FROM_CLAIM TO_CLAIM \
   --relation causes --rationale "Author interpretation for review"</code></pre>

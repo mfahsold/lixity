@@ -157,6 +157,9 @@ server.serve_forever()
         await page.locator('#research-revision-options').evaluate(element => {element.open = true;});
         assert.equal(await page.locator('#research-revision-field-from_claim_id').inputValue(), fixture.claims[1]);
         assert.equal(await page.locator('#research-revision-field-to_claim_revision').inputValue(), '1', 'The old reviewed pin survives endpoint revision');
+        await page.locator('#research-revision-field-relation').selectOption('precedes');
+        assert.equal(await page.locator('#research-revision-field-relation-compatibility').isVisible(), true);
+        await page.locator('#research-revision-field-relation').selectOption('causes');
         await page.locator('#research-revision-field-state').selectOption('retracted');
         await page.locator('input[name=research_revision_change_kind][value=correction]').check();
         await page.locator('#research-revision-reason').fill('Synthetic retraction preserves prior interpretation history.');

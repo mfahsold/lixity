@@ -484,10 +484,11 @@ while typing, delayed list refresh, complete association options and their
 selected values. It inspects all seven languages at 1440 and 320 pixels and saves
 screenshots under `/tmp/lixity-list-filters-*`.
 
-The research-chronology suite checks the read-only claim timeline, explicit
-cause/effect saves and revisions, keyword evidence selection, stale project and
-draft responses, and inert data in all seven languages at 1440 and 320 pixels.
-It uses a disposable archive and retains only temporary synthetic screenshots.
+The research-chronology suite checks calendar dates, a saved order link and
+the opposite order of the verified manuscript anchors. It also checks
+causal link revisions, the archive format notice, keyword evidence selection,
+delayed responses and inert data. It uses a disposable archive and exercises
+all seven languages at 1440 and 320 pixels.
 
 The ui-usability suite holds real synthetic HTTP create responses to check
 single pending saves, preservation of newer drafts, nearby feedback, guarded

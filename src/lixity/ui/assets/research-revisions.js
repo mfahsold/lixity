@@ -408,6 +408,18 @@ if (researchRevisionDialog) {
         if (!spec.reference) field.value = Array.isArray(value) ? value.join(", ") : String(value || "");
         field.required = Boolean(spec.required);
         group.appendChild(field);
+        if (revisionState.kind === "claim_relation" && spec.name === "relation") {
+          var archiveSchema = document.getElementById("r-relation-form").dataset.archiveSchema;
+          if (Number(archiveSchema || String(record.schema_version).split("/").pop()) < 10) {
+            var notice = document.createElement("p");
+            notice.className = "ctl-note";
+            notice.id = id + "-compatibility";
+            notice.textContent = uiLabel("research_relation_story_compatibility");
+            notice.hidden = field.value !== "precedes";
+            field.addEventListener("change", function() { notice.hidden = field.value !== "precedes"; });
+            group.appendChild(notice);
+          }
+        }
         if (spec.type === "textarea" && spec.name === "body" && window.LixityMarkdownEditor) {
           window.LixityMarkdownEditor.mount(field);
         }

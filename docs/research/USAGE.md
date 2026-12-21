@@ -1089,7 +1089,8 @@ In **Story order**, use **Link two events** and select **happens before**
 to place the departure before the return. The link accepts claims without
 calendar dates. The view shows exact sequences where the saved links determine
 the order, displays explicit links for partial sequences, and shows conflicting
-order or links that need a revision review.
+order or links that need a revision review. A dossier view includes relations
+whose two claims belong to the selected dossier.
 
 Choose **Manuscript order** to see verified saved quote locations in the
 open edition. The same events can appear in the reverse order in that view.

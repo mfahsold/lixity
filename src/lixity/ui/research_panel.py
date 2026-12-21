@@ -793,15 +793,15 @@ class _ResearchPanel:
         L = self.L
         # Tab Pane: Timeline (top-level direct access to recorded chronology).
         parts.append(pane("timeline"))
-        if live:
-            parts.append(
-                f'<div class="research-timeline-controls"><label for="r-timeline-mode">{L("research_timeline_mode")}</label>'
-                f'<select id="r-timeline-mode" class="ctl"><option value="calendar">{L("research_timeline_calendar")}</option>'
-                f'<option value="story">{L("research_timeline_story")}</option>'
-                f'<option value="reading">{L("research_timeline_reading")}</option></select>'
-                f'<button type="button" class="ctl" id="r-add-story-link" hidden>{L("research_relation_add_precedes")}</button>'
-                '</div>'
-            )
+        visibility = "" if live else " hidden"
+        parts.append(
+            f'<div class="research-timeline-controls" data-requires-live{visibility}><label for="r-timeline-mode">{L("research_timeline_mode")}</label>'
+            f'<select id="r-timeline-mode" class="ctl"><option value="calendar">{L("research_timeline_calendar")}</option>'
+            f'<option value="story">{L("research_timeline_story")}</option>'
+            f'<option value="reading">{L("research_timeline_reading")}</option></select>'
+            f'<button type="button" class="ctl" id="r-add-story-link" hidden>{L("research_relation_add_precedes")}</button>'
+            '</div>'
+        )
         parts.append(
             f'<div id="research-claims-timeline" aria-live="polite">{loading_state(label(labels, "research_loading"))}</div>'
         )

@@ -138,7 +138,9 @@ class ResearchRoutesMixin(ResponseMixin):
             with self._workspace_lock:
                 if self.get_research_root() != root or (context is None and self.source_input):
                     raise ResearchConflictError("Selected research project changed; refresh before continuing")
-                if context is not None and not self._manuscript_context_still_current(context):
+                if context is not None and not self._manuscript_context_still_current(
+                    context, stale_message="The selected manuscript changed. Reopen the timeline.",
+                ):
                     return
                 self._json({"ok": True, **data})
         except (ResearchError, OSError, ValueError, TypeError) as exc:

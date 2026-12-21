@@ -9609,6 +9609,12 @@ function updateResearchRelationControls() {
   var to = document.getElementById("r-relation-to").value;
   save.disabled = researchRelationPending || !researchContextToken() || !researchClaimsSnapshot ||
     !researchClaimChoices[from] || !researchClaimChoices[to] || from === to;
+  var type = document.getElementById("r-relation-type");
+  if (type) {
+    var schema = Number(type.form.dataset.archiveSchema || 0);
+    document.getElementById("r-relation-compatibility").hidden = type.value !== "causes" || schema >= 6;
+    document.getElementById("r-story-link-compatibility").hidden = type.value !== "precedes" || schema >= 10;
+  }
 }
 
 function researchTimelineScale(entry) {
@@ -9659,11 +9665,15 @@ function researchTimelineEntry(entry, compactMode) {
   var scale = researchTimelineScale(entry);
   var scope = [entry.place, (entry.actors || []).join(", ")].filter(Boolean).join(" · ");
   var authored = entry.time_period ? uiLabel("research_scope_time") + " " + entry.time_period : "";
-  var details = [authored, scope].filter(Boolean).join(" · ");
+  var position = Number.isInteger(entry.start_line) ? uiCountFormat(
+    "research_dossier_character_lines", entry.end_line - entry.start_line + 1,
+    {start: entry.start_line, end: entry.end_line}
+  ) : "";
+  var details = [entry.chapter_title, position, authored, scope].filter(Boolean).join(" · ");
   var fullText = String(entry.statement || "");
   var longStatement = Boolean(compactMode) && fullText.length > 180;
   var shortText = longStatement ? (fullText.slice(0, 180).trim() + "…") : fullText;
-  return '<li id="' + researchTimelineAnchor(entry.claim_id) + '" data-claim-id="' + escapeHtml(entry.claim_id) +
+  return '<li id="' + researchTimelineAnchor(entry.link_id || entry.claim_id) + '" data-claim-id="' + escapeHtml(entry.claim_id) +
     '"><article class="research-card">' +
     (scale ? '<p class="research-timeline-scale"><span>' + escapeHtml(scale) + '</span></p>' : '') +
     '<h4>' + escapeHtml(entry.title) + '</h4>' +
@@ -9825,6 +9835,59 @@ function researchRelationEndpoint(endpoint) {
     ' · ' + escapeHtml(uiLabel("research_confidence_" + endpoint.confidence));
 }
 
+function researchRelationCard(relation) {
+  var predicate = relation.relation === "precedes" ? "research_relation_precedes" : "research_relation_causes";
+  return '<article class="research-card research-relation-card" data-relation-id="' + escapeHtml(relation.relation_id) + '">' +
+    '<p class="research-relation-endpoints"><span>' + researchRelationEndpoint(relation.from_claim) + '</span><strong>' +
+    escapeHtml(uiLabel(predicate)) + '</strong><span>' + researchRelationEndpoint(relation.to_claim) + '</span></p>' +
+    '<p class="ctl-note">' + escapeHtml(uiLabel("research_relation_" + relation.state)) + '</p>' +
+    (relation.rationale ? '<p class="research-timeline-statement">' + escapeHtml(relation.rationale) + '</p>' : '') +
+    (relation.review_needed ? '<p class="ctl-status err">' + escapeHtml(uiLabel("research_relation_review")) + '</p>' : '') +
+    researchRevisionActions("claim_relation", relation.relation_id) + '</article>';
+}
+
+function renderResearchRelativeTimeline(host, timeline) {
+  function heading(key) {
+    return '<h3>' + escapeHtml(uiLabel(key)) + '</h3>';
+  }
+  function note(key) {
+    return '<p class="ctl-note">' + escapeHtml(uiLabel(key)) + '</p>';
+  }
+  function rows(entries, ordered) {
+    var list = ordered ? "ol" : "ul";
+    return '<' + list + ' class="research-timeline">' + entries.map(function(entry) {
+      return researchTimelineEntry(entry, false);
+    }).join("") + '</' + list + '>';
+  }
+  var unplaced = timeline.unplaced || [];
+  var content;
+  var unplacedHeading;
+  if (timeline.mode === "story") {
+    var groups = timeline.groups || [];
+    var review = timeline.review_needed || [];
+    content = groups.map(function(group) {
+      var links = "";
+      if (group.state !== "ordered") {
+        var claims = new Map(group.entries.map(function(entry) { return [entry.claim_id, entry]; }));
+        links = '<ul class="research-timeline">' + group.relations.map(function(relation) {
+          return '<li>' + researchRelationEndpoint(claims.get(relation.from_claim_id)) + ' ' +
+            '<strong>' + escapeHtml(uiLabel("research_relation_precedes")) + '</strong> ' +
+            researchRelationEndpoint(claims.get(relation.to_claim_id)) + '</li>';
+        }).join("") + '</ul>';
+      }
+      return heading("research_timeline_story_" + group.state) + links + rows(group.entries, group.state === "ordered");
+    }).join("") || note("research_timeline_story_empty");
+    if (review.length) content += heading("research_timeline_story_review") + review.map(researchRelationCard).join("");
+    unplacedHeading = "research_timeline_story_unplaced";
+  } else {
+    var entries = timeline.entries || [];
+    content = entries.length ? rows(entries, true) : note("research_timeline_reading_empty");
+    if (timeline.source_state !== "available") content = note("research_timeline_source_unavailable");
+    unplacedHeading = "research_timeline_reading_unplaced";
+  }
+  host.innerHTML = content + (unplaced.length ? heading(unplacedHeading) + rows(unplaced, false) : "");
+}
+
 async function refreshResearchClaimProjections() {
   var request = ++researchProjectionRead;
   var activeResearchTab = document.querySelector('.research-tabs [data-rtab].active');
@@ -9833,6 +9896,11 @@ async function refreshResearchClaimProjections() {
   var timelineHost = document.getElementById("research-claims-timeline");
   var relationsHost = document.getElementById("research-claim-relations");
   if (!timelineHost || !relationsHost) return;
+  var mode = document.getElementById("r-timeline-mode");
+  var timelineMode = mode && !window.LixitySite.readOnly ? mode.value : "calendar";
+  var toolContext = timelineMode === "reading" && window.LixityResearchTools && window.LixityResearchTools.context();
+  var addStoryLink = document.getElementById("r-add-story-link");
+  if (addStoryLink) addStoryLink.hidden = timelineMode !== "story" || !researchContextToken();
   ["from", "to"].forEach(function(role) {
     var select = document.getElementById("r-relation-" + role), previous = select.value;
     select.innerHTML = '<option value="">' + escapeHtml(uiLabel("research_select_claim")) + '</option>' +
@@ -9844,45 +9912,55 @@ async function refreshResearchClaimProjections() {
   syncAllSearchableSelects();
   updateResearchRelationControls();
   var include = document.getElementById("r-relation-retracted").checked;
-  var responses = await Promise.all([researchApiGet("research/timeline"),
+  var timelineEndpoint = "research/timeline" + (timelineMode === "calendar" ? "" : "?mode=" + timelineMode);
+  var responses = await Promise.all([researchApiGet(timelineEndpoint),
     researchApiGet("research/claim-relations?include_retracted=" + include)]);
-  if (request !== researchProjectionRead || !responses.every(function(data) {return acceptResearchContext(context, data);})) return;
+  if (request !== researchProjectionRead || !responses.every(function(data) {return acceptResearchContext(context, data);}) ||
+      (toolContext && toolContext !== window.LixityResearchTools.context())) return;
   var timeline = responses[0], relations = responses[1];
   var datedRows = timeline.dated || [], unplacedRows = timeline.unplaced || [];
-  if (timeline.ok) {
+  if (timeline.ok && timelineMode === "calendar") {
     researchTimelineRenderInteractive(timelineHost, datedRows, unplacedRows);
+  } else if (timeline.ok) {
+    renderResearchRelativeTimeline(timelineHost, timeline);
   } else {
     timelineHost.innerHTML = '<p class="ctl-note">' + escapeHtml(timeline.message || uiLabel("research_load_claims_failed")) + '</p>';
   }
   var callout = document.getElementById("r-timeline-callout");
-  if (callout && timeline.ok) {
-    callout.textContent = uiFormat("research_timeline_callout", {
+  if (callout) {
+    callout.hidden = !timeline.ok || timelineMode !== "calendar";
+    if (!callout.hidden) callout.textContent = uiFormat("research_timeline_callout", {
       dated: datedRows.length, total: datedRows.length + unplacedRows.length});
-    callout.hidden = false;
   }
   if (!relations.ok) {
     relationsHost.textContent = relations.message || uiLabel("research_load_claims_failed");
     return;
   }
-  var schema = Number(String(relations.archive_schema_version || "").split("/").pop());
-  document.getElementById("r-relation-compatibility").hidden = schema >= 6;
+  document.getElementById("r-relation-form").dataset.archiveSchema = String(relations.archive_schema_version || "").split("/").pop();
+  updateResearchRelationControls();
   if (!researchContextToken()) document.getElementById("r-relation-status").textContent = uiLabel("research_relation_unavailable");
-  relationsHost.innerHTML = (relations.relations || []).map(function(relation) {
-    return '<article class="research-card research-relation-card" data-relation-id="' + escapeHtml(relation.relation_id) + '">' +
-      '<p class="research-relation-endpoints"><span>' + researchRelationEndpoint(relation.from_claim) + '</span><strong>' +
-      escapeHtml(uiLabel("research_relation_causes")) + '</strong><span>' + researchRelationEndpoint(relation.to_claim) + '</span></p>' +
-      '<p class="ctl-note">' + escapeHtml(uiLabel("research_relation_" + relation.state)) + '</p>' +
-      (relation.rationale ? '<p class="research-timeline-statement">' + escapeHtml(relation.rationale) + '</p>' : '') +
-      (relation.review_needed ? '<p class="ctl-status err">' + escapeHtml(uiLabel("research_relation_review")) + '</p>' : '') +
-      researchRevisionActions("claim_relation", relation.relation_id) + '</article>';
-  }).join("") || '<p class="ctl-note">' + escapeHtml(uiLabel("research_relation_empty")) + '</p>';
+  relationsHost.innerHTML = (relations.relations || []).map(researchRelationCard).join("") ||
+    '<p class="ctl-note">' + escapeHtml(uiLabel("research_relation_empty")) + '</p>';
 }
 
 document.addEventListener("change", function(event) {
-  if (["r-relation-from", "r-relation-to"].includes(event.target.id)) updateResearchRelationControls();
+  if (["r-relation-from", "r-relation-to", "r-relation-type"].includes(event.target.id)) updateResearchRelationControls();
   if (event.target.id === "r-relation-retracted") refreshResearchClaimProjections();
+  if (event.target.id === "r-timeline-mode") {
+    document.getElementById("research-claims-timeline").textContent = uiLabel("research_loading");
+    refreshResearchClaimProjections();
+  }
 });
 document.addEventListener("click", function(event) {
+  if (event.target.id === "r-add-story-link") {
+    document.getElementById("research-tab-claims").click();
+    document.getElementById("r-relation-composer").open = true;
+    var relationType = document.getElementById("r-relation-type");
+    relationType.value = "precedes";
+    updateResearchRelationControls();
+    relationType.focus();
+    return;
+  }
   if (event.target.id === "r-find-passage") {
     if (!researchEvidenceDraft) researchEvidenceReview = reviewedEvidenceClaim();
     document.getElementById("r-search-scope").value = "sources";
@@ -9896,23 +9974,25 @@ if (researchRelationForm) researchRelationForm.addEventListener("submit", async 
   event.preventDefault();
   if (researchRelationPending) return;
   var from = document.getElementById("r-relation-from"), to = document.getElementById("r-relation-to");
+  var type = document.getElementById("r-relation-type");
   var rationale = document.getElementById("r-relation-rationale"), reading = document.getElementById("r-relation-status");
   var fromClaim = researchClaimChoices[from.value], toClaim = researchClaimChoices[to.value];
   if (!fromClaim || !toClaim || from.value === to.value || !researchContextToken() || !researchClaimsSnapshot) {
     reading.textContent = uiLabel("research_relation_required"); return;
   }
-  var context = researchReadContext(), submitted = {from: from.value, to: to.value, rationale: rationale.value};
+  var context = researchReadContext(), submitted = {from: from.value, to: to.value, relation: type.value, rationale: rationale.value};
   researchRelationPending = true; updateResearchRelationControls();
   document.getElementById("r-relation-save").setAttribute("aria-busy", "true");
   try {
     var result = await researchApiPost("research-claim-relation", {project_id: context.projectId,
       expected_snapshot: researchClaimsSnapshot, from_claim_id: from.value, to_claim_id: to.value,
       from_claim_revision: fromClaim.revision, to_claim_revision: toClaim.revision,
-      relation: "causes", rationale: rationale.value.trim() || null});
+      relation: submitted.relation, rationale: submitted.rationale.trim() || null});
     if (!acceptResearchContext(context, result)) return;
     reading.textContent = result.ok ? uiLabel("research_relation_saved") : result.message || uiLabel("research_relation_unavailable");
     if (result.ok) {
-      if (from.value === submitted.from && to.value === submitted.to && rationale.value === submitted.rationale) {
+      if (from.value === submitted.from && to.value === submitted.to &&
+          type.value === submitted.relation && rationale.value === submitted.rationale) {
         from.value = ""; to.value = ""; rationale.value = "";
       }
       await refreshResearchClaims();
@@ -13783,7 +13863,8 @@ if (researchRevisionDialog) {
       {name: "from_claim_revision", label: "research_revision_from_claim_revision", type: "number"},
       {name: "to_claim_id", label: "research_relation_to", type: "reference", reference: "claim", required: true},
       {name: "to_claim_revision", label: "research_revision_to_claim_revision", type: "number"},
-      {name: "relation", label: "research_relation_field", type: "select", options: [["causes", "research_relation_causes"]]},
+      {name: "relation", label: "research_relation_type", type: "select", options: [
+        ["causes", "research_relation_causes"], ["precedes", "research_relation_precedes"]]},
       {name: "state", label: "research_relation_state", required: true, type: "select", options: [
         ["active", "research_relation_active"], ["retracted", "research_relation_retracted"]]},
       {name: "rationale", label: "research_link_rationale", readLabel: "research_read_rationale", type: "textarea"}
@@ -13981,6 +14062,18 @@ if (researchRevisionDialog) {
         if (!spec.reference) field.value = Array.isArray(value) ? value.join(", ") : String(value || "");
         field.required = Boolean(spec.required);
         group.appendChild(field);
+        if (revisionState.kind === "claim_relation" && spec.name === "relation") {
+          var archiveSchema = document.getElementById("r-relation-form").dataset.archiveSchema;
+          if (Number(archiveSchema || String(record.schema_version).split("/").pop()) < 10) {
+            var notice = document.createElement("p");
+            notice.className = "ctl-note";
+            notice.id = id + "-compatibility";
+            notice.textContent = uiLabel("research_relation_story_compatibility");
+            notice.hidden = field.value !== "precedes";
+            field.addEventListener("change", function() { notice.hidden = field.value !== "precedes"; });
+            group.appendChild(notice);
+          }
+        }
         if (spec.type === "textarea" && spec.name === "body" && window.LixityMarkdownEditor) {
           window.LixityMarkdownEditor.mount(field);
         }

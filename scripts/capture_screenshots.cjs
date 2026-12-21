@@ -437,7 +437,7 @@ async function main() {
         await page.locator('[data-rtab="claims"]').click();
         await page.locator('#r-open-timeline').click();
         await page.waitForFunction(() => document.querySelector('#research-claims-timeline .research-timeline-strip-row'));
-        await save(capture.target, '#research-claims-timeline');
+        await save(capture.target, '#rtab-timeline');
       } else if (name.startsWith('dashboard-research-claims')) {
         await selectView('research');
         await page.locator('[data-rtab="claims"]').click();

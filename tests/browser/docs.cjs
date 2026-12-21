@@ -665,6 +665,7 @@ async function checkResearchDemo(page, javaScriptEnabled, width, colorScheme) {
   await maybeScreenshot(emptyClaim, {path: path.join(artifacts, `research-empty-evidence-${width}-${colorScheme}.png`)});
   await page.locator('#r-open-timeline').click();
   await expect(page.locator('#research-claims-timeline .research-timeline-strip-row')).toHaveCount(8);
+  await expect(page.locator('#r-timeline-mode')).toBeHidden();
   await expect(page.locator('#research-claims-timeline .research-timeline-unplaced > li')).toHaveCount(2);
   await expect(page.locator('#research-claims-timeline')).toContainText('present day');
   await page.locator('#research-tab-claims').click();

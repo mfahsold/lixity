@@ -793,7 +793,8 @@ async function refreshResearchClaimProjections() {
   var relationsHost = document.getElementById("research-claim-relations");
   if (!timelineHost || !relationsHost) return;
   var mode = document.getElementById("r-timeline-mode");
-  var timelineMode = mode ? mode.value : "calendar";
+  var timelineMode = mode && !window.LixitySite.readOnly ? mode.value : "calendar";
+  var toolContext = timelineMode === "reading" && window.LixityResearchTools && window.LixityResearchTools.context();
   var addStoryLink = document.getElementById("r-add-story-link");
   if (addStoryLink) addStoryLink.hidden = timelineMode !== "story" || !researchContextToken();
   ["from", "to"].forEach(function(role) {
@@ -810,7 +811,8 @@ async function refreshResearchClaimProjections() {
   var timelineEndpoint = "research/timeline" + (timelineMode === "calendar" ? "" : "?mode=" + timelineMode);
   var responses = await Promise.all([researchApiGet(timelineEndpoint),
     researchApiGet("research/claim-relations?include_retracted=" + include)]);
-  if (request !== researchProjectionRead || !responses.every(function(data) {return acceptResearchContext(context, data);})) return;
+  if (request !== researchProjectionRead || !responses.every(function(data) {return acceptResearchContext(context, data);}) ||
+      (toolContext && toolContext !== window.LixityResearchTools.context())) return;
   var timeline = responses[0], relations = responses[1];
   var datedRows = timeline.dated || [], unplacedRows = timeline.unplaced || [];
   if (timeline.ok && timelineMode === "calendar") {
