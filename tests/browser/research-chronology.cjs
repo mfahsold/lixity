@@ -125,7 +125,8 @@ server.serve_forever()
         if (!await page.locator('#r-relation-composer').evaluate(node => node.open)) await page.locator('#r-relation-composer > summary').click();
         await page.locator('#r-relation-from').selectOption(fixture.claims[1]);
         await page.locator('#r-relation-to').selectOption(fixture.claims[0]);
-        assert.equal(await page.locator('#r-relation-compatibility').isVisible(), true);
+        assert.equal(await page.locator('#r-relation-compatibility').isVisible(), false,
+          'The fixture already supports causal links through its newer manuscript anchor format');
         await page.locator('#r-relation-rationale').fill('Synthetic authored cause/effect interpretation.');
         await page.waitForFunction(() => !document.querySelector('#r-relation-save').disabled);
         let releaseRelation, relationAccepted;
