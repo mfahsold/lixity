@@ -11,12 +11,13 @@ and Dutch. The technical manuals are maintained in English.
 
 ## Start here
 
+- [Download the desktop app preview](guides/installation.html#desktop) for
+  macOS, Windows or Linux. [Open your own draft or an editable example](ONBOARDING.md).
+- [Watch how a receipt changes a sentence](https://lixity.de/#product-tour-preview),
+  then [follow the same evidence yourself](guides/first-look.html#receipt) in
+  the read-only Warehouse 4 example.
 - [Try a different pause in the same sentence](sandbox/index.html?lang=en&practice=en-rhythm).
   You can edit both versions in your browser without installing anything.
-- [Read the passage behind a mark](guides/first-look.html#passage) in the
-  read-only Warehouse 4 example.
-- [Install the desktop preview](guides/installation.html#desktop) to save
-  revisions in an editable example or [open your own draft](ONBOARDING.md).
 
 [Installation auf Deutsch](guides/installation-de.html#desktop) ·
 [Browser app and CLI](guides/installation.html#install) ·
@@ -30,6 +31,8 @@ and Dutch. The technical manuals are maintained in English.
 | Find counted text or compare chapters | [Analysis overview and reading marks](WORKSPACE.md#explore-language-in-the-browser) · [Read a difference in context](guides/interpretation.html) | [Metric reference](guides/metrics/en.html) · [Analysis commands](USAGE.md#linguistic-text-analysis) |
 | Record a review decision or reopen a deferred finding | [Save review decisions](WORKSPACE.md#save-review-decisions) · [Review literary evidence across revisions](WORKSPACE.md#review-literary-evidence-across-revisions) | [CLI and storage](USAGE.md#lixity-analysis-review) |
 | Follow a quotation or review a character dossier | [Dossier beside the manuscript](WORKSPACE.md#read-a-dossier-beside-the-manuscript) · [Review a draft dossier](ONBOARDING.md#review-a-manuscript-dossier) | [Research manual](research/USAGE.md#find-a-task) |
+| Check when an event happened and when the reader learns about it | [Story and manuscript order in the development checkout](research/USAGE.md#story-order-and-manuscript-order) | [Timeline and claim connections](research/USAGE.md#claim-chronology-and-causeeffect-links) |
+| Find which details in a dossier still need a check | [Dossier gap report in the development CLI](research/USAGE.md#research-gap-reports) | [Review links in context](WORKSPACE.md#research-in-context) |
 | Retain material from Zotero or scanned PDFs | [First Zotero capture](ONBOARDING.md#first-zotero-capture) | [Zotero](research/USAGE.md#zotero-desktop-bridge) · [PDF extraction and OCR](research/USAGE.md#self-hosted-pdf-and-ocr-extraction) |
 | Share a manuscript, dossier or reading website | [Manuscript PDF](WORKSPACE.md#download-a-manuscript-pdf) · [Dossier PDF](WORKSPACE.md#download-a-dossier-pdf) · [Reading website](WORKSPACE.md#export-a-reading-website) | [PDF layouts](USAGE.md#lixity-pdf) · [Dossier PDF contents](research/USAGE.md#download-a-dossier-as-pdf) · [Website scope](USAGE.md#lixity-export-site) |
 | Prepare a confidential editorial handoff | [Open the agreement generator](USAGE.md#nda-agreements) | [Template fields and generation contract](AGENT_HTTP.md#confidentiality-agreement-generation) |

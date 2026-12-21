@@ -82,6 +82,9 @@ maintained procedure for each task; UI and CLI use the same project archive.
 | Record an assertion, its evidence and an author decision | [Create the linked records](#record-a-claim-evidence-and-an-author-decision) |
 | Associate a manuscript quotation with a claim | [Exact selection, retention and review](#associate-a-manuscript-quote-with-a-claim) |
 | Review claim dates or cause/effect links | [Claim chronology](#claim-chronology-and-causeeffect-links) |
+| Compare the order of events with the order in your draft | [Story order and manuscript order](#story-order-and-manuscript-order) |
+| Check which claims in a dossier still need evidence or review | [Research gap reports](#research-gap-reports) |
+| List the retained sources in batches | [Read reports in the terminal](#read-reports-in-the-terminal) |
 | Track configured terms and props | [Terms and boundary policies](#configured-terms-props-and-boundary-policies) |
 | Edit a record and handle a concurrent change | [Native editing](#native-editing-and-history), [guarded CLI update](#update-one-reviewed-record), [draft conflicts](#resolve-conflicting-drafts) |
 | Edit a dossier body, section or opening text | [Markdown round trip](#edit-an-exported-markdown-dossier), [section editing](#work-on-one-dossier-section), [preamble](#edit-the-dossier-preamble-explicitly) |
@@ -1010,9 +1013,8 @@ an error. Python and MCP accept the same optional `dossier_id` and
 <a id="claim-chronology-and-causeeffect-links-since-v300"></a>
 ### Claim chronology and cause/effect links
 
-In **Research** -> **Timeline** (a direct top-level tab alongside **Dossiers**,
-**Claims**, and **Decisions**), current claim revisions are organized by their
-recorded `time_period`. **Claims** returns to the ordinary claim cards.
+Open **Research → Timeline** to see current claim revisions in calendar order
+by their recorded `time_period`. **Claims & evidence** returns to the claim cards.
 Each dated claim shows its placed calendar range, both sections carry a count,
 and the view names the recognized formats and how to place a claim. Every period
 label is preserved and the record's creation date is never substituted. Opening

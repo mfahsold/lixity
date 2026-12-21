@@ -11,12 +11,12 @@ characters use the same turn of phrase. If you’re editing someone else’s
 draft, keep your notes with the passages you’ll want to discuss. Lixity
 is open source and its built-in analysis runs offline.
 
-- [Try a browser exercise](https://lixity.de/guides/word-echo-en.html) to
-  revise a few lines without an account or installation.
-- [Explore a read-only novel project](https://lixity.de/demo/report.html) to
+- [Download the desktop app preview](https://lixity.de/guides/installation.html#desktop)
+  for macOS, Windows or Linux to open and save your own draft.
+- [Watch the product tour](https://lixity.de/#product-tour-preview) to see how
+  a receipt changes a sentence in the example novel.
+- [Open the read-only example novel](https://lixity.de/demo/report.html) to
   follow a marked passage back to its source.
-- [Download the desktop preview](https://lixity.de/guides/installation.html#desktop)
-  to open and save your own draft.
 
 <a id="what-changes-when-you-move-a-pause"></a>
 
@@ -105,8 +105,6 @@ Measurements such as sentence length and repetition point to passages worth
 rereading. Use the surrounding text to make the editorial decision.
 [Validation and limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md)
 
-<a id="try-the-development-version"></a>
-
 ## Try the 0.9.6 preview
 
 Use a copy of your project to try these workflows in the CLI and browser
@@ -128,11 +126,24 @@ for the version and signing status of each desktop build.
   to include reviews in a backup.
   [Publication tasks](https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#keep-track-of-publication-tasks)
 
+<a id="try-the-development-version"></a>
+
+## In the development checkout
+
+- **The flashback comes later in the book. When did it happen?** Record what
+  happens first, then switch to manuscript order to see where the linked
+  passages appear in the open edition.
+  [Story and manuscript order](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#story-order-and-manuscript-order)
+- **Which details in this dossier still need a check?** Review source links,
+  manuscript links and pending decisions in one CLI report.
+  [Research gap reports](https://github.com/mfahsold/lixity/blob/main/docs/research/USAGE.md#research-gap-reports)
+
 ## Use the analysis engine
 
 Use the CLI for repeatable file analysis. Choose `--language auto` to opt
-into detection. The same engine supports the Python and local HTTP APIs and
-the read-only MCP server.
+into detection. The same engine supports the Python and local HTTP APIs.
+The MCP server exposes read-only tools by default, with quotation review
+writes available by opt-in for one project.
 [Commands and configuration](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md) ·
 [Automation contracts](https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md) ·
 [Agent skill](https://github.com/mfahsold/lixity/blob/main/skills/lixity/SKILL.md)
