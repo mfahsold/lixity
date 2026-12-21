@@ -194,7 +194,7 @@ COMMAND_DEFINITIONS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ),
     (
         "relate",
-        "Record, inspect or revise an authored cause/effect assertion between claims",
+        "Record, inspect or revise an authored cause or precedence relation between claims",
         "Dossiers, claims and decisions",
         (),
     ),
@@ -262,7 +262,7 @@ COMMAND_DEFINITIONS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("cite", "Resolve an immutable source passage", "Search and review", ()),
     (
         "timeline",
-        "Read a conservative chronology from recorded claim periods",
+        "Read recorded calendar dates, authored story order or manuscript reading order",
         "Search and review",
         (),
     ),
@@ -517,12 +517,13 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
         ),
     ),
     "relate": (
-        "Omit both endpoints to list relationships; supply both to save a cause/effect assertion.\n"
+        "Omit both endpoints to list relationships; supply both to save an authored connection.\n"
         "Use --relation-id with --inspect/--history/--update for existing records.\n"
-        "These are authored interpretations, not established causal findings.",
+        "Use precedes to record that one event happens before the other in the story.",
         (
             "relate --project ./novel",
             "relate FROM_CLAIM TO_CLAIM --project ./novel --relation causes",
+            "relate EARLIER_CLAIM LATER_CLAIM --project ./novel --relation precedes",
         ),
     ),
     "link-evidence": (
@@ -595,9 +596,10 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
         ("cite --project ./novel --passage PASSAGE_ID",),
     ),
     "timeline": (
-        "Read chronology derived from recorded claim periods; uncertain or unparseable dates remain\n"
-        "explicit. This does not establish historical chronology or create claim revisions.",
-        ("timeline --project ./novel --format text",),
+        "Read calendar periods, authored precedence or verified anchor locations in one manuscript.",
+        ("timeline --project ./novel --format text",
+         "timeline --project ./novel --mode story",
+         "timeline --project ./novel --mode reading --edition de"),
     ),
     "matrix": (
         "Export current claims, evidence links and author decisions. --output writes a report file\n"
@@ -1590,21 +1592,33 @@ def _add_records_arguments(command: argparse.ArgumentParser, name: str) -> None:
         )
         command.add_argument("--tags", help="Comma-separated tags")
     elif name == "timeline":
+        from .timeline import TIMELINE_MODES
+
         command.add_argument(
             "--dossier-id", help="Limit chronology to claims associated with this dossier"
         )
+        command.add_argument(
+            "--mode", choices=TIMELINE_MODES, default="calendar",
+            help="Choose recorded dates, authored story order, or the order of current manuscript anchors",
+        )
+        source = command.add_mutually_exclusive_group()
+        source.add_argument("--manuscript", help="Choose a project manuscript for reading mode")
+        source.add_argument("--edition", help="Choose a named project edition for reading mode")
+        command.add_argument("--language", help="Override the selected manuscript language in reading mode")
     elif name == "gaps":
         command.add_argument("--dossier-id", help="Limit claims and decision reviews to an active dossier")
         command.add_argument("--details", action="store_true", help="Include evidence, anchors and calendar placement")
     elif name == "relate":
+        from .models import CLAIM_RELATION_OPTIONS
+
         command.add_argument(
             "from_claim_id",
             nargs="?",
             metavar="FROM_CLAIM",
-            help="Cause claim UUID; omit both endpoints to list",
+            help="First claim UUID; omit both endpoints to list",
         )
         command.add_argument(
-            "to_claim_id", nargs="?", metavar="TO_CLAIM", help="Outcome claim UUID"
+            "to_claim_id", nargs="?", metavar="TO_CLAIM", help="Second claim UUID"
         )
         command.add_argument(
             "--relation-id", help="Authored relationship UUID to inspect or revise"
@@ -1616,15 +1630,15 @@ def _add_records_arguments(command: argparse.ArgumentParser, name: str) -> None:
             help="Include withdrawn author interpretations in the list",
         )
         command.add_argument(
-            "--from-claim-revision", type=int, help="Exact cause claim revision to pin"
+            "--from-claim-revision", type=int, help="Exact first claim revision to pin"
         )
         command.add_argument(
-            "--to-claim-revision", type=int, help="Exact outcome claim revision to pin"
+            "--to-claim-revision", type=int, help="Exact second claim revision to pin"
         )
         command.add_argument(
             "--relation",
-            choices=("causes", "results_in"),
-            help="Author assertion; results_in is an alias for causes",
+            choices=CLAIM_RELATION_OPTIONS,
+            help="Cause or story precedence; results_in is an alias for causes",
         )
         command.add_argument("--rationale", help="Why the author proposes this connection")
         command.add_argument(

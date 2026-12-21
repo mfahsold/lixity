@@ -1579,7 +1579,10 @@ def _execute(args: argparse.Namespace, dossier_tags: list[str] | None) -> dict[s
     elif command == "dossier":
         return _run_dossier(args, dossier_tags)
     elif command == "timeline":
-        return api.timeline(args.project, dossier_id=args.dossier_id)
+        return api.timeline(
+            args.project, dossier_id=args.dossier_id, mode=args.mode,
+            manuscript=args.manuscript, edition=args.edition, language=args.language,
+        )
     elif command == "export":
         return api.export_archive(args.project, args.output)
     elif command == "restore":

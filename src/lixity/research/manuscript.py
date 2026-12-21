@@ -386,6 +386,20 @@ def review_manuscript_links(
     snapshot = repository.snapshot()
     if expected_project_id is not None and snapshot.project.id != expected_project_id:
         raise ResearchConflictError("Research project changed; reopen the intended project")
+    return read_manuscript_review(repository, snapshot, manuscript, language=language,
+                                  project_config=project_config, include_context=include_context)
+
+
+def read_manuscript_review(
+    repository: Repository,
+    snapshot: Snapshot,
+    manuscript: str | Path,
+    *,
+    language: str | None = None,
+    project_config: Mapping[str, Any] | None = None,
+    include_context: bool = False,
+) -> dict[str, Any]:
+    """Validate anchors against one source and the caller's archive snapshot."""
     path, relative = _source_path(repository, manuscript)
     state, source_sha256, paragraphs = "available", None, []
     try:

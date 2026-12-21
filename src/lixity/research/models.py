@@ -37,7 +37,7 @@ CLAIM_CONFIDENCES: tuple[ClaimConfidence, ...] = get_args(ClaimConfidence)
 # subclasses, and the runtime contract is the serialized literal).
 SchemaVersion = Literal[
     "research-local/1", "research-local/2", "research-local/3", "research-local/4",
-    "research-local/5", "research-local/6", "research-local/7", "research-local/8", "research-local/9",
+    "research-local/5", "research-local/6", "research-local/7", "research-local/8", "research-local/9", "research-local/10",
 ]
 Kind = Literal[
     "project",
@@ -402,8 +402,12 @@ class Claim(AuthoredRecord):
     tags: list[Annotated[str, Field(min_length=1, max_length=50)]] = Field(default_factory=list)
 
 
+ClaimRelationType = Literal["causes", "precedes"]
+CLAIM_RELATION_OPTIONS = (*get_args(ClaimRelationType), "results_in")
+
+
 class ClaimRelation(AuthoredRecord):
-    """An author's causal assertion between exact claim revisions, never proof."""
+    """An authored relationship between exact claim revisions."""
 
     schema_version: SchemaVersion = "research-local/6"
     initial_schema_version: ClassVar[str] = "research-local/6"
@@ -411,14 +415,22 @@ class ClaimRelation(AuthoredRecord):
     kind: Literal["claim_relation"] = "claim_relation"
     from_claim_ref: Reference
     to_claim_ref: Reference
-    relation: Literal["causes"] = "causes"
+    relation: ClaimRelationType = "causes"
     state: Literal["active", "retracted"] = "active"
     rationale: Annotated[str, Field(min_length=1, max_length=2000)] | None = None
 
     @model_validator(mode="after")
-    def distinct_claims(self) -> "ClaimRelation":
+    def valid_revision(self) -> "ClaimRelation":
+        if self.schema_version == "research-local/10":
+            self._validate_revision_versions("research-local/10", "research-local/10")
+            if self.revision == 1 and self.relation != "precedes":
+                raise ValueError("An initial version-10 claim relation must record precedence")
+        else:
+            self._validate_revision_versions(self.initial_schema_version, self.revision_schema_version)
+            if self.relation != "causes":
+                raise ValueError("Claim precedence requires research-local/10")
         if self.from_claim_ref.id == self.to_claim_ref.id:
-            raise ValueError("A causal relation must connect two distinct claims")
+            raise ValueError("A claim relation must connect two distinct claims")
         return self
 
 
@@ -468,11 +480,14 @@ class ManuscriptClaimLink(AuthoredRecord):
     note: Annotated[str, Field(min_length=1, max_length=2000)] | None = None
 
 
-def normalize_claim_relation(value: str) -> Literal["causes"]:
+def normalize_claim_relation(value: str) -> ClaimRelationType:
     """Accept the results_in input alias without introducing another stored type."""
-    if isinstance(value, str) and value.strip().lower() in ("causes", "results_in"):
+    choice = value.strip().lower() if isinstance(value, str) else ""
+    if choice in ("causes", "results_in"):
         return "causes"
-    raise ValueError("Claim relation must be causes or results_in")
+    if choice == "precedes":
+        return "precedes"
+    raise ValueError("Claim relation must be causes, results_in or precedes")
 
 
 EvidenceRelation = Literal["supports", "contradicts", "qualifies", "contextualizes"]
@@ -581,7 +596,7 @@ class Entry(StrictModel):
 
 
 class Manifest(StrictModel):
-    schema_version: Literal["research-manifest-local/1", "research-manifest-local/2", "research-manifest-local/3", "research-manifest-local/4", "research-manifest-local/5", "research-manifest-local/6", "research-manifest-local/7", "research-manifest-local/8", "research-manifest-local/9"] = "research-manifest-local/1"
+    schema_version: Literal["research-manifest-local/1", "research-manifest-local/2", "research-manifest-local/3", "research-manifest-local/4", "research-manifest-local/5", "research-manifest-local/6", "research-manifest-local/7", "research-manifest-local/8", "research-manifest-local/9", "research-manifest-local/10"] = "research-manifest-local/1"
     project_id: Identifier
     generation: Annotated[int, Field(ge=1)]
     parent: Digest | None

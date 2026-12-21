@@ -2,10 +2,12 @@
 
 import calendar
 import re
+from collections import defaultdict
 from datetime import date
-from typing import Any
+from graphlib import CycleError, TopologicalSorter
+from typing import Any, Literal, get_args
 
-from .models import Claim, Tombstone
+from .models import Claim, ClaimRelation, Tombstone
 from .repository import Snapshot
 
 #: Recognized single values, most precise first: ISO day, ISO month, CE year.
@@ -92,21 +94,23 @@ def period_warnings(label: str | None) -> list[str]:
     ]
 
 
-def timeline_data(snapshot: Snapshot, *, dossier_id: str | None = None) -> dict[str, Any]:
-    """Project current claims without changing labels, records, caches or HEAD."""
+TimelineMode = Literal["calendar", "story", "reading"]
+TIMELINE_MODES = get_args(TimelineMode)
+
+
+def _claim_entries(snapshot: Snapshot, dossier_id: str | None) -> dict[str, dict[str, Any]]:
     unavailable = {
         record.target_ref.id
         for record in snapshot.records.values()
         if isinstance(record, Tombstone)
     }
-    dated: list[dict[str, Any]] = []
-    unplaced: list[dict[str, Any]] = []
+    entries = {}
     for claim in snapshot.records.values():
         if not isinstance(claim, Claim) or claim.id in unavailable:
             continue
         if dossier_id and (claim.dossier_ref is None or claim.dossier_ref.id != dossier_id):
             continue
-        entry: dict[str, Any] = {
+        entries[claim.id] = {
             "claim_id": claim.id,
             "revision": claim.revision,
             "title": claim.title,
@@ -118,7 +122,28 @@ def timeline_data(snapshot: Snapshot, *, dossier_id: str | None = None) -> dict[
             "dossier_id": claim.dossier_ref.id if claim.dossier_ref else None,
             "dossier_revision": claim.dossier_ref.revision if claim.dossier_ref else None,
         }
-        period, reason = parse_period(claim.scope.time_period)
+    return entries
+
+
+def _entry_key(entry: dict[str, Any]) -> tuple[str, str]:
+    return entry["title"].casefold(), entry["claim_id"]
+
+
+def _view_identity(snapshot: Snapshot, mode: TimelineMode) -> dict[str, Any]:
+    return {
+        "schema_version": "research-timeline-local/2",
+        "project_id": snapshot.project.id,
+        "snapshot": snapshot.digest,
+        "mode": mode,
+    }
+
+
+def timeline_data(snapshot: Snapshot, *, dossier_id: str | None = None) -> dict[str, Any]:
+    """Project current claims without changing labels, records, caches or HEAD."""
+    dated: list[dict[str, Any]] = []
+    unplaced: list[dict[str, Any]] = []
+    for entry in _claim_entries(snapshot, dossier_id).values():
+        period, reason = parse_period(entry["time_period"])
         if period is not None:
             entry["period"] = period
             dated.append(entry)
@@ -126,18 +151,150 @@ def timeline_data(snapshot: Snapshot, *, dossier_id: str | None = None) -> dict[
             entry["reason"] = reason
             unplaced.append(entry)
     dated.sort(
-        key=lambda entry: (
-            entry["period"]["start"],
-            entry["period"]["end"],
-            entry["title"].casefold(),
-            entry["claim_id"],
-        )
+        key=lambda entry: (entry["period"]["start"], entry["period"]["end"], *_entry_key(entry))
     )
-    unplaced.sort(key=lambda entry: (entry["title"].casefold(), entry["claim_id"]))
+    unplaced.sort(key=_entry_key)
     return {
         "schema_version": "research-timeline-local/1",
         "project_id": snapshot.project.id,
         "snapshot": snapshot.digest,
         "dated": dated,
+        "unplaced": unplaced,
+    }
+
+
+def _story_group(
+    identifiers: list[str], relations: list[dict[str, str]], entries: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
+    """Only present a sequence where the authored order has a unique solution."""
+    ordering: TopologicalSorter[str] = TopologicalSorter()
+    for relation in relations:
+        ordering.add(relation["to_claim_id"], relation["from_claim_id"])
+    state = "ordered"
+    sequence: list[str] = []
+    try:
+        ordering.prepare()
+    except CycleError:
+        state = "cycle"
+    else:
+        while ordering.is_active():
+            ready = ordering.get_ready()
+            if len(ready) > 1:
+                state = "partial"
+                break
+            sequence.extend(ready)
+            ordering.done(*ready)
+    return {
+        "state": state,
+        "entries": [entries[identifier] for identifier in (sequence if state == "ordered" else identifiers)],
+        "relations": relations,
+    }
+
+
+def story_timeline_data(snapshot: Snapshot, *, dossier_id: str | None = None) -> dict[str, Any]:
+    """Project active reviewed precedence links, retaining disconnected groups."""
+    from .revisions import claim_relation_view
+
+    entries = _claim_entries(snapshot, dossier_id)
+    neighbors: dict[str, set[str]] = defaultdict(set)
+    outgoing: dict[str, list[dict[str, str]]] = defaultdict(list)
+    review_needed = []
+    stale_endpoints: set[str] = set()
+    for record in snapshot.records.values():
+        if not isinstance(record, ClaimRelation) or record.relation != "precedes" or record.state != "active":
+            continue
+        start, end = record.from_claim_ref, record.to_claim_ref
+        if start.id not in entries or end.id not in entries:
+            continue
+        if entries[start.id]["revision"] != start.revision or entries[end.id]["revision"] != end.revision:
+            review_needed.append(claim_relation_view(snapshot, record))
+            stale_endpoints.update((start.id, end.id))
+            continue
+        outgoing[start.id].append({"relation_id": record.id, "from_claim_id": start.id, "to_claim_id": end.id})
+        neighbors[start.id].add(end.id)
+        neighbors[end.id].add(start.id)
+
+    groups = []
+    unplaced = []
+    visited: set[str] = set()
+    for entry in sorted(entries.values(), key=_entry_key):
+        identifier = entry["claim_id"]
+        if identifier in visited:
+            continue
+        if identifier not in neighbors:
+            unplaced.append({**entry, "reason": "review_needed" if identifier in stale_endpoints else "unconnected"})
+            continue
+        component = [identifier]
+        visited.add(identifier)
+        next_index = 0
+        while next_index < len(component):
+            current = component[next_index]
+            unvisited = neighbors[current] - visited
+            component.extend(unvisited)
+            visited.update(unvisited)
+            next_index += 1
+        component.sort(key=lambda member: _entry_key(entries[member]))
+        relations = sorted(
+            (relation for member in component for relation in outgoing.get(member, ())),
+            key=lambda row: (_entry_key(entries[row["from_claim_id"]]),
+                             _entry_key(entries[row["to_claim_id"]]), row["relation_id"]),
+        )
+        groups.append(_story_group(component, relations, entries))
+    return {
+        **_view_identity(snapshot, "story"),
+        "groups": groups,
+        "review_needed": sorted(review_needed, key=lambda row: row["relation_id"]),
+        "unplaced": unplaced,
+    }
+
+
+def reading_timeline_data(
+    snapshot: Snapshot, review: dict[str, Any] | None, *, dossier_id: str | None = None,
+) -> dict[str, Any]:
+    """Order explicit current anchors for the selected manuscript, including repeated mentions."""
+    claims = _claim_entries(snapshot, dossier_id)
+    entries = []
+    linked = set()
+    review_needed = set()
+    for row in review["links"] if review is not None else ():
+        identifier = row["claim_id"]
+        if identifier not in claims:
+            continue
+        if row["review_needed"]:
+            review_needed.add(identifier)
+            continue
+        linked.add(identifier)
+        entries.append({
+            **claims[identifier],
+            "link_id": row["link_id"],
+            "start_line": row["resolved_start_line"],
+            "end_line": row["resolved_end_line"],
+            "start": row["resolved_start"],
+            "end": row["resolved_end"],
+            "chapter_num": row["resolved_chapter_num"],
+            "chapter_title": row["resolved_chapter_title"],
+        })
+    source_state = review["source_state"] if review is not None else "unselected"
+    unplaced = []
+    for entry in sorted(claims.values(), key=_entry_key):
+        if entry["claim_id"] in linked:
+            continue
+        if source_state == "unselected":
+            reason = "no_manuscript"
+        elif source_state != "available":
+            reason = "source_unavailable"
+        elif entry["claim_id"] in review_needed:
+            reason = "anchor_review_needed"
+        else:
+            reason = "unanchored"
+        unplaced.append({**entry, "reason": reason})
+    entries.sort(key=lambda row: (row["start_line"], row["start"], row["end_line"],
+                                  row["end"], *_entry_key(row), row["link_id"]))
+    return {
+        **_view_identity(snapshot, "reading"),
+        "source_path": review["source_path"] if review is not None else None,
+        "source_sha256": review["current_source_sha256"] if review is not None else None,
+        "source_state": source_state,
+        "entries": entries,
         "unplaced": unplaced,
     }

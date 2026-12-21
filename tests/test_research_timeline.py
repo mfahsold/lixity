@@ -2,6 +2,7 @@
 
 import pytest
 
+from lixity.io import FileUtils
 from lixity.research import api
 from lixity.research.models import Activity, Reference
 from lixity.research.repository import Repository
@@ -139,3 +140,146 @@ def test_unplaceable_period_warns_without_blocking_the_claim(tmp_path):
         expected_revision=1, change_kind="supersession", reason="Synthetic wording update.")
     assert revised["record"]["revision"] == 2
     assert revised["warnings"] and "present day" in revised["warnings"][0]
+
+
+def test_story_timeline_orders_only_reviewed_precedence_and_preserves_partial_groups(tmp_path):
+    project = tmp_path / "project"
+    api.init(project, title="Synthetic story chronology")
+    dossier = api.create_dossier(project, "Chapter planning", "Story notes.")["dossier_id"]
+
+    def claim(title, in_dossier=True):
+        return api.create_claim(project, title=title, statement=f"{title} happens in the draft.",
+                                dossier_id=dossier if in_dossier else None)["claim_id"]
+
+    before = claim("Z opens")
+    after = claim("A closes")
+    fork = claim("B forks")
+    fork_left = claim("C leaves")
+    fork_right = claim("D stays")
+    cycle = claim("E loops")
+    cycle_next = claim("F repeats")
+    isolated = claim("G no link")
+    stale = claim("H outdated")
+    foreign = claim("I elsewhere", in_dossier=False)
+
+    def precedes(start, end):
+        return api.create_claim_relation(project, start, end, relation="precedes")["relation_id"]
+
+    ordered_link = precedes(before, after)
+    precedes(fork, fork_left)
+    precedes(fork, fork_right)
+    precedes(cycle, cycle_next)
+    precedes(cycle_next, cycle)
+    stale_link = precedes(stale, after)
+    foreign_link = precedes(foreign, after)
+    api.create_claim_relation(project, isolated, before, relation="results_in")
+    api.revise_record(project, "claim", stale, changes={"place": "Yard"}, expected_revision=1,
+                      change_kind="correction", reason="Confirm that the earlier order needs review.")
+    accepted = authoritative_bytes(project)
+
+    result = api.timeline(project, dossier_id=dossier, mode="story")
+    assert result["schema_version"] == "research-timeline-local/2"
+    assert result["mode"] == "story"
+    assert result["snapshot"] == Repository(project).snapshot().digest
+    groups = {item["state"]: item for item in result["groups"]}
+    assert [entry["claim_id"] for entry in groups["ordered"]["entries"]] == [before, after]
+    assert [link["relation_id"] for link in groups["ordered"]["relations"]] == [ordered_link]
+    assert [entry["claim_id"] for entry in groups["partial"]["entries"]] == [fork, fork_left, fork_right]
+    assert {entry["claim_id"] for entry in groups["cycle"]["entries"]} == {cycle, cycle_next}
+    assert {entry["claim_id"]: entry["reason"] for entry in result["unplaced"]} == {
+        isolated: "unconnected",
+        stale: "review_needed",
+    }
+    needed, = result["review_needed"]
+    assert needed["relation_id"] == stale_link and needed["review_needed"]
+    assert needed["from_claim"]["revision"] == 1
+    assert needed["from_claim"]["current_revision"] == 2
+    assert any(link["relation_id"] == foreign_link for group in api.timeline(project, mode="story")["groups"]
+               for link in group["relations"])
+    assert authoritative_bytes(project) == accepted
+
+
+def test_precedence_revisions_upgrade_only_on_use_and_preserve_earlier_versions(tmp_path):
+    project = tmp_path / "project"
+    api.init(project, title="Synthetic relation compatibility")
+    first = api.create_claim(project, title="Before", statement="First event.")["claim_id"]
+    second = api.create_claim(project, title="After", statement="Second event.")["claim_id"]
+    repository = Repository(project)
+    identity = api.create_claim_relation(project, first, second, relation="results_in")["relation_id"]
+    before = authoritative_bytes(project)
+    assert repository.snapshot().manifest.schema_version == "research-manifest-local/6"
+    assert api.timeline(project, mode="story")["groups"] == []
+    assert authoritative_bytes(project) == before
+
+    def change(revision, relation):
+        return api.revise_record(project, "claim_relation", identity, changes={"relation": relation},
+                                 expected_revision=revision, change_kind="correction",
+                                 reason="Record which author assertion this link expresses.")
+
+    upgraded = change(1, "precedes")
+    assert upgraded["record"]["schema_version"] == "research-local/10"
+    assert repository.snapshot().manifest.schema_version == "research-manifest-local/10"
+    assert api.timeline(project, mode="story")["groups"][0]["state"] == "ordered"
+    latest = change(2, "causes")
+    assert latest["record"]["schema_version"] == "research-local/10"
+    assert repository.snapshot().manifest.schema_version == "research-manifest-local/10"
+    assert api.timeline(project, mode="story")["groups"] == []
+    stored = repository.snapshot().revisions[(identity, 1)]
+    assert stored.schema_version == "research-local/6"
+
+
+def test_reading_order_uses_all_current_anchors_from_the_selected_edition(tmp_path):
+    project = tmp_path / "project"
+    api.init(project, title="Synthetic reading order")
+    (project / "lixity.toml").write_text(
+        'manuscript = "draft.md"\n[manuscript_editions.en]\n'
+        'title = "Draft"\nlanguage = "en"\npath = "draft.md"\n'
+        '[manuscript_editions.de]\ntitle = "Entwurf"\nlanguage = "de"\npath = "entwurf.md"\n',
+        encoding="utf-8",
+    )
+    english = project / "draft.md"
+    german = project / "entwurf.md"
+    english.write_bytes(b"## Opening\n\nThe gate opens.\n\nA bus departs.\n\nAnother gate opens.\n")
+    german.write_text("## Beginn\n\nEin Bus fährt los.\n\nDas Tor öffnet sich.\n", encoding="utf-8")
+    gate = api.create_claim(project, title="Gate", statement="A gate opens.")["claim_id"]
+    bus = api.create_claim(project, title="Bus", statement="A bus departs.")["claim_id"]
+    missing = api.create_claim(project, title="Other", statement="An unlinked observation.")["claim_id"]
+
+    def link(manuscript, quote, claim, language):
+        found = api.resolve_manuscript_anchor(project, manuscript, query=quote, language=language)
+        return api.link_manuscript_claim(
+            project, manuscript, claim, claim_revision=1,
+            selection={key: found[key] for key in ("start_line", "end_line", "paragraph_sha256", "start", "end", "quote")},
+            expected_snapshot=found["snapshot"], expected_project_id=found["project_id"],
+            expected_source_sha256=FileUtils.read_source_snapshot(str(manuscript))[1],
+            allow_retention=True, language=language,
+        )
+
+    link(english, "The gate opens.", gate, "en")
+    link(english, "A bus departs.", bus, "en")
+    link(english, "Another gate opens.", gate, "en")
+    link(german, "Ein Bus fährt los.", bus, "de")
+    link(german, "Das Tor öffnet sich.", gate, "de")
+    before = authoritative_bytes(project)
+
+    first = api.timeline(project, mode="reading")
+    assert first["mode"] == "reading" and first["schema_version"] == "research-timeline-local/2"
+    assert first["source_path"] == "draft.md" and first["source_state"] == "available"
+    assert [entry["claim_id"] for entry in first["entries"]] == [gate, bus, gate]
+    assert [entry["start_line"] for entry in first["entries"]] == [3, 5, 7]
+    assert [(entry["claim_id"], entry["reason"]) for entry in first["unplaced"]] == [(missing, "unanchored")]
+    translation = api.timeline(project, mode="reading", edition="de")
+    assert [entry["claim_id"] for entry in translation["entries"]] == [bus, gate]
+
+    german.write_text("## Beginn\n\nEin Bus fährt los.\n\nDas Tor bleibt zu.\n", encoding="utf-8")
+    changed = api.timeline(project, mode="reading", edition="de")
+    assert [entry["claim_id"] for entry in changed["entries"]] == [bus]
+    assert {item["claim_id"]: item["reason"] for item in changed["unplaced"]} == {
+        gate: "anchor_review_needed",
+        missing: "unanchored",
+    }
+    german.unlink()
+    unavailable = api.timeline(project, mode="reading", edition="de")
+    assert unavailable["source_state"] == "missing" and unavailable["entries"] == []
+    assert {entry["reason"] for entry in unavailable["unplaced"]} == {"source_unavailable"}
+    assert authoritative_bytes(project) == before

@@ -119,7 +119,7 @@ def test_invalid_or_stale_relation_does_not_publish_or_upgrade(archive, tmp_path
     elif problem == "future_revision":
         kwargs["from_claim_revision"] = 2
     elif problem == "relation":
-        kwargs["relation"] = "precedes"
+        kwargs["relation"] = "recalls"
     elif problem == "snapshot":
         kwargs["expected_snapshot"] = "0" * 64
     repository = Repository(project)

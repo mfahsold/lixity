@@ -516,9 +516,15 @@ def _apply_changes(
             values["dossier_refs"] = [_association(snapshot, i, Dossier, retained.get(i), pins.get(i)) for i in dict.fromkeys(ids) if i]
         if isinstance(previous, EvidenceLink) and "passage_id" in changes:
             values["passage_ref"] = Reference(id=changes["passage_id"]).model_dump()
-        schema_version = ("research-local/8" if isinstance(previous, Dossier)
-                          and (previous.schema_version == "research-local/8" or values.get("geography") is not None)
-                          else previous.revision_schema_version)
+        schema_version = previous.revision_schema_version
+        if isinstance(previous, Dossier) and (
+            previous.schema_version == "research-local/8" or values.get("geography") is not None
+        ):
+            schema_version = "research-local/8"
+        if isinstance(previous, ClaimRelation) and (
+            previous.schema_version == "research-local/10" or values["relation"] == "precedes"
+        ):
+            schema_version = "research-local/10"
         values.update(schema_version=schema_version, revision=previous.revision + 1,
                       created_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
                       created_by=actor,
@@ -677,7 +683,7 @@ def prepare_record_revision(
     if set(resolutions) - conflicting_fields:
         raise ResearchError("Resolution names must identify fields with conflicting changes")
     # Unresolved choices do not yet form a complete candidate. Individually
-    # valid endpoint edits can otherwise make a temporary causal self-link.
+    # valid endpoint edits can otherwise make a temporary self-link.
     if not conflicts and merged:
         candidate = _apply_changes(snapshot, current, merged, change_kind="correction", reason="Preview only", actor="local-author")
         _validate_revision_links(snapshot, current, candidate)

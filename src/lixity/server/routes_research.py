@@ -41,8 +41,16 @@ from ..research.limits import (
 )
 from ..research.manuscript_drafts import DRAFT_KIND_CHOICES, DRAFT_KINDS, DraftKind
 from ..research.media import MEDIA_TYPES
-from ..research.models import Digest, Reference, Source, SourceVersion, StrictModel
+from ..research.models import (
+    CLAIM_RELATION_OPTIONS,
+    Digest,
+    Reference,
+    Source,
+    SourceVersion,
+    StrictModel,
+)
 from ..research.repository import Repository, ResearchConflictError, ResearchError
+from ..research.timeline import TIMELINE_MODES, TimelineMode
 from ..terms import parse_terms
 from ._base import ResponseMixin
 from .middleware import load_selected_project_config
@@ -107,13 +115,34 @@ class ResearchRoutesMixin(ResponseMixin):
         if root is None:
             return
         query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
-        if len(query.get("dossier_id", [])) > 1:
-            self._json({"ok": False, "message": "Choose one dossier"}, 400)
+        modes = query.get("mode", ["calendar"])
+        if len(query.get("dossier_id", [])) > 1 or len(modes) != 1 or modes[0] not in TIMELINE_MODES:
+            self._json({"ok": False, "message": "Choose one dossier and calendar, story or reading mode"}, 400)
             return
+        mode = cast(TimelineMode, modes[0])
+        dossier_id = query.get("dossier_id", [None])[0]
         try:
-            self._json({"ok": True, **research_api.timeline(root, dossier_id=query.get("dossier_id", [None])[0])})
+            if mode != "reading":
+                self._json({"ok": True, **research_api.timeline(root, dossier_id=dossier_id, mode=mode)})
+                return
+            with self._workspace_lock:
+                if self.get_research_root() != root:
+                    raise ResearchConflictError("Selected research project changed; refresh before continuing")
+                context = self._capture_manuscript_context(require_readable=False) if self.source_input else None
+                settings = self._research_manuscript_settings(root) if context else {}
+            data = research_api.timeline(
+                root, dossier_id=dossier_id, mode=mode,
+                manuscript=context.source if context else None, language=context.language if context else None,
+                project_config=settings,
+            )
+            with self._workspace_lock:
+                if self.get_research_root() != root or (context is None and self.source_input):
+                    raise ResearchConflictError("Selected research project changed; refresh before continuing")
+                if context is not None and not self._manuscript_context_still_current(context):
+                    return
+                self._json({"ok": True, **data})
         except (ResearchError, OSError, ValueError, TypeError) as exc:
-            self._json({"ok": False, "message": str(exc)}, 400)
+            self._research_error(exc)
 
     def _handle_research_manuscript_dossier_drafts(self) -> None:
         root = self._require_research_root()
@@ -332,7 +361,7 @@ class ResearchRoutesMixin(ResponseMixin):
                 or not re.fullmatch(r"[0-9a-f]{64}", payload["expected_snapshot"])
                 or any(type(payload.get(key)) is not int or payload[key] < 1
                        for key in ("from_claim_revision", "to_claim_revision"))
-                or payload.get("relation", "causes") not in ("causes", "results_in")
+                or payload.get("relation", "causes") not in CLAIM_RELATION_OPTIONS
                 or (payload.get("rationale") is not None and not isinstance(payload["rationale"], str))
                 or not isinstance(payload.get("actor", "local-author"), str)
                 or not payload.get("actor", "local-author").strip()):

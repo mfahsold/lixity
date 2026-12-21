@@ -90,3 +90,39 @@ def test_positional_relation_alias_and_shared_retraction_history(archive, capsys
     history = json.loads(output)
     assert len(history["revisions"]) == 2
     assert api.list_claim_relations(project)["relations"] == []
+
+
+def test_timeline_mode_cli_and_precedence_alias_preserve_calendar(archive, capsys):
+    _, early, later, missing = archive
+    code, output, error = invoke(capsys, "relate", early, later, "--relation", "precedes")
+    assert code == 0, error
+    relation = json.loads(output)
+    assert relation["relation"] == "precedes"
+    assert relation["schema_version"] == "research-claim-relation-local/2"
+    code, output, error = invoke(capsys, "relate")
+    assert code == 0, error
+    assert json.loads(output)["schema_version"] == "research-claim-relations-local/2"
+
+    code, output, error = invoke(capsys, "timeline", "--mode", "story")
+    assert code == 0, error
+    result = json.loads(output)
+    group, = result["groups"]
+    assert group["state"] == "ordered"
+    assert [row["claim_id"] for row in group["entries"]] == [early, later]
+    assert [row["claim_id"] for row in result["unplaced"]] == [missing]
+
+    code, output, error = invoke(capsys, "timeline", "--mode", "story", "--format", "md")
+    assert code == 0, error
+    assert "## Story order" in output and output.index("1. Earlier") < output.index("2. Later")
+
+    code, output, error = invoke(capsys, "timeline", "--mode", "reading", "--format", "text")
+    assert code == 0, error
+    assert "No manuscript selected." in output
+
+    code, output, error = invoke(capsys, "timeline", "--mode", "reading", "--edition", "unknown")
+    assert code != 0 and not output
+    assert "Unknown edition" in error
+
+    code, output, error = invoke(capsys, "timeline")
+    assert code == 0, error
+    assert json.loads(output)["schema_version"] == "research-timeline-local/1"

@@ -4,6 +4,7 @@ import shutil
 
 import pytest
 
+from lixity.io import FileUtils
 from lixity.research import api
 from lixity.research.repository import Repository
 from lixity.server.pdf_context import research_context_token
@@ -144,3 +145,39 @@ def test_authored_create_refuses_stale_root_before_writing_and_accepts_current_r
     assert status == 200 and result["ok"]
     assert Repository(copied).snapshot().digest != before
     assert Repository(project).snapshot().digest == original
+
+
+def test_story_and_reading_queries_keep_the_selected_workspace_context(workspace):
+    project, handler, first, second, request = workspace
+    body = relation_body(project, first, second)
+    token_query = "research_token=" + body["research_token"]
+    status, saved = request("/api/research-claim-relation", {**body, "relation": "precedes"})
+    assert status == 200 and saved["relation"] == "precedes"
+
+    status, story = request("/api/research/timeline?" + token_query + "&mode=story")
+    assert status == 200 and story["mode"] == "story"
+    group, = story["groups"]
+    assert [entry["claim_id"] for entry in group["entries"]] == [first, second]
+    assert Repository(project).snapshot().manifest.schema_version == "research-manifest-local/10"
+
+    status, reading = request("/api/research/timeline?" + token_query + "&mode=reading")
+    assert status == 200 and reading["source_state"] == "unselected"
+
+    path = project / "synthetic-draft.md"
+    path.write_text("## Opening\n\nAn explicit synthetic anchor.\n", encoding="utf-8")
+    row = api.resolve_manuscript_anchor(project, path, query="An explicit synthetic anchor.")
+    api.link_manuscript_claim(
+        project, path, second, claim_revision=1,
+        selection={key: row[key] for key in ("start_line", "end_line", "paragraph_sha256", "start", "end", "quote")},
+        expected_source_sha256=FileUtils.read_source_snapshot(str(path))[1],
+        expected_project_id=row["project_id"], expected_snapshot=row["snapshot"],
+        allow_retention=True,
+    )
+    handler.source_input = str(path)
+    status, reading = request("/api/research/timeline?" + token_query + "&mode=reading")
+    assert status == 200 and reading["source_path"] == "synthetic-draft.md"
+    entry, = reading["entries"]
+    assert entry["claim_id"] == second and entry["start_line"] == 3
+
+    status, invalid = request("/api/research/timeline?" + token_query + "&mode=story&mode=reading")
+    assert status == 400 and not invalid["ok"]

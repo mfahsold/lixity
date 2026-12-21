@@ -355,7 +355,9 @@ def audit_report(result: dict[str, Any], *, markdown: bool) -> str:
 
 
 def timeline_report(result: dict[str, Any], *, markdown: bool) -> str:
-    """Render recorded periods and unplaced claims without inventing chronology."""
+    """Render recorded dates or the chosen manuscript/story order."""
+    if result.get("mode") in ("story", "reading"):
+        return _authored_order_report(result, markdown=markdown)
     states = {"hypothetical": "Author assumption", "evidenced": "With evidence", "disputed": "Disputed"}
     lines = ["## Claim chronology" if markdown else "Claim chronology", "",
              "Placement follows recorded periods. Causal validity needs author review.", ""]
@@ -372,6 +374,56 @@ def timeline_report(result: dict[str, Any], *, markdown: bool) -> str:
             if entry.get("reason"):
                 lines.append("  Placement: " + _safe(entry["reason"], markdown=markdown))
         lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _authored_order_report(result: dict[str, Any], *, markdown: bool) -> str:
+    lines: list[str] = []
+
+    def heading(value: str) -> None:
+        lines.extend([f"## {value}" if markdown else value, ""])
+
+    def text(value: Any) -> str:
+        return _safe(value, markdown=markdown)
+
+    if result["mode"] == "story":
+        heading("Story order")
+        lines.extend(["Separate groups have no shared order. Only explicitly related claims establish precedence.", ""])
+        for group in result["groups"]:
+            titles = {entry["claim_id"]: text(entry["title"]) for entry in group["entries"]}
+            state = group["state"]
+            heading({"ordered": "Ordered claims", "partial": "Partial order", "cycle": "Conflicting order"}[state])
+            if state == "ordered":
+                lines.extend(f"{number}. {title}" for number, title in enumerate(titles.values(), start=1))
+            else:
+                lines.extend(f"- {titles[link['from_claim_id']]} precedes {titles[link['to_claim_id']]}"
+                             for link in group["relations"])
+            lines.append("")
+        if result["review_needed"]:
+            heading("Order links to review")
+            for link in result["review_needed"]:
+                start, end = link["from_claim"], link["to_claim"]
+                lines.append(f"- {text(start['title'])} precedes {text(end['title'])} ({text(link['relation_id'])})")
+            lines.append("")
+    else:
+        heading("Reading order")
+        source_path = result["source_path"]
+        lines.extend([f"Manuscript: {text(source_path)}" if source_path else "No manuscript selected.", ""])
+        if result["source_state"] not in ("available", "unselected"):
+            lines.extend([f"Manuscript status: {text(result['source_state'])}", ""])
+        lines.extend(f"- Line {entry['start_line']}: {text(entry['title'])}" for entry in result["entries"])
+        lines.append("")
+    if result["unplaced"]:
+        heading("Claims without a place")
+        reasons = {
+            "unconnected": "No current precedence links",
+            "review_needed": "Precedence links to review",
+            "unanchored": "No current anchor in this manuscript",
+            "anchor_review_needed": "Manuscript anchors to review",
+            "no_manuscript": "No manuscript selected",
+            "source_unavailable": "Manuscript unavailable",
+        }
+        lines.extend(f"- {text(entry['title'])}: {reasons[entry['reason']]}" for entry in result["unplaced"])
     return "\n".join(lines).rstrip() + "\n"
 
 

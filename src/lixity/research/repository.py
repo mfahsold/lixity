@@ -215,7 +215,7 @@ class Snapshot:
 ManifestSchemaVersion = Literal[
     "research-manifest-local/1", "research-manifest-local/2", "research-manifest-local/3",
     "research-manifest-local/4", "research-manifest-local/5", "research-manifest-local/6",
-    "research-manifest-local/7", "research-manifest-local/8", "research-manifest-local/9",
+    "research-manifest-local/7", "research-manifest-local/8", "research-manifest-local/9", "research-manifest-local/10",
 ]
 
 
@@ -253,8 +253,17 @@ def _validate_history(snapshot: Snapshot) -> None:
                 for revision in history
             ):
                 raise ResearchError("Dossier revisions must retain version 8 after geography opt-in")
-        if int(record.schema_version.rsplit("/", 1)[1]) > manifest_version:
-            raise ResearchError(f"Version {record.schema_version[-1]} records require manifest version {record.schema_version[-1]} or later")
+        if isinstance(record, ClaimRelation):
+            first_precedence = min((revision.revision for revision in history
+                                     if revision.schema_version == "research-local/10"), default=None)
+            if first_precedence is not None and any(
+                revision.revision >= first_precedence and revision.schema_version != "research-local/10"
+                for revision in history
+            ):
+                raise ResearchError("Claim relation revisions must retain version 10 after precedence opt-in")
+        record_version = int(record.schema_version.rsplit("/", 1)[1])
+        if record_version > manifest_version:
+            raise ResearchError(f"Version {record_version} records require manifest version {record_version} or later")
 
 
 def _validate_provenance(

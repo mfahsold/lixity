@@ -108,6 +108,7 @@ from .manuscript import (
 from .manuscript import (
     manuscript_terms_data as manuscript_terms_data,
 )
+from .manuscript import read_manuscript_review
 from .manuscript import (
     reanchor_manuscript_claim_revision as reanchor_manuscript_claim_revision,
 )
@@ -251,7 +252,14 @@ from .sections import preamble_text as preamble_text
 from .sections import (
     update_section as update_section,
 )
-from .timeline import period_warnings, timeline_data
+from .timeline import (
+    TIMELINE_MODES,
+    TimelineMode,
+    period_warnings,
+    reading_timeline_data,
+    story_timeline_data,
+    timeline_data,
+)
 
 
 def envelope(project_id: str, actor: str) -> dict[str, Any]:
@@ -2051,11 +2059,50 @@ def _timeline_data(
     return timeline_data(snapshot, dossier_id=dossier_id)
 
 
-def timeline(project: str | Path, dossier_id: str | None = None) -> dict[str, Any]:
-    """Read conservative chronology without modifying any authored period label."""
+def timeline(
+    project: str | Path, dossier_id: str | None = None, *,
+    mode: TimelineMode = "calendar", manuscript: str | Path | None = None,
+    edition: str | None = None, language: str | None = None,
+    project_config: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Read authored calendar or story order, or validate reading order for one edition."""
+    if mode not in TIMELINE_MODES:
+        raise ResearchError("Timeline mode must be calendar, story or reading")
+    if mode != "reading" and any(value is not None for value in (manuscript, edition, language, project_config)):
+        raise ResearchError("Manuscript selection requires reading mode")
+    if edition is not None and manuscript is not None:
+        raise ResearchError("Choose either an edition or an explicit manuscript")
     repository = Repository(project)
-    snapshot = repository.snapshot(kinds=frozenset({"claim"}))
-    return _timeline_data(repository, snapshot, dossier_id=dossier_id)
+    if mode == "calendar":
+        snapshot = repository.snapshot(kinds=frozenset({"claim"}))
+        return _timeline_data(repository, snapshot, dossier_id=dossier_id)
+    if mode == "story":
+        snapshot = repository.snapshot(kinds=frozenset({"claim", "claim_relation"}))
+        return story_timeline_data(snapshot, dossier_id=dossier_id)
+
+    from ..config import read_explicit_project_config
+    from ..manuscript_editions import edition_settings, parse_editions
+    from ..workspace import configured_manuscript
+
+    settings = read_explicit_project_config(repository.root) if project_config is None else dict(project_config)
+    if edition is not None:
+        entry = parse_editions(settings.get("manuscript_editions", {})).get(edition)
+        if entry is None:
+            raise ResearchError("Unknown edition ID in the selected project's manuscript_editions")
+        path = repository.root / entry["path"]
+        if path.resolve() != path:
+            raise ResearchError("Selected edition path is redirected")
+        manuscript = path
+    elif manuscript is None:
+        manuscript = configured_manuscript(repository.root, project_config=settings)
+    snapshot = repository.snapshot(kinds=frozenset({"claim", "manuscript_claim_link"}))
+    review = None
+    if manuscript is not None:
+        relative = Path(manuscript)
+        path = relative if relative.is_absolute() else repository.root / relative
+        settings = edition_settings(path, settings, root=repository.root)
+        review = read_manuscript_review(repository, snapshot, manuscript, language=language, project_config=settings)
+    return reading_timeline_data(snapshot, review, dossier_id=dossier_id)
 
 
 def _reviewed_snapshot(
@@ -2094,7 +2141,7 @@ def create_claim_relation(
     expected_project_id: str | None = None,
     actor: str = "local-author",
 ) -> dict[str, Any]:
-    """Explicitly record an author's cause/effect assertion between pinned claims."""
+    """Explicitly record an author's relationship between pinned claims."""
     if rationale is not None and not isinstance(rationale, str):
         raise ResearchError("Relation rationale must be a string or null")
     repository = Repository(project)
@@ -2127,20 +2174,23 @@ def create_claim_relation(
         endpoint(to_claim_id, to_claim_revision),
     )
     try:
+        relation_type = normalize_claim_relation(relation)
         recorded = ClaimRelation(
             **envelope(snapshot.project.id, actor),
+            schema_version="research-local/10" if relation_type == "precedes" else "research-local/6",
             from_claim_ref=reference(first),
             to_claim_ref=reference(second),
-            relation=normalize_claim_relation(relation),
+            relation=relation_type,
             rationale=rationale.strip() or None if rationale else None,
         )
     except (ValidationError, ValueError):
         raise ResearchError(
-            "Invalid causal relation; choose causes/results_in, distinct claims and bounded rationale"
+            "Invalid claim relation; choose causes, results_in or precedes, distinct claims and bounded rationale"
         ) from None
     accepted = repository.commit([recorded], {}, snapshot)
     return {
-        "schema_version": "research-claim-relation-local/1",
+        "schema_version": ("research-claim-relation-local/2" if relation_type == "precedes"
+                           else "research-claim-relation-local/1"),
         "relation_id": recorded.id,
         "relation": recorded.relation,
         "from_claim_id": first.id,
@@ -2181,7 +2231,8 @@ def _list_claim_relations(
     ]
     selected.sort(key=lambda record: (record.created_at, record.id), reverse=True)
     return {
-        "schema_version": "research-claim-relations-local/1",
+        "schema_version": ("research-claim-relations-local/2" if any(record.relation == "precedes" for record in selected)
+                           else "research-claim-relations-local/1"),
         "project_id": snapshot.project.id,
         "snapshot": snapshot.digest,
         "archive_schema_version": snapshot.manifest.schema_version,
