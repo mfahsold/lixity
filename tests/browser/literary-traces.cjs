@@ -119,8 +119,8 @@ with LoopbackServer(handler) as server:
           assert.equal(await witnesses.count(),2);
           await witnesses.last().click();
           const supportingParagraph = p.locator("mark.motif-hit-current").first();
-          await supportingParagraph.waitFor();
-          assert.equal(await supportingParagraph.innerText(),"Die Boje glänzt.");
+          await supportingParagraph.filter({hasText:"Die Boje glänzt."}).waitFor();
+          assert.equal(await supportingParagraph.textContent(),"Die Boje glänzt.");
           await p.locator("#motif-selection-bar button").last().click();
           await alignment.waitFor();
           assert.equal(await alignment.inputValue(),"1");
@@ -373,6 +373,19 @@ with LoopbackServer(handler) as server:
     await transfer.click();
     await dossierTarget.waitFor();
     assert.equal(await dossierTarget.locator("option:checked").innerText(), "Der Kutter");
+    await transfer.focus();
+    await dossierTarget.focus();
+    const dossierHelp = p.locator('#lixity-tooltip[aria-hidden="false"]');
+    await dossierHelp.waitFor();
+    assert.equal(await dossierHelp.locator(".tooltip-copy").textContent(), "Dossier · Der Kutter");
+    const helpBounds = await dossierHelp.boundingBox();
+    const transferBounds = await transfer.boundingBox();
+    assert(helpBounds && transferBounds && (
+      helpBounds.y + helpBounds.height <= transferBounds.y ||
+      helpBounds.y >= transferBounds.y + transferBounds.height ||
+      helpBounds.x + helpBounds.width <= transferBounds.x ||
+      helpBounds.x >= transferBounds.x + transferBounds.width
+    ), "Focused dossier help leaves the adjacent transfer button clear");
     await transfer.click();
     await savedReading.getByText("Gespeichert",{exact:true}).waitFor();
     assert.equal(await p.locator("#modal-research-revision").isVisible(), false);

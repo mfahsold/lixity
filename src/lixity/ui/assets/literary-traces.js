@@ -194,8 +194,7 @@
           return;
         }
         const picker = add(box,"div");
-        const target = select(picker,uiLabel("research_dossier"),list.dossiers.map(d=>[d.id,d.title]),()=>{});
-        if (list.dossiers.some(d=>d.id===selectedDossier)) target.value = selectedDossier;
+        const target = select(picker,uiLabel("research_dossier"),list.dossiers.map(d=>[d.id,d.title]),()=>{},selectedDossier);
         open.hidden = true;
         const stage = button(picker,label("transfer"),async () => {
           stage.disabled = target.disabled = true;
@@ -257,7 +256,7 @@
     node.onclick = action;
     return node;
   }
-  function select(host, title, entries, change) {
+  function select(host, title, entries, change, selected) {
     const field = add(host, "label", title, "ctl-note");
     const node = add(field, "select", null, "ctl");
     node.dataset.help = title;
@@ -265,7 +264,7 @@
       node.dataset.help = title + " · " + node.selectedOptions[0].text;
     }
     node.setAttribute("aria-label", title);
-    for (const [value, name] of entries) node.add(new Option(name, value));
+    for (const [value, name] of entries) node.add(new Option(name, value, false, value === selected));
     describeChoice();
     node.onchange = () => { describeChoice(); change(node.value); };
     return node;

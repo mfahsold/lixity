@@ -326,7 +326,7 @@
     if (el.matches("input, select, textarea")) {
       // Keep a field and its immediate actions available while its help owns
       // focus. A popup covering Apply would otherwise prevent leaving the field.
-      var field = el.closest(".setting-field, .form-group, .form-row");
+      var field = el.closest(".setting-field, .form-group, .form-row") || el.closest("label");
       if (field) {
         var fieldBox = field.getBoundingClientRect();
         anchorTop = fieldBox.top; anchorBottom = fieldBox.bottom;

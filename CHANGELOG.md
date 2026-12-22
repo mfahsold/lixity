@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep the dossier transfer button clear of the focused selection's help and
+  describe the retained dossier when retrying a stale preview.
 - Change the status of an identifiable passage directly from saved reading
   decisions, including decisions outside the current sample.
 - Open the preserved current passage that supports a possible scene alignment
