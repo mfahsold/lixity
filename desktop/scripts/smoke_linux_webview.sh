@@ -49,9 +49,7 @@ if [[ ${1:-} == --probe ]]; then
   export LANG=C.UTF-8 LC_ALL=C.UTF-8 XDG_SESSION_TYPE=x11 GTK_A11Y=1 NO_AT_BRIDGE=0
   export LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1
   unset APPIMAGE_EXTRACT_AND_RUN APPIMAGE_EXTRACT_AND_RUN_FALLBACK
-  if [[ $stage == control ]]; then
-    command=(/usr/bin/python3 "$scripts/smoke_linux_webview.py" control)
-  elif [[ $stage == writing ]]; then
+  if [[ $stage == writing ]]; then
     /usr/bin/python3 "$scripts/smoke_linux_webview.py" fixture
     export LIXITY_LANG=en
     command=("$LIXITY_QA_EXECUTABLE" "$HOME/native-writing/lixity.toml")
@@ -89,7 +87,7 @@ if [[ ${1:-} == --probe ]]; then
       wait "$application" 2>/dev/null || true
     fi
   ' EXIT
-  if [[ $stage != control && $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then
+  if [[ $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then
     verify_appimage_mount "$application" "$stage"
   fi
   timeout --kill-after=5s 135 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$stage" "$LIXITY_QA_OUTPUT" "$sample"
@@ -125,12 +123,9 @@ if [[ ${1:-} == --isolated ]]; then
     exit "$result"
   fi
 
-  control=0
   lixity=0
-  run_stage control || control=$?
   run_stage lixity || lixity=$?
-  printf 'Stock WebKitGTK control exit: %s\nLixity offline example exit: %s\n' "$control" "$lixity" \
-    | tee "$LIXITY_QA_OUTPUT/result.txt"
+  printf 'Lixity offline example exit: %s\n' "$lixity" | tee "$LIXITY_QA_OUTPUT/result.txt"
   writing=0
   if [[ $2 == 1 ]]; then
     run_stage writing || writing=$?
@@ -141,7 +136,7 @@ if [[ ${1:-} == --isolated ]]; then
     run_stage scene || scene=$?
     printf 'Lixity installed scene witness exit: %s\n' "$scene" | tee -a "$LIXITY_QA_OUTPUT/result.txt"
   fi
-  [[ $control == 0 && $lixity == 0 && $writing == 0 && $scene == 0 ]]
+  [[ $lixity == 0 && $writing == 0 && $scene == 0 ]]
   exit
 fi
 

@@ -373,17 +373,17 @@ OIDC or release infrastructure are strictly technically necessary**:
   `npm run --prefix scripts/editor check`,
   `python scripts/dependency_inventory.py audit-vendors`) and local macOS
   desktop tests, Clippy and `.app`/`.dmg` rollouts.
-- **Reserve GitHub Actions** for capabilities that genuinely require hosted
-  infrastructure: cross-OS builds and portability checks (Windows, Linux, Intel
-  Mac), pre-tag release-candidate qualification with build/SBOM attestations
-  (`rc.yml`), immutable GitHub Release publication and PyPI OIDC trusted
-  publishing (`release.yml`), signed/attested multi-OS desktop installers
-  (`desktop-release.yml`) and GitHub Pages deployment (`pages.yml`).
+- **Reserve GitHub Actions** for cross-OS verification, installer builds,
+  signing and attestation, release qualification (`rc.yml`), immutable release
+  and PyPI publication (`release.yml`), and Pages deployment (`pages.yml`).
+  Build desktop installers with `desktop-release.yml` and verify their exact
+  Windows and Linux packages with `desktop.yml`.
+  [Desktop workflow inputs](desktop/README.md#installer-workflows)
 - **Keep triggers minimal**: only `release.yml` runs automatically (on `v*`
   release tags). Do not add automatic `push`, `pull_request` or `schedule`
   triggers for checks that can run locally.
 
-Dispatch `tests`, `browser`, `dependencies`, `desktop` or `research-platforms`
+Dispatch `tests`, `browser`, `dependencies` or `research-platforms`
 manually (`workflow_dispatch`) when targeted hosted evidence is needed, and
 match the run's commit to the change. `tests.yml` runs on Linux with Python
 3.10 and 3.12, Poppler and FFmpeg, executing `make test` and an isolated wheel

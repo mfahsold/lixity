@@ -10,13 +10,9 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
 from typing import Any
 
-CONTROL_HEADING = "Stock WebKitGTK rendered this document"
-CONTROL_BUTTON = "Visible WebKitGTK control"
 EXAMPLE_BUTTON = "Try the example offline"
 WRITING_TITLE = "Lixity Native Writing Journey"
 WRITING_FINAL_CHAPTER = "Farewell"
@@ -100,39 +96,6 @@ def _create_scene_fixture() -> None:
     store.save(store.document, state["revision"], "a" * 32, current)
     if source.read_bytes() != current.encode():
         raise AssertionError("The scene fixture could not save its second version")
-
-
-def _control() -> None:
-    import gi
-
-    gi.require_version("Gtk", "3.0")
-    gi.require_version("WebKit2", "4.1")
-    from gi.repository import Gtk, WebKit2
-
-    content = (
-        '<!doctype html><html lang="en"><meta charset="utf-8">'
-        f'<h1>{CONTROL_HEADING}</h1><button type="button">{CONTROL_BUTTON}</button></html>'
-    ).encode()
-
-    class ControlDocument(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
-            self.wfile.write(content)
-
-    with ThreadingHTTPServer(("127.0.0.1", 0), ControlDocument) as server:
-        Thread(target=server.serve_forever, daemon=True).start()
-        window = Gtk.Window(title="Stock WebKitGTK control")
-        window.set_default_size(1000, 720)
-        window.connect("destroy", Gtk.main_quit)
-        view = WebKit2.WebView()
-        window.add(view)
-        window.show_all()
-        view.load_uri(f"http://127.0.0.1:{server.server_port}/")
-        Gtk.main()
-        server.shutdown()
 
 
 def _descendants(node: Any, depth: int = 0) -> Iterator[tuple[int, str, str, Any]]:
@@ -466,8 +429,8 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         focused: bool = False, editor: bool = False, highlight: bool = False, pressed: bool | None = None,
         role_name: str | None = None, bring_into_view: bool = False, scope: Any = None, unique: bool = False,
     ) -> Any:
-        # Icons can paint fewer pixels than the stock control's visibility test requires.
-        check_pixels = highlight or stage in ("control", "lixity", "transition", "dossier")
+        # Editor icons can paint fewer pixels than the visibility threshold requires.
+        check_pixels = highlight or stage in ("lixity", "transition", "dossier")
         deadline = time.monotonic() + 25
         rows = []
         while time.monotonic() < deadline:
@@ -591,9 +554,6 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         save_failure_details("scene-witness-missing", rows, SCENE_WITNESS)
         raise AssertionError(f"No painted native text range for {SCENE_WITNESS!r} below the controls: {geometry}")
 
-    if stage == "control":
-        wait_for_visible("control", CONTROL_BUTTON, button=True)
-        return
     if stage == "writing":
         _writing_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), output)
         return
@@ -632,9 +592,7 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["control"]:
-        _control()
-    elif sys.argv[1:] == ["fixture"]:
+    if sys.argv[1:] == ["fixture"]:
         _create_writing_fixture()
     elif sys.argv[1:] == ["scene-fixture"]:
         _create_scene_fixture()

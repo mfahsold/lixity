@@ -97,10 +97,6 @@ successful run for the intended commit, and download its archive under
 | Windows 64-bit Intel or AMD | `Lixity-Desktop-Windows-64-bit` | `Lixity_VERSION_x64-setup.exe`, `Lixity_VERSION_x64_de-DE.msi` or `Lixity_VERSION_x64_en-US.msi` | [Windows](../docs/INSTALLATION.md#windows-desktop-test) |
 | Linux 64-bit Intel or AMD | `Lixity-Desktop-Linux-64-bit` | `Lixity_VERSION_amd64.deb` or `Lixity_VERSION_amd64.AppImage` | [Linux](../docs/INSTALLATION.md#linux-desktop-test) |
 
-Older runs display the full build target in names such as
-`desktop-installers-aarch64-apple-darwin`. The download guide links to each
-archive by its artifact ID, and the installer files retain their verified names.
-
 Extract the ZIP to keep the installer, `SHA256SUMS-TARGET.txt` and
 `desktop-artifacts-TARGET.json` together. Use the platform setup instructions
 to verify the checksum before opening the installer. An ad-hoc DMG contains
@@ -146,16 +142,10 @@ OS. Start from the checkout root.
 [Development setup](../CONTRIBUTING.md#development-setup)
 · [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
 
-Desktop CI and release builds share the [runtime build action](../.github/actions/build-desktop-runtime/action.yml).
-It installs a pinned `uv` and provisions the selected CPython 3.12 patch in the
-runner's temporary directory. It builds the wheel with `uv build` and
-smoke-tests the bundled runtime. Review both pins together when updating the
-standalone Python build used by the installer matrix.
-
-The build records the interpreter as `python_relpath` in the bundle's
-`runtime-bundle-manifest.json`. Desktop startup and the bundle smoke test
-resolve that file within the bundled runtime. A malformed receipt or an
-invalid interpreter path stops startup with a diagnostic in the desktop log.
+The [hosted runtime build action](../.github/actions/build-desktop-runtime/action.yml)
+pins `uv` and CPython. Review both pins when updating the Python build.
+The host and runtime smoke test read `python_relpath` in the bundle manifest.
+An invalid manifest or interpreter path stops startup and leaves a desktop log entry.
 
 ### macOS app bundle
 
@@ -209,6 +199,10 @@ python desktop/scripts/build_runtime_bundle.py --auto-uv --output desktop/build/
 python desktop/scripts/smoke_desktop_runtime.py desktop/build/runtime/current
 ```
 
+On a logged-in Mac, run `make desktop-native-check` for locked Rust tests,
+Clippy and the WKWebView smoke. On Linux or Windows, run Cargo tests and Clippy
+directly:
+
 ```sh
 cargo test --locked --manifest-path desktop/Cargo.toml --all-targets
 cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
@@ -230,27 +224,11 @@ take's WAV header, frame count and digest in memory. It saves no recording.
 LIXITY_TEST_MICROPHONE=1 cargo test --locked --manifest-path desktop/Cargo.toml host_microphone_cancel_and_restart_in_memory -- --ignored
 ```
 
-On macOS, run the native WebView smoke on a logged-in desktop session.
-
-```sh
-cargo run --locked --manifest-path desktop/Cargo.toml --features webview-smoke --example webview_smoke
-```
-
-An invalid Mach bootstrap port stops the probe before AppKit starts. This
-means the process cannot look up macOS services. Repeat the command in
-Terminal on the logged-in Mac. If it passes there, check the background
-process that launched the failed probe. Restarting a client window may
-leave that process running. A failed preflight provides no WebView result.
-
-The smoke exercises the generated workspace capability, bridge and navigation
-callbacks against a synthetic loopback fixture in WKWebView. It checks the
-production Rust System Status command, its authenticated loopback inventory,
-and the recording limit passed through the native bridge. It initializes the
-production opener configuration and verifies the two license link destinations.
-The runtime smoke checks Python startup and session authentication. Use the
-manual checks below for the author workflow, operating-system interactions
-and hardware.
-Chromium and browser WebKit tests cover the shared UI.
+The WKWebView smoke checks the workspace bridge, navigation, System Status
+and recording limits against a synthetic loopback fixture. If AppKit fails
+with an invalid Mach bootstrap port, repeat the check in Terminal on the
+logged-in Mac. The runtime smoke covers Python startup and session
+authentication. Chromium and browser WebKit cover the shared interface.
 [Browser verification](../tests/browser/README.md)
 
 ### Linux WebKitGTK smoke
@@ -262,7 +240,7 @@ tools in the same environment:
 
 ```sh
 sudo apt install xvfb xauth openbox xdotool dbus-x11 at-spi2-core \
-  python3-gi python3-pyatspi gir1.2-webkit2-4.1 iproute2
+  python3-gi python3-pyatspi gir1.2-gtk-3.0 libwebkit2gtk-4.1-0 iproute2
 ```
 
 Run as an ordinary user. The script uses `sudo` to create a private network
@@ -274,12 +252,11 @@ bash desktop/scripts/smoke_linux_webview.sh \
 ```
 
 The smoke verifies the installer digest and compares the installed payload with
-the package's file inventory. A stock WebKitGTK page supplies the rendering
-control. A fresh Lixity session must paint the welcome action, show the import
-preview before writing project files, and display the first chapter after
-confirmation. The saved manuscript must match the bundled example byte for
-byte. The evidence directory receives the environment, screenshots,
-accessibility trees and probe logs. Inspect the screenshots for layout issues.
+the package's file inventory. Lixity renders its welcome action, shows the
+import preview before writing project files, and displays the first chapter
+after confirmation. The saved manuscript must match the bundled example byte
+for byte. The evidence directory contains screenshots, accessibility trees,
+environment details and probe logs.
 
 Pass `--writing` before the installer path to add a separate synthetic
 writing project. This checks the evidence jump, keyboard selection and
@@ -299,87 +276,56 @@ and Wayland remain separate checks.
 
 ### Installer workflows
 
-Everyday macOS Rust tests, Clippy, WKWebView smoke and local `.app`/`.dmg`
-builds run locally (see [macOS app bundle](#macos-app-bundle) and
-[Rust and native WebView checks](#rust-and-native-webview-checks)). Hosted
-desktop workflows are manual `workflow_dispatch` runs reserved for cross-OS
-verification and installer builds (Linux, Windows, Intel Mac), signing and
-hosted build provenance attestations:
+Run the everyday [macOS checks](#rust-and-native-webview-checks) and
+[development builds](#macos-app-bundle) locally. Use the two manual hosted
+workflows for installers and exact-package verification.
 
-- The desktop checks workflow runs the isolated runtime smoke, Rust tests,
-  Clippy and `cargo-deny` dependency checks on Linux, macOS and Windows.
-  Dispatch with `build_bundle=true` to also build, verify and upload installers
-  on all three OSes. Dispatch with `writing_webview=true` to build and install
-  the Windows NSIS and Linux DEB candidates on disposable hosted runners and
-  run the synthetic writing journey in their native WebViews. Set
-  `writing_platform=Linux` or `writing_platform=Windows` to repeat the journey
-  on one platform. The evidence artifacts record the installer and the observed
-  workflow.
-  To exercise the Windows NSIS installer and both MSI locales from an existing
-  successful `desktop-release` run on `main`, dispatch with
-  `windows_msi_run=RUN_ID`. Each installer has its own fresh Windows runner.
-  The workflow verifies the candidate inventory's build attestation before
-  installing and records the exact source commit, installer byte size and
-  SHA-256 in each writing receipt.
-  Dispatch with `linux_candidate_run=RUN_ID` to exercise the DEB and AppImage
-  from the same existing build on fresh Ubuntu runners. The AppImage check
-  records the FUSE mount used by the desktop process. Both runs exercise the
-  native writing and scene witness journeys with only loopback networking.
-  Add `transition_baseline_run=RUN_ID` to a Windows or Linux candidate dispatch
-  to check that an existing project survives the installer change. A version
-  upgrade opens a synthetic project from the earlier build and checks the
-  manuscript, an earlier saved version, project settings and linked dossier
-  evidence in both versions. AppImage opens the project with each exact
-  bundle. For two builds of the same version, the runner also restores the
-  earlier build and checks a saved reading in all three launches.
-  Select `dossier_confirmation=true` with a Windows or Linux candidate run
-  to verify withdrawal in its installed WebView. Leave the transition
-  baseline empty. The probe opens and cancels the dialog before confirming
-  withdrawal. It checks the original dossier revision, its text link and the
-  manuscript, settings and saved reading on disk.
-  [Desktop checks workflow](../.github/workflows/desktop.yml)
-- The desktop release build targets all four rows. Apple jobs sign the app
-  before creating its DMG and smoke-test the runtime from the mounted image.
-  Each run records the installer checksums and build provenance and produces
-  Homebrew and WinGet manifests. Test runs can use ad-hoc macOS signing and
-  Windows installers without a publisher signature. Request both signing
-  options for [public desktop qualification](#public-desktop-downloads).
-  [Desktop release workflow](../.github/workflows/desktop-release.yml)
-- Both installer workflows retry a failed per-platform upload once on the same
-  runner using the already verified files. A second upload failure fails the
-  platform job. The release workflow checks the complete installer inventory
-  and checksums again before attesting the combined bundle.
-- Both Linux installer jobs install the finished DEB in a clean Ubuntu 22.04
-  container without recommended packages and check that its Rust host loads
-  every shared library and its packaged runtime serves an authenticated first
-  session. To repeat locally with Docker, run
-  `bash desktop/scripts/smoke_linux_deb.sh /path/to/Lixity_VERSION_amd64.deb`.
+1. Build on `main` with [desktop-release.yml](../.github/workflows/desktop-release.yml).
+   It uploads the macOS ARM64 and Intel DMGs, Windows installers and Linux
+   packages as run artifacts with checksums and build attestations. It verifies
+   the mounted DMGs and installs the DEB in a clean Ubuntu 22.04 container
+   without recommended dependencies. The run also produces Homebrew and
+   WinGet manifests. Use the signing options for
+   [public desktop qualification](#public-desktop-downloads).
+2. Verify an existing build with [desktop.yml](../.github/workflows/desktop.yml).
+   Set `candidate_run` to the successful `desktop-release` run ID. The
+   `platform` input defaults to `both`. Use `Linux` or `Windows` for one
+   platform. The workflow checks the attested inventory and each installer's
+   digest before launching the Windows NSIS and both MSI locales, or the Linux
+   DEB and FUSE-mounted AppImage. The native writing receipts record the source
+   commit, package size, SHA-256 and the observed author workflow.
+
+For example, verify both platforms with the same candidate run:
+
+```sh
+gh workflow run desktop.yml --ref main -f candidate_run=RUN_ID
+```
+
+Set `baseline_run` to an earlier build run to check an upgrade or same-version
+replacement. The probe compares the manuscript, prior revision, settings and
+dossier evidence across the two packages. For same-version replacement it
+also checks the saved reading after restoring the earlier build. AppImage
+runs each exact bundle.
+
+For a targeted dossier withdrawal diagnosis, run the installed WebView harness
+directly on a disposable machine. Use `--dossier-confirmation` with
+[`smoke_linux_webview.sh`](scripts/smoke_linux_webview.sh) or
+`-DossierConfirmation` with
+[`smoke_windows_webview.ps1`](scripts/smoke_windows_webview.ps1).
 
 ## Remaining work before distribution
 
-Attach results to the exact source commit and installer SHA-256. The hosted
-build, installed runtime, system WebView and platform trust each have their
-own evidence.
+Record the source commit, installer SHA-256, OS and WebView versions, graphics
+mode and install scope in the qualification receipt. The
+[public preview catalog](../docs/desktop-test-build.json) identifies the build
+currently offered on the website.
 
-| Check | How to establish it | Further evidence for public distribution |
-| --- | --- | --- |
-| Build and contents | Match the successful matrix run, installer manifest, signature state and checksum to the selected candidate. | Review the release-eligible bundle and attestation for that commit. |
-| Installed runtime | Verify synthetic offline analysis and welcome import from the packaged Python, session authentication and listener cleanup. Use the clean Ubuntu container check for the DEB dependencies. | Retry on fresh user systems without development tools. Verify first-install WebView2 or Linux package dependencies and exercise a real AppImage launch. |
-| Native author workflow | Use the WKWebView smoke on macOS and the installed DEB WebKitGTK probe on Linux. Chromium and browser WebKit check the shared interface. | Exercise WKWebView, WebView2 and WebKitGTK on the relevant platforms. Write and undo using an IME and dead keys, use the screen reader, follow passage evidence, open help, export a dossier and verify microphone permission, recording and playback. |
-| Trust, upgrade and rollback | Validate platform trust for the exact artifacts. Upgrade and roll back the same synthetic project. | Record Developer ID, notarization and Gatekeeper on both Mac architectures, Windows publisher signatures, and the project, settings and research readback after each transition. |
-
-The [desktop evaluation](../docs/RUST_EVALUATION_RFC.md) provides historical
-context. For the installer currently linked on the website, use the build run
-and source commit in [the public preview catalog](../docs/desktop-test-build.json).
-For a locally rebuilt app, read **Tools → System Status & Extensions** and match
-its source and runtime fingerprint to the local build receipt.
-
-Record the OS and WebView versions, graphics mode, installer SHA-256, install
-scope and author workflow results in the existing qualification receipt.
-Use a synthetic or public-domain manuscript and preserve the same saved text,
-preferences and archived evidence for the upgrade and rollback readbacks.
-
-[Tauri distribution and signing guide](https://tauri.app/distribute/#signing)
+On fresh user systems, check first-install WebView2 or Linux package
+dependencies, welcome import, authenticated offline analysis and listener
+cleanup. Exercise the native editor with an IME and dead keys, use a screen
+reader, follow passage evidence, open help, export a dossier and verify
+microphone permission, recording and playback. Use a synthetic or public-domain
+project for the [trust, upgrade and rollback checks](#review-and-publish-one-candidate).
 
 ### Public desktop downloads
 
@@ -521,15 +467,12 @@ make macos-desktop-verify
 make desktop-native-check
 ```
 
-`macos-desktop-rollout` builds the wheel, isolated Python 3.12 runtime, app and
-DMG; verifies them; and replaces `/Applications/Lixity.app`. The receipt records
-the commit, both code hashes, runtime result, DMG checksum and backup path. Keep
-the backup for rollback. Before copying and again before replacement, the
-updater checks the process list for the desktop app and its engine. It stops
-if either is running or if the process list cannot be verified.
-`macos-desktop-verify` checks the installed signature
-and bundled runtime without writing bytecode. `desktop-native-check` runs Rust
-tests, Clippy and the real WKWebView smoke.
+`macos-desktop-rollout` builds and verifies the app and replaces
+`/Applications/Lixity.app`. Set `MACOS_DMG=1` when you also need a verified
+DMG. The update receipt records the commit, previous and installed code hashes
+and backup path. The updater requires a verified process list with the app
+and its engine closed. `macos-desktop-verify` checks the installed signature
+and bundled runtime.
 
 Open the installed app in a new instance with a synthetic project:
 
@@ -537,13 +480,10 @@ Open the installed app in a new instance with a synthetic project:
 open -n -a /Applications/Lixity.app --args /absolute/path/to/synthetic/lixity.toml
 ```
 
-Confirm the window names the synthetic project before taking screenshots. Open
-**Tools → System Status & Extensions** and match **Build** (**Build-Stand** in
-German) to the receipt's commit. Exercise the changed author workflow: open a
-passage, inspect evidence, use **Research**, make and save a small edit, reopen
-the project, and test audio or export when those paths changed. Quit the app and
-confirm its loopback engine exits. Report the commit, app code hash and any
-unverified surface.
+Confirm the synthetic project name before capturing evidence. Match **Build**
+in **Tools → System Status & Extensions** to the receipt, then exercise the
+changed workflow. Quit and confirm the loopback engine exits. Report the source
+commit, app code hash and any unverified surface.
 
 Pass `-I -B` when invoking the bundled Python directly, including for `--help`.
 Isolated mode ignores `PYTHONDONTWRITEBYTECODE`. Bytecode written into signed
@@ -559,22 +499,18 @@ copy from **Applications**, not a development bundle.
 
 #### App-managed updates
 
-Keep app-managed installation behind a release gate. The Tauri v2 Updater
-supports signed macOS app archives, Windows NSIS/MSI installers and Linux
-AppImages. OS publisher signing and macOS notarization are additional platform
-checks. Before enabling the updater for direct desktop downloads:
+Qualify app-managed updates separately before enabling installation from
+within the app:
 
-1. Protect and back up the release-only signing key outside the repository.
-   Embed the matching public key in the installed app. Serve release metadata
-   over HTTPS and generate one stable update entry per qualified OS and
-   architecture from the published, signed release assets.
+1. Keep the release signing key outside the repository and embed its public key
+   in the app. Serve one HTTPS update entry per qualified target. Apply OS
+   publisher signing and notarization where required.
 2. Require explicit confirmation before replacing program files or restarting.
    Reuse the editor and audio close guards and leave installation ownership with
    the package manager for its channels.
-3. Test an upgrade from an already installed build on each supported target.
-   Cover invalid signatures, interrupted downloads, a retry and manual rollback
-   to a compatible verified build. Verify drafts, project settings, research and
-   audio output with a synthetic project.
+3. Check upgrade, invalid signatures, interrupted downloads, retry and manual
+   rollback on each target. Verify that the draft, project settings, research
+   and audio output survive the transition.
 
 [Tauri signing and verification](https://v2.tauri.app/plugin/updater/#signing-updates)
 · [Tauri release metadata](https://v2.tauri.app/plugin/updater/#static-json-file)

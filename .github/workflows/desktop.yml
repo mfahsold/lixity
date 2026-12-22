@@ -1,226 +1,35 @@
-# macOS desktop checks and builds are local-first (`cargo test`, `cargo clippy`,
-# `desktop/scripts/build_macos_app.py --offline`). Dispatch on demand for cross-OS
-# Linux/Windows/macOS verification and optional installer builds.
+# Exercise attested installers from the desktop-release workflow.
+# Use local checks for changes that do not need an installed Windows or Linux WebView.
 name: desktop
 on:
   workflow_dispatch:
     inputs:
-      build_bundle:
-        description: Also build and verify native OS installers (.dmg, .exe/.msi, .deb/.AppImage)
-        type: boolean
-        default: false
-      writing_webview:
-        description: Build, install and exercise the writing journey in Windows WebView2 and Linux WebKitGTK
-        type: boolean
-        default: false
-      writing_platform:
-        description: Platform for the installed writing journey
+      candidate_run:
+        description: Successful desktop-release run on main
+        type: string
+        required: true
+      platform:
+        description: Native platform to verify
         type: choice
         options: [both, Linux, Windows]
         default: both
-      windows_msi_run:
-        description: Completed desktop-release run on main whose Windows installers should be exercised
+      baseline_run:
+        description: Optional earlier desktop-release run for a version transition
         type: string
         default: ""
-      linux_candidate_run:
-        description: Completed desktop-release run on main whose Linux packages should be exercised
-        type: string
-        default: ""
-      transition_baseline_run:
-        description: Optional earlier desktop-release run for a Windows or Linux version upgrade or same-version replacement
-        type: string
-        default: ""
-      dossier_confirmation:
-        description: Check explicit dossier withdrawal in the selected Windows or Linux candidate installers
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}-${{ (inputs.windows_msi_run || inputs.linux_candidate_run) && format('candidate-{0}-{1}-{2}', inputs.windows_msi_run, inputs.linux_candidate_run, inputs.transition_baseline_run) || inputs.writing_webview && inputs.writing_platform || 'all' }}
+  group: desktop-${{ github.ref }}-${{ inputs.candidate_run }}-${{ inputs.platform }}-${{ inputs.baseline_run || 'writing' }}
   cancel-in-progress: true
 
 jobs:
-  rust-supply-chain:
-    if: inputs.windows_msi_run == '' && inputs.linux_candidate_run == ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Verify Rust crate licenses (AGPL-3.0 compatible), advisories and sources
-        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
-        with:
-          manifest-path: desktop/Cargo.toml
-          command: check
-          arguments: --locked --config desktop/deny.toml
-          command-arguments: ""
-
-  desktop-matrix:
-    if: inputs.windows_msi_run == '' && inputs.linux_candidate_run == ''
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
-    env:
-      CHECK_WRITING: ${{ inputs.writing_webview && matrix.writing_platform && (inputs.writing_platform == 'both' || inputs.writing_platform == matrix.writing_platform) }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            archive: Linux-64-bit
-            bundles: deb,appimage
-            expect_args: "--expect-kind linux-deb --expect-kind linux-appimage"
-            writing_platform: Linux
-            writing_bundle: deb
-            writing_kind: linux-deb
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            archive: Mac-Apple-Silicon
-            bundles: app
-            expect_args: "--expect-kind macos-dmg"
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            archive: Windows-64-bit
-            bundles: nsis,msi
-            expect_args: "--expect-kind windows-nsis --expect-kind windows-msi"
-            writing_platform: Windows
-            writing_bundle: nsis
-            writing_kind: windows-nsis
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
-
-      - name: Install Linux WebKitGTK 4.1, ALSA and AppImage/DEB packaging dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
-            librsvg2-dev libasound2-dev patchelf file desktop-file-utils \
-            appstream libfuse2
-
-      - name: Verify desktop menu locales, icon sync and AppStream metadata
-        shell: bash
-        run: |
-          python desktop/scripts/generate_menu_locales.py --check
-          python desktop/scripts/generate_desktop_icons.py --check
-          if command -v appstreamcli >/dev/null 2>&1; then
-            appstreamcli validate --no-net desktop/packaging/linux/io.github.mfahsold.Lixity.metainfo.xml
-          fi
-
-      - uses: ./.github/actions/build-desktop-runtime
-        with:
-          target: ${{ matrix.target }}
-
-      - name: Verify Rust toolchain and run desktop host tests and clippy
-        shell: bash
-        run: |
-          rustc --version
-          cargo --version
-          cargo test --locked --manifest-path desktop/Cargo.toml --all-targets
-          cargo clippy --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
-
-      - name: Build and verify native platform installers (optional dispatch)
-        if: inputs.build_bundle || env.CHECK_WRITING == 'true'
-        working-directory: desktop
-        shell: bash
-        env:
-          APPIMAGE_EXTRACT_AND_RUN: "1"
-          NO_STRIP: "true"
-          LIXITY_DESKTOP_BUILD_REVISION: ${{ github.sha }}
-          BUILD_ALL_BUNDLES: ${{ inputs.build_bundle }}
-        run: |
-          if [[ "$BUILD_ALL_BUNDLES" == true ]]; then
-            bundles="${{ matrix.bundles }}"
-            expect=( ${{ matrix.expect_args }} )
-          else
-            bundles="${{ matrix.writing_bundle }}"
-            expect=(--expect-kind "${{ matrix.writing_kind }}")
-          fi
-          npx --yes @tauri-apps/cli@2.13.0 build --bundles "$bundles" -- --locked
-          if [ "${{ runner.os }}" = "macOS" ] && [ -d "target/release/bundle/macos/Lixity.app" ]; then
-            test -x target/release/bundle/macos/Lixity.app/Contents/Resources/runtime/python/bin/python3.12
-            bash scripts/sign_macos_bundle.sh --adhoc target/release/bundle/macos/Lixity.app
-            VERSION="$(python -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')"
-            TARGET="${{ matrix.target }}"
-            DMG_ARCH="aarch64"
-            case "$TARGET" in
-              x86_64-*) DMG_ARCH="x64" ;;
-            esac
-            bash scripts/package_macos_dmg.sh \
-              target/release/bundle/macos/Lixity.app \
-              "target/release/bundle/dmg/Lixity_${VERSION}_${DMG_ARCH}.dmg" python
-          fi
-          mkdir -p build/installers
-          python scripts/verify_desktop_artifacts.py \
-            target/release/bundle \
-            --target "${{ matrix.target }}" \
-            "${expect[@]}" \
-            --out-dir build/installers \
-            --copy-to build/installers
-
-      - name: Verify Linux DEB dependencies on clean Ubuntu
-        if: runner.os == 'Linux' && (inputs.build_bundle || env.CHECK_WRITING == 'true')
-        timeout-minutes: 10
-        shell: bash
-        run: bash desktop/scripts/smoke_linux_deb.sh desktop/build/installers/*.deb
-
-      - name: Upload verified native desktop installers
-        if: inputs.build_bundle == true
-        uses: ./.github/actions/upload-desktop-installers
-        with:
-          name: Lixity-Desktop-${{ matrix.archive }}
-          retention-days: 14
-
-      - name: Exercise writing in the installed Linux WebView
-        if: runner.os == 'Linux' && env.CHECK_WRITING == 'true'
-        timeout-minutes: 8
-        shell: bash
-        run: |
-          source=desktop/build/installers
-          manifest="$source/desktop-artifacts-x86_64-unknown-linux-gnu.json"
-          filename="$(jq -er '[.artifacts[] | select(.kind=="linux-deb")] | if length == 1 then .[0].filename else error("Expected one DEB") end' "$manifest")"
-          digest="$(jq -er --arg file "$filename" '.artifacts[] | select(.filename==$file).sha256' "$manifest")"
-          package="$source/$filename"
-          printf '%s  %s\n' "$digest" "$package" | sha256sum --strict -c -
-          sudo apt-get install -y --no-install-recommends \
-            xvfb xauth openbox xdotool dbus-x11 at-spi2-core \
-            python3-gi python3-pyatspi gir1.2-webkit2-4.1 iproute2 "./$package"
-          bash desktop/scripts/smoke_linux_webview.sh --writing \
-            "$package" "$digest" "$RUNNER_TEMP/lixity-writing-webview"
-
-      - name: Exercise writing in the installed Windows WebView
-        if: runner.os == 'Windows' && env.CHECK_WRITING == 'true'
-        timeout-minutes: 8
-        shell: powershell
-        run: |
-          & ./desktop/scripts/smoke_windows_webview.ps1 `
-            -InstallerDirectory desktop/build/installers `
-            -ExpectedRevision $env:GITHUB_SHA `
-            -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'lixity-writing-webview')
-
-      - name: Upload native writing evidence
-        if: always() && env.CHECK_WRITING == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: Writing-WebView-${{ matrix.archive }}
-          path: ${{ runner.temp }}/lixity-writing-webview/
-          retention-days: 14
-
   windows-candidate-writing:
-    if: inputs.windows_msi_run != ''
+    if: inputs.platform != 'Linux'
     runs-on: windows-latest
-    timeout-minutes: ${{ inputs.transition_baseline_run != '' && 20 || 12 }}
+    timeout-minutes: ${{ inputs.baseline_run != '' && 20 || 12 }}
     permissions:
       actions: read
       attestations: read
@@ -240,42 +49,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify the Windows package inventories from the selected builds
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Fetch and verify the Windows installer inventory
         id: candidate
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ inputs.windows_msi_run }}
-          BASELINE_RUN: ${{ inputs.transition_baseline_run }}
-        run: |
-          $repository = $env:GITHUB_REPOSITORY
-          function Get-VerifiedRunRevision([string]$RunId, [string]$Directory) {
-            if ($RunId -cnotmatch '^[1-9][0-9]+$') { throw 'Enter a desktop-release run ID.' }
-            $metadata = gh api "repos/$repository/actions/runs/$RunId"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $run = $metadata | ConvertFrom-Json
-            if ($run.path -cne '.github/workflows/desktop-release.yml' -or
-                $run.head_repository.full_name -ne $repository -or $run.head_branch -cne 'main' -or
-                $run.status -ne 'completed' -or $run.conclusion -ne 'success' -or
-                $run.head_sha -cnotmatch '^[a-f0-9]{40}$') {
-                throw 'Select a successful desktop-release run from this repository on main.'
-            }
-            gh run download $RunId --repo $repository --name Lixity-Desktop-Windows-64-bit --dir $Directory | Out-Host
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $manifest = Join-Path $Directory 'desktop-artifacts-x86_64-pc-windows-msvc.json'
-            gh attestation verify $manifest --repo $repository `
-              --signer-workflow "$repository/.github/workflows/desktop-release.yml" `
-              --source-ref refs/heads/main --source-digest $run.head_sha --deny-self-hosted-runners | Out-Host
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            return $run.head_sha
-          }
-          $revision = Get-VerifiedRunRevision $env:CANDIDATE_RUN (Join-Path $env:RUNNER_TEMP 'windows-candidate')
-          "revision=$revision" >> $env:GITHUB_OUTPUT
-          if ($env:BASELINE_RUN) {
-            $baseline = Get-VerifiedRunRevision $env:BASELINE_RUN (Join-Path $env:RUNNER_TEMP 'windows-baseline')
-            if ($revision -ceq $baseline) { throw 'Select different source revisions for the transition.' }
-            "baseline_revision=$baseline" >> $env:GITHUB_OUTPUT
-          }
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          BASELINE_RUN: ${{ inputs.baseline_run }}
+        run: >-
+          python desktop/scripts/fetch_desktop_candidate.py --target windows
+          --candidate "$env:CANDIDATE_RUN" "--baseline=$env:BASELINE_RUN"
+          --output-root "$env:RUNNER_TEMP"
 
       - name: Exercise Windows candidate in the installed app
         shell: powershell
@@ -283,7 +71,6 @@ jobs:
           CANDIDATE_REVISION: ${{ steps.candidate.outputs.revision }}
           BASELINE_REVISION: ${{ steps.candidate.outputs.baseline_revision }}
           MSI_LOCALE: ${{ matrix.msi_locale }}
-          DOSSIER_CONFIRMATION: ${{ inputs.dossier_confirmation }}
         run: |
           $arguments = @{
             InstallerDirectory = Join-Path $env:RUNNER_TEMP 'windows-candidate'
@@ -295,7 +82,6 @@ jobs:
             $arguments.BaselineInstallerDirectory = Join-Path $env:RUNNER_TEMP 'windows-baseline'
             $arguments.BaselineRevision = $env:BASELINE_REVISION
           }
-          if ($env:DOSSIER_CONFIRMATION -eq 'true') { $arguments.DossierConfirmation = $true }
           & ./desktop/scripts/smoke_windows_webview.ps1 @arguments
 
       - name: Upload native Windows candidate writing evidence
@@ -307,9 +93,9 @@ jobs:
           retention-days: 14
 
   linux-candidate-writing:
-    if: inputs.linux_candidate_run != ''
+    if: inputs.platform != 'Windows'
     runs-on: ubuntu-22.04
-    timeout-minutes: ${{ inputs.transition_baseline_run != '' && 25 || 12 }}
+    timeout-minutes: ${{ inputs.baseline_run != '' && 25 || 12 }}
     permissions:
       actions: read
       attestations: read
@@ -323,39 +109,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify the Linux package inventories from the selected builds
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Fetch and verify the Linux installer inventory
         id: candidate
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ inputs.linux_candidate_run }}
-          BASELINE_RUN: ${{ inputs.transition_baseline_run }}
-        run: |
-          verify_inventory() {
-            local run_id=$1 output=$2
-            [[ "$run_id" =~ ^[1-9][0-9]+$ ]]
-            revision=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" | jq -er \
-              --arg repo "$GITHUB_REPOSITORY" '
-                select(.path == ".github/workflows/desktop-release.yml"
-                       and .head_repository.full_name == $repo and .head_branch == "main"
-                       and .status == "completed" and .conclusion == "success")
-                | .head_sha | select(test("^[a-f0-9]{40}$"))')
-            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
-              --name Lixity-Desktop-Linux-64-bit --dir "$output"
-            gh attestation verify "$output/desktop-artifacts-x86_64-unknown-linux-gnu.json" \
-              --repo "$GITHUB_REPOSITORY" \
-              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/desktop-release.yml" \
-              --source-ref refs/heads/main --source-digest "$revision" --deny-self-hosted-runners
-          }
-          verify_inventory "$CANDIDATE_RUN" "$RUNNER_TEMP/linux-candidate"
-          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
-          if [[ -n "$BASELINE_RUN" ]]; then
-            test "$BASELINE_RUN" != "$CANDIDATE_RUN"
-            candidate_revision="$revision"
-            verify_inventory "$BASELINE_RUN" "$RUNNER_TEMP/linux-baseline"
-            test "$revision" != "$candidate_revision"
-            printf 'baseline_revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
-          fi
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          BASELINE_RUN: ${{ inputs.baseline_run }}
+        run: >-
+          python desktop/scripts/fetch_desktop_candidate.py --target linux
+          --candidate "$CANDIDATE_RUN" --baseline="$BASELINE_RUN"
+          --output-root "$RUNNER_TEMP"
 
       - name: Exercise the exact Linux package or its installation transition
         shell: bash
@@ -363,12 +131,7 @@ jobs:
           CANDIDATE_REVISION: ${{ steps.candidate.outputs.revision }}
           BASELINE_REVISION: ${{ steps.candidate.outputs.baseline_revision }}
           PACKAGE_KIND: ${{ matrix.package }}
-          DOSSIER_CONFIRMATION: ${{ inputs.dossier_confirmation }}
         run: |
-          if [[ "$DOSSIER_CONFIRMATION" == true && -n "$BASELINE_REVISION" ]]; then
-            echo 'Run the dossier confirmation probe without a transition baseline.' >&2
-            exit 2
-          fi
           select_package() {
             local source=$1 filename inventory="$1/desktop-artifacts-x86_64-unknown-linux-gnu.json"
             filename=$(jq -er --arg kind "linux-$PACKAGE_KIND" '
@@ -388,7 +151,7 @@ jobs:
           fi
           select_package "$RUNNER_TEMP/linux-candidate"
           packages=(xvfb xauth openbox xdotool dbus-x11 at-spi2-core
-            python3-gi python3-pyatspi gir1.2-webkit2-4.1 iproute2)
+            python3-gi python3-pyatspi gir1.2-gtk-3.0 libwebkit2gtk-4.1-0 iproute2)
           if [[ "$PACKAGE_KIND" == deb ]]; then
             packages+=("${baseline_package:-$package}")
           else
@@ -405,9 +168,6 @@ jobs:
               "$BASELINE_REVISION" "$baseline_bytes" "$baseline_digest" > "$evidence/baseline.txt"
             bash desktop/scripts/smoke_linux_transition.sh "$baseline_package" "$baseline_digest" \
               "$package" "$digest" "$evidence/transition" || status=$?
-          elif [[ "$DOSSIER_CONFIRMATION" == true ]]; then
-            bash desktop/scripts/smoke_linux_webview.sh --dossier-confirmation \
-              "$package" "$digest" "$evidence" || status=$?
           else
             bash desktop/scripts/smoke_linux_webview.sh --writing --scene-witness \
               "$package" "$digest" "$evidence" || status=$?

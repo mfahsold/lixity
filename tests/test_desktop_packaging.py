@@ -73,22 +73,16 @@ def test_platform_artifact_upload_retries_only_the_same_verified_files():
         "x86_64-pc-windows-msvc": "Windows-64-bit",
         "x86_64-unknown-linux-gnu": "Linux-64-bit",
     }
-    for workflow_name, retention in (("desktop.yml", 14), ("desktop-release.yml", 30)):
-        workflow = (ROOT / ".github" / "workflows" / workflow_name).read_text(encoding="utf-8")
-        verify_at = workflow.index("python scripts/verify_desktop_artifacts.py")
-        upload_at = workflow.index(f"uses: ./{action_path}")
-        assert verify_at < upload_at
-        upload = workflow[upload_at:].split("\n\n", 1)[0]
-        found = dict(re.findall(r"(?m)^ +target: (\S+)\n +archive: (\S+)$", workflow))
-        expected = names_by_target.copy()
-        if workflow_name == "desktop.yml":
-            del expected["x86_64-apple-darwin"]
-        else:
-            assert "pattern: Lixity-Desktop-*" in workflow
-        assert found == expected
-        assert "name: Lixity-Desktop-${{ matrix.archive }}" in upload
-        assert f"retention-days: {retention}" in upload
-        assert "continue-on-error" not in upload
+    workflow = (ROOT / ".github/workflows/desktop-release.yml").read_text(encoding="utf-8")
+    verify_at = workflow.index("python scripts/verify_desktop_artifacts.py")
+    upload_at = workflow.index(f"uses: ./{action_path}")
+    assert verify_at < upload_at
+    upload = workflow[upload_at:].split("\n\n", 1)[0]
+    assert dict(re.findall(r"(?m)^ +target: (\S+)\n +archive: (\S+)$", workflow)) == names_by_target
+    assert "pattern: Lixity-Desktop-*" in workflow
+    assert "name: Lixity-Desktop-${{ matrix.archive }}" in upload
+    assert "retention-days: 30" in upload
+    assert "continue-on-error" not in upload
 
 
 def test_desktop_menu_locales_are_synchronized_across_all_seven_languages():
