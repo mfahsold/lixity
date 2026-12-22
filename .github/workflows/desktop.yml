@@ -27,7 +27,7 @@ on:
         type: string
         default: ""
       transition_baseline_run:
-        description: Optional earlier desktop-release run for a replacement and reversal test with a selected Windows or Linux candidate
+        description: Optional earlier desktop-release run for a Windows or Linux version upgrade or same-version replacement
         type: string
         default: ""
 

@@ -69,11 +69,17 @@ if ([bool]$BaselineInstallerDirectory -ne [bool]$BaselineRevision) {
 }
 $candidate = Get-VerifiedInstaller $InstallerDirectory
 $baselineInstaller = $null
+$upgrade = $false
 if ($BaselineInstallerDirectory) {
     $baselineInstaller = Get-VerifiedInstaller $BaselineInstallerDirectory
-    if ($BaselineRevision -ceq $ExpectedRevision -or $baselineInstaller.sha256 -ceq $candidate.sha256 -or
-        $baselineInstaller.version -cne $candidate.version) {
-        throw 'The transition requires distinct builds of the same Windows installer version.'
+    if ($BaselineRevision -ceq $ExpectedRevision -or $baselineInstaller.sha256 -ceq $candidate.sha256) {
+        throw 'The transition requires distinct Windows installer builds.'
+    }
+    $upgrade = $baselineInstaller.version -cne $candidate.version
+    if ($upgrade -and ($baselineInstaller.version -cnotmatch '^\d+\.\d+\.\d+$' -or
+        $candidate.version -cnotmatch '^\d+\.\d+\.\d+$' -or
+        [version]$baselineInstaller.version -ge [version]$candidate.version)) {
+        throw 'A version upgrade requires a higher three-part Windows installer version.'
     }
 }
 $app = Join-Path $installRoot 'Lixity\lixity-desktop.exe'
@@ -294,7 +300,9 @@ function Stop-VerifiedDesktop {
 
 function Read-RetainedProject([string]$Mode) {
     $fixture = Join-Path $PSScriptRoot 'smoke_desktop_project_transition.py'
-    $response = & $expectedPython -I -B $fixture $Mode $project
+    $fixtureArguments = @()
+    if ($upgrade) { $fixtureArguments += '--shared-project' }
+    $response = & $expectedPython -I -B $fixture @fixtureArguments $Mode $project
     if ($LASTEXITCODE -ne 0) { throw "The installed project retention $Mode failed." }
     $receipt = $response | ConvertFrom-Json
     if (!$receipt.ok -or $receipt.phase -cne $Mode -or $receipt.changed -ne ($Mode -eq 'seed')) {
@@ -307,17 +315,17 @@ function Test-ProjectTransition {
     $script:windowTitle = "Lixity Synthetic Harbour $([char]0x2014) Lixity"
     $config = Join-Path $project 'lixity.toml'
     $witness = 'Mara left the lantern on the sill. The door clicked.'
-    $result.transition_kind = 'same-version installer replacement and revert'
+    $result.transition_kind = if ($upgrade) { 'installer version upgrade' } else { 'same-version installer replacement and revert' }
     $result.installer_method = if ($MsiLocale) { 'msiexec /i /qn /norestart' } else { 'NSIS /S' }
     $result.transitions = @()
     $expectedState = $null
     $referenceExecutable = $null
-    $referenceVersion = $null
-    foreach ($leg in @(
+    $legs = @(
         @{ name = 'baseline'; package = $baselineInstaller; revision = $BaselineRevision },
-        @{ name = 'replacement'; package = $candidate; revision = $ExpectedRevision },
-        @{ name = 'revert'; package = $baselineInstaller; revision = $BaselineRevision }
-    )) {
+        @{ name = 'replacement'; package = $candidate; revision = $ExpectedRevision }
+    )
+    if (!$upgrade) { $legs += @{ name = 'revert'; package = $baselineInstaller; revision = $BaselineRevision } }
+    foreach ($leg in $legs) {
         $name = $leg.name
         $receipt = [ordered]@{
             phase = $name
@@ -332,15 +340,16 @@ function Test-ProjectTransition {
         Install-VerifiedInstaller $leg.package $receipt "$name-msi-install.log"
         $receipt.installed_executable_sha256 = (Get-FileHash -LiteralPath $app -Algorithm SHA256).Hash.ToLowerInvariant()
         $receipt.installed_product_version = [Diagnostics.FileVersionInfo]::GetVersionInfo($app).ProductVersion
+        if ($receipt.installed_product_version -cne $leg.package.version) {
+            throw "Unexpected installed product version after $name."
+        }
         if ($name -eq 'baseline') {
             $referenceExecutable = $receipt.installed_executable_sha256
-            $referenceVersion = $receipt.installed_product_version
             $result.stage = 'seed retained project'
             $seed = Read-RetainedProject 'seed'
             $expectedState = $seed.state | ConvertTo-Json -Depth 20 -Compress
-        } elseif ($referenceVersion -cne $receipt.installed_product_version -or
-            ($name -eq 'revert' -and $referenceExecutable -cne $receipt.installed_executable_sha256)) {
-            throw "Unexpected installed version or executable hash after $name."
+        } elseif ($name -eq 'revert' -and $referenceExecutable -cne $receipt.installed_executable_sha256) {
+            throw 'The restored executable does not match the baseline.'
         }
 
         $result.stage = "$name native readback"
@@ -357,6 +366,9 @@ function Test-ProjectTransition {
 
         $result.stage = "$name retained project readback"
         $verified = Read-RetainedProject 'verify'
+        if ($verified.runtime.lixity_version -cne $leg.package.version) {
+            throw "Unexpected bundled engine version after $name."
+        }
         if (($verified.state | ConvertTo-Json -Depth 20 -Compress) -cne $expectedState) {
             throw "The verified project state changed after $name."
         }
@@ -378,7 +390,7 @@ public static class LixityTestWindows {
         Test-ProjectTransition
         $result.stage = 'complete'
         $result.result = 'passed'
-        Write-Host 'Installed Windows same-version replacement and revert preserved the synthetic project.'
+        Write-Host "Installed Windows $($result.transition_kind) preserved the synthetic project."
         return
     }
 

@@ -326,11 +326,12 @@ hosted build provenance attestations:
   records the FUSE mount used by the desktop process. Both runs exercise the
   native writing and scene witness journeys with only loopback networking.
   Add `transition_baseline_run=RUN_ID` to a Windows or Linux candidate dispatch
-  to test two builds of the same version. The runner opens one synthetic
-  project in the earlier build, the candidate and the restored earlier
-  build. The three launches check the current manuscript, an earlier saved
-  version, project settings, a saved reading and its linked dossier evidence.
-  The receipt records the same-version replacement and reversal.
+  to check that an existing project survives the installer change. A version
+  upgrade opens a synthetic project from the earlier build and checks the
+  manuscript, an earlier saved version, project settings and linked dossier
+  evidence in both versions. AppImage opens the project with each exact
+  bundle. For two builds of the same version, the runner also restores the
+  earlier build and checks a saved reading in all three launches.
   [Desktop checks workflow](../.github/workflows/desktop.yml)
 - The desktop release build targets all four rows. Apple jobs sign the app
   before creating its DMG and smoke-test the runtime from the mounted image.
