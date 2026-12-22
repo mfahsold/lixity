@@ -26,12 +26,16 @@ on:
         description: Completed desktop-release run on main whose Linux packages should be exercised
         type: string
         default: ""
+      transition_baseline_run:
+        description: Optional earlier desktop-release run for a replacement and reversal test with a selected Windows or Linux candidate
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}-${{ (inputs.windows_msi_run || inputs.linux_candidate_run) && format('candidate-{0}-{1}', inputs.windows_msi_run, inputs.linux_candidate_run) || inputs.writing_webview && inputs.writing_platform || 'all' }}
+  group: desktop-${{ github.ref }}-${{ (inputs.windows_msi_run || inputs.linux_candidate_run) && format('candidate-{0}-{1}-{2}', inputs.windows_msi_run, inputs.linux_candidate_run, inputs.transition_baseline_run) || inputs.writing_webview && inputs.writing_platform || 'all' }}
   cancel-in-progress: true
 
 jobs:
@@ -212,7 +216,7 @@ jobs:
   windows-candidate-writing:
     if: inputs.windows_msi_run != ''
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: ${{ inputs.transition_baseline_run != '' && 20 || 12 }}
     permissions:
       actions: read
       attestations: read
@@ -232,38 +236,48 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify the Windows package inventory from the selected build
+      - name: Verify the Windows package inventories from the selected builds
         id: candidate
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ inputs.windows_msi_run }}
+          BASELINE_RUN: ${{ inputs.transition_baseline_run }}
         run: |
-          if ($env:CANDIDATE_RUN -cnotmatch '^[1-9][0-9]+$') { throw 'Enter a desktop-release run ID.' }
           $repository = $env:GITHUB_REPOSITORY
-          $metadata = gh api "repos/$repository/actions/runs/$env:CANDIDATE_RUN"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $run = $metadata | ConvertFrom-Json
-          if ($run.path -cne '.github/workflows/desktop-release.yml' -or
-              $run.head_repository.full_name -ne $repository -or $run.head_branch -cne 'main' -or
-              $run.status -ne 'completed' -or $run.conclusion -ne 'success' -or
-              $run.head_sha -cnotmatch '^[a-f0-9]{40}$') {
-              throw 'Select a successful desktop-release run from this repository on main.'
+          function Get-VerifiedRunRevision([string]$RunId, [string]$Directory) {
+            if ($RunId -cnotmatch '^[1-9][0-9]+$') { throw 'Enter a desktop-release run ID.' }
+            $metadata = gh api "repos/$repository/actions/runs/$RunId"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $run = $metadata | ConvertFrom-Json
+            if ($run.path -cne '.github/workflows/desktop-release.yml' -or
+                $run.head_repository.full_name -ne $repository -or $run.head_branch -cne 'main' -or
+                $run.status -ne 'completed' -or $run.conclusion -ne 'success' -or
+                $run.head_sha -cnotmatch '^[a-f0-9]{40}$') {
+                throw 'Select a successful desktop-release run from this repository on main.'
+            }
+            gh run download $RunId --repo $repository --name Lixity-Desktop-Windows-64-bit --dir $Directory | Out-Host
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $manifest = Join-Path $Directory 'desktop-artifacts-x86_64-pc-windows-msvc.json'
+            gh attestation verify $manifest --repo $repository `
+              --signer-workflow "$repository/.github/workflows/desktop-release.yml" `
+              --source-ref refs/heads/main --source-digest $run.head_sha --deny-self-hosted-runners | Out-Host
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            return $run.head_sha
           }
-          $output = Join-Path $env:RUNNER_TEMP 'windows-candidate'
-          gh run download $env:CANDIDATE_RUN --repo $repository --name Lixity-Desktop-Windows-64-bit --dir $output
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $manifest = Join-Path $output 'desktop-artifacts-x86_64-pc-windows-msvc.json'
-          gh attestation verify $manifest --repo $repository `
-            --signer-workflow "$repository/.github/workflows/desktop-release.yml" `
-            --source-ref refs/heads/main --source-digest $run.head_sha --deny-self-hosted-runners
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "revision=$($run.head_sha)" >> $env:GITHUB_OUTPUT
+          $revision = Get-VerifiedRunRevision $env:CANDIDATE_RUN (Join-Path $env:RUNNER_TEMP 'windows-candidate')
+          "revision=$revision" >> $env:GITHUB_OUTPUT
+          if ($env:BASELINE_RUN) {
+            $baseline = Get-VerifiedRunRevision $env:BASELINE_RUN (Join-Path $env:RUNNER_TEMP 'windows-baseline')
+            if ($revision -ceq $baseline) { throw 'Select different source revisions for the transition.' }
+            "baseline_revision=$baseline" >> $env:GITHUB_OUTPUT
+          }
 
-      - name: Install the Windows candidate and exercise the native writing journey
+      - name: Exercise Windows native writing or a retained project transition
         shell: powershell
         env:
           CANDIDATE_REVISION: ${{ steps.candidate.outputs.revision }}
+          BASELINE_REVISION: ${{ steps.candidate.outputs.baseline_revision }}
           MSI_LOCALE: ${{ matrix.msi_locale }}
         run: |
           $arguments = @{
@@ -272,6 +286,10 @@ jobs:
             EvidenceDirectory = Join-Path $env:RUNNER_TEMP 'lixity-writing-webview'
           }
           if ($env:MSI_LOCALE) { $arguments.MsiLocale = $env:MSI_LOCALE }
+          if ($env:BASELINE_REVISION) {
+            $arguments.BaselineInstallerDirectory = Join-Path $env:RUNNER_TEMP 'windows-baseline'
+            $arguments.BaselineRevision = $env:BASELINE_REVISION
+          }
           & ./desktop/scripts/smoke_windows_webview.ps1 @arguments
 
       - name: Upload native Windows candidate writing evidence
@@ -285,7 +303,7 @@ jobs:
   linux-candidate-writing:
     if: inputs.linux_candidate_run != ''
     runs-on: ubuntu-22.04
-    timeout-minutes: 12
+    timeout-minutes: ${{ inputs.transition_baseline_run != '' && 25 || 12 }}
     permissions:
       actions: read
       attestations: read
@@ -299,49 +317,69 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify the Linux package inventory from the selected build
+      - name: Verify the Linux package inventories from the selected builds
         id: candidate
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ inputs.linux_candidate_run }}
+          BASELINE_RUN: ${{ inputs.transition_baseline_run }}
         run: |
-          [[ "$CANDIDATE_RUN" =~ ^[1-9][0-9]+$ ]]
-          revision=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN" | jq -er \
-            --arg repo "$GITHUB_REPOSITORY" '
-              select(.path == ".github/workflows/desktop-release.yml"
-                     and .head_repository.full_name == $repo and .head_branch == "main"
-                     and .status == "completed" and .conclusion == "success")
-              | .head_sha | select(test("^[a-f0-9]{40}$"))')
-          output="$RUNNER_TEMP/linux-candidate"
-          gh run download "$CANDIDATE_RUN" --repo "$GITHUB_REPOSITORY" \
-            --name Lixity-Desktop-Linux-64-bit --dir "$output"
-          inventory="$output/desktop-artifacts-x86_64-unknown-linux-gnu.json"
-          gh attestation verify "$inventory" --repo "$GITHUB_REPOSITORY" \
-            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/desktop-release.yml" \
-            --source-ref refs/heads/main --source-digest "$revision" --deny-self-hosted-runners
+          verify_inventory() {
+            local run_id=$1 output=$2
+            [[ "$run_id" =~ ^[1-9][0-9]+$ ]]
+            revision=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" | jq -er \
+              --arg repo "$GITHUB_REPOSITORY" '
+                select(.path == ".github/workflows/desktop-release.yml"
+                       and .head_repository.full_name == $repo and .head_branch == "main"
+                       and .status == "completed" and .conclusion == "success")
+                | .head_sha | select(test("^[a-f0-9]{40}$"))')
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
+              --name Lixity-Desktop-Linux-64-bit --dir "$output"
+            gh attestation verify "$output/desktop-artifacts-x86_64-unknown-linux-gnu.json" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/desktop-release.yml" \
+              --source-ref refs/heads/main --source-digest "$revision" --deny-self-hosted-runners
+          }
+          verify_inventory "$CANDIDATE_RUN" "$RUNNER_TEMP/linux-candidate"
           printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+          if [[ -n "$BASELINE_RUN" ]]; then
+            test "$BASELINE_RUN" != "$CANDIDATE_RUN"
+            candidate_revision="$revision"
+            verify_inventory "$BASELINE_RUN" "$RUNNER_TEMP/linux-baseline"
+            test "$revision" != "$candidate_revision"
+            printf 'baseline_revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Exercise writing and scene evidence in the exact Linux package
+      - name: Exercise the exact Linux package or its installation transition
         shell: bash
         env:
           CANDIDATE_REVISION: ${{ steps.candidate.outputs.revision }}
+          BASELINE_REVISION: ${{ steps.candidate.outputs.baseline_revision }}
           PACKAGE_KIND: ${{ matrix.package }}
         run: |
-          source="$RUNNER_TEMP/linux-candidate"
-          inventory="$source/desktop-artifacts-x86_64-unknown-linux-gnu.json"
-          filename=$(jq -er --arg kind "linux-$PACKAGE_KIND" '
-            [.artifacts[] | select(.kind == $kind)] | select(length == 1) | .[0].filename
-            | select(test("^Lixity_[A-Za-z0-9._+-]+_amd64[.](deb|AppImage)$"))' "$inventory")
-          package="$source/$filename"
-          digest=$(jq -er --arg file "$filename" '.artifacts[] | select(.filename == $file).sha256' "$inventory")
-          bytes=$(jq -er --arg file "$filename" '.artifacts[] | select(.filename == $file).bytes' "$inventory")
-          test "$(stat --format=%s "$package")" = "$bytes"
-          printf '%s  %s\n' "$digest" "$package" | sha256sum --strict -c -
+          select_package() {
+            local source=$1 filename inventory="$1/desktop-artifacts-x86_64-unknown-linux-gnu.json"
+            filename=$(jq -er --arg kind "linux-$PACKAGE_KIND" '
+              [.artifacts[] | select(.kind == $kind)] | select(length == 1) | .[0].filename
+              | select(test("^Lixity_[A-Za-z0-9._+-]+_amd64[.](deb|AppImage)$"))' "$inventory")
+            package="$source/$filename"
+            digest=$(jq -er --arg file "$filename" '.artifacts[] | select(.filename == $file).sha256' "$inventory")
+            bytes=$(jq -er --arg file "$filename" '.artifacts[] | select(.filename == $file).bytes' "$inventory")
+            test "$(stat --format=%s "$package")" = "$bytes"
+            printf '%s  %s\n' "$digest" "$package" | sha256sum --strict -c -
+          }
+          if [[ -n "$BASELINE_REVISION" ]]; then
+            select_package "$RUNNER_TEMP/linux-baseline"
+            baseline_package="$package"
+            baseline_digest="$digest"
+            baseline_bytes="$bytes"
+          fi
+          select_package "$RUNNER_TEMP/linux-candidate"
           packages=(xvfb xauth openbox xdotool dbus-x11 at-spi2-core
             python3-gi python3-pyatspi gir1.2-webkit2-4.1 iproute2)
           if [[ "$PACKAGE_KIND" == deb ]]; then
-            packages+=("$package")
+            packages+=("${baseline_package:-$package}")
           else
             packages+=(libfuse2 libasound2 libayatana-appindicator3-1)
             if [[ ! -c /dev/fuse ]]; then sudo modprobe fuse; fi
@@ -350,7 +388,16 @@ jobs:
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
           evidence="$RUNNER_TEMP/lixity-writing-webview"
           status=0
-          bash desktop/scripts/smoke_linux_webview.sh --writing --scene-witness "$package" "$digest" "$evidence" || status=$?
+          if [[ -n "$BASELINE_REVISION" ]]; then
+            mkdir -p "$evidence"
+            printf 'Source revision: %s\nInstaller bytes: %s\nSHA-256: %s\n' \
+              "$BASELINE_REVISION" "$baseline_bytes" "$baseline_digest" > "$evidence/baseline.txt"
+            bash desktop/scripts/smoke_linux_transition.sh "$baseline_package" "$baseline_digest" \
+              "$package" "$digest" "$evidence/transition" || status=$?
+          else
+            bash desktop/scripts/smoke_linux_webview.sh --writing --scene-witness \
+              "$package" "$digest" "$evidence" || status=$?
+          fi
           mkdir -p "$evidence"
           printf 'Source revision: %s\nInstaller bytes: %s\nExit status: %s\n' \
             "$CANDIDATE_REVISION" "$bytes" "$status" > "$evidence/candidate.txt"

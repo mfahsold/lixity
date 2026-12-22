@@ -4,7 +4,9 @@ param(
     [Parameter(Mandatory = $true)][string]$InstallerDirectory,
     [Parameter(Mandatory = $true)][ValidatePattern('^[0-9a-f]{40}$')][string]$ExpectedRevision,
     [Parameter(Mandatory = $true)][string]$EvidenceDirectory,
-    [ValidateSet('de-DE', 'en-US', IgnoreCase = $false)][string]$MsiLocale
+    [ValidateSet('de-DE', 'en-US', IgnoreCase = $false)][string]$MsiLocale,
+    [string]$BaselineInstallerDirectory,
+    [ValidatePattern('^[0-9a-f]{40}$')][string]$BaselineRevision
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,39 +22,59 @@ if ((Split-Path -Parent $evidencePath) -ne [IO.Path]::GetFullPath($env:RUNNER_TE
 }
 
 $target = 'x86_64-pc-windows-msvc'
-$manifest = Get-Content -LiteralPath (Join-Path $InstallerDirectory "desktop-artifacts-$target.json") -Raw |
-    ConvertFrom-Json
-if ($manifest.schema_version -ne 'lixity-desktop-artifacts/1' -or $manifest.target -ne $target) {
-    throw 'Invalid Windows installer receipt.'
-}
 if ($MsiLocale) {
     $kind = 'windows-msi'
     $scope = 'per-machine'
     $installRoot = $env:ProgramW6432
-    $filenamePattern = '^Lixity_[A-Za-z0-9._+-]+_x64_' + [regex]::Escape($MsiLocale) + '\.msi$'
-    $entries = @($manifest.artifacts | Where-Object { $_.kind -ceq $kind -and $_.filename -cmatch $filenamePattern })
+    $filenamePattern = '^Lixity_(?<version>[A-Za-z0-9._+-]+)_x64_' + [regex]::Escape($MsiLocale) + '\.msi$'
 } else {
     $kind = 'windows-nsis'
     $scope = 'per-user'
     $installRoot = $env:LOCALAPPDATA
-    $filenamePattern = '^Lixity_[A-Za-z0-9._+-]+_x64-setup\.exe$'
-    $entries = @($manifest.artifacts | Where-Object kind -eq $kind)
+    $filenamePattern = '^Lixity_(?<version>[A-Za-z0-9._+-]+)_x64-setup\.exe$'
 }
-if ($entries.Count -ne 1) {
-    throw "Expected one matching $kind installer in the candidate receipt."
+
+function Get-VerifiedInstaller([string]$Directory) {
+    $manifest = Get-Content -LiteralPath (Join-Path $Directory "desktop-artifacts-$target.json") -Raw |
+        ConvertFrom-Json
+    if ($manifest.schema_version -ne 'lixity-desktop-artifacts/1' -or $manifest.target -ne $target) {
+        throw 'Invalid Windows installer receipt.'
+    }
+    $entries = @($manifest.artifacts | Where-Object { $_.kind -ceq $kind })
+    if ($MsiLocale) { $entries = @($entries | Where-Object { $_.filename -cmatch $filenamePattern }) }
+    if ($entries.Count -ne 1) { throw "Expected one matching $kind installer in the candidate receipt." }
+    $entry = $entries[0]
+    $identity = [regex]::Match($entry.filename, $filenamePattern)
+    if (!$identity.Success -or $entry.sha256 -cnotmatch '^[a-f0-9]{64}$') {
+        throw "Invalid $kind entry in the candidate receipt."
+    }
+    $installer = Get-Item -LiteralPath (Join-Path $Directory $entry.filename)
+    if ($installer.PSIsContainer -or ($installer.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        $installer.Length -ne $entry.bytes) {
+        throw "The $kind installer file does not match the candidate receipt."
+    }
+    $digest = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($digest -cne $entry.sha256) { throw "The $kind installer checksum does not match the candidate receipt." }
+    return [pscustomobject]@{
+        filename = $entry.filename
+        path = $installer.FullName
+        bytes = $installer.Length
+        sha256 = $digest
+        version = $identity.Groups['version'].Value
+    }
 }
-$entry = $entries[0]
-if ($entry.filename -cnotmatch $filenamePattern -or $entry.sha256 -cnotmatch '^[a-f0-9]{64}$') {
-    throw "Invalid $kind entry in the candidate receipt."
+
+if ([bool]$BaselineInstallerDirectory -ne [bool]$BaselineRevision) {
+    throw 'Supply both the baseline installer directory and its source revision.'
 }
-$installer = Get-Item -LiteralPath (Join-Path $InstallerDirectory $entry.filename)
-if ($installer.PSIsContainer -or ($installer.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-    $installer.Length -ne $entry.bytes) {
-    throw "The $kind installer file does not match the candidate receipt."
-}
-$digest = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($digest -cne $entry.sha256) {
-    throw "The $kind installer checksum does not match the candidate receipt."
+$candidate = Get-VerifiedInstaller $InstallerDirectory
+$baselineInstaller = $null
+if ($BaselineInstallerDirectory) {
+    $baselineInstaller = Get-VerifiedInstaller $BaselineInstallerDirectory
+    if ($BaselineRevision -ceq $ExpectedRevision -or $baselineInstaller.sha256 -ceq $candidate.sha256 -or
+        $baselineInstaller.version -cne $candidate.version) {
+        throw 'The transition requires distinct builds of the same Windows installer version.'
+    }
 }
 $app = Join-Path $installRoot 'Lixity\lixity-desktop.exe'
 if (Test-Path -LiteralPath (Split-Path -Parent $app)) {
@@ -64,12 +86,12 @@ $project = Join-Path $env:RUNNER_TEMP ("lixity-writing-" + [Guid]::NewGuid().ToS
 $null = New-Item -ItemType Directory -Path $project
 $result = [ordered]@{
     revision = $ExpectedRevision
-    installer = $entry.filename
+    installer = $candidate.filename
     installer_kind = $kind
     installer_locale = $MsiLocale
     installer_scope = $scope
-    installer_bytes = $installer.Length
-    sha256 = $digest
+    installer_bytes = $candidate.bytes
+    sha256 = $candidate.sha256
     installed_executable = $app
     os = [Environment]::OSVersion.Version.ToString()
     stage = 'install'
@@ -77,7 +99,8 @@ $result = [ordered]@{
 }
 $appProcess = $null
 $engine = $null
-$desktop = $null
+$listener = @()
+$expectedPython = Join-Path (Split-Path -Parent $app) 'runtime\python\python.exe'
 $title = 'Windows WebView2 Writing Check'
 $windowTitle = "$title $([char]0x2014) Lixity"
 $closing = 'The last bell rang.'
@@ -198,7 +221,7 @@ function Save-WindowCapture([string]$Name) {
     } finally { $bitmap.Dispose() }
 }
 
-try {
+function Install-VerifiedInstaller($Package, $Receipt, [string]$LogFilename) {
     if ($MsiLocale) {
         $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
         $principal = [Security.Principal.WindowsPrincipal]::new($identity)
@@ -206,22 +229,143 @@ try {
             throw 'The per-machine MSI requires the administrator token supplied by the hosted runner.'
         }
         $setupPath = Join-Path ([Environment]::SystemDirectory) 'msiexec.exe'
-        $logPath = Join-Path $evidencePath 'msi-install.log'
-        $setupArgs = '/i "{0}" /qn /norestart /Lwe "{1}"' -f $installer.FullName, $logPath
+        $logPath = Join-Path $evidencePath $LogFilename
+        $setupArgs = '/i "{0}" /qn /norestart /Lwe "{1}"' -f $Package.path, $logPath
     } else {
-        $setupPath = $installer.FullName
+        $setupPath = $Package.path
         $setupArgs = '/S'
     }
     $setup = Start-Process -FilePath $setupPath -ArgumentList $setupArgs -PassThru
     if (!$setup.WaitForExit(120000)) { $setup.Kill(); throw "The $kind installer did not finish." }
-    $result.installer_exit_code = $setup.ExitCode
+    $Receipt.installer_exit_code = $setup.ExitCode
     if ($setup.ExitCode -ne 0) {
         throw "The $kind installer exited with code $($setup.ExitCode)."
     }
     if (!(Test-Path -LiteralPath $app -PathType Leaf)) {
         throw "The verified $kind installer did not create the desktop app at $app."
     }
-    $result.stage = 'native startup'
+}
+
+function Start-VerifiedDesktop([string]$Config, [string]$Revision) {
+    $start = New-Object Diagnostics.ProcessStartInfo
+    $start.FileName = $app
+    $start.Arguments = '"' + $Config + '"'
+    $start.WorkingDirectory = $project
+    $start.UseShellExecute = $false
+    $start.EnvironmentVariables['LIXITY_LANG'] = 'en'
+    $start.EnvironmentVariables['WEBVIEW2_USER_DATA_FOLDER'] = (Join-Path $project 'WebView2')
+    $script:appProcess = [Diagnostics.Process]::Start($start)
+    $null = Wait-For 'the synthetic project window' { Project-Window } -Seconds 45
+    $desktop = New-Object -ComObject WScript.Shell
+    $null = $desktop.AppActivate($appProcess.Id)
+    $null = Wait-For 'the synthetic project foreground' { Current-WindowIsForeground }
+
+    $log = Join-Path $env:LOCALAPPDATA 'lixity\service\desktop-sidecar.log'
+    $entryPattern = "event=desktop_engine_ready host_pid=$($appProcess.Id) engine_pid=(\d+) .*source_revision=$Revision\b"
+    $ready = Wait-For 'the installed engine and source commit' {
+        if (Test-Path -LiteralPath $log) {
+            Get-Content -LiteralPath $log -Tail 30 | Select-String -Pattern $entryPattern | Select-Object -Last 1
+        }
+    }
+    $script:engine = Get-Process -Id ([int]$ready.Matches[0].Groups[1].Value)
+    if ($engine.Path -ne $expectedPython) { throw 'The installed desktop did not use its bundled Python.' }
+    $script:listener = @(Get-NetTCPConnection -State Listen -OwningProcess $engine.Id)
+    if ($listener.Count -ne 1 -or $listener[0].LocalAddress -ne '127.0.0.1') {
+        throw 'Expected one loopback listener for the installed engine.'
+    }
+    $webview = Wait-For 'the installed WebView2 renderer' {
+        Get-CimInstance Win32_Process -Filter "ParentProcessId = $($appProcess.Id) AND Name = 'msedgewebview2.exe'" |
+            Select-Object -First 1
+    }
+    return [Diagnostics.FileVersionInfo]::GetVersionInfo($webview.ExecutablePath).ProductVersion
+}
+
+function Stop-VerifiedDesktop {
+    if (!$appProcess.CloseMainWindow() -or !$appProcess.WaitForExit(15000) -or $appProcess.ExitCode -ne 0) {
+        throw 'The installed desktop did not exit gracefully.'
+    }
+    if (!$engine.WaitForExit(10000)) { throw 'The bundled Python engine did not exit with the desktop.' }
+    if (@(Get-NetTCPConnection -LocalPort $listener[0].LocalPort -State Listen -ErrorAction SilentlyContinue).Count) {
+        throw 'The desktop loopback listener did not close.'
+    }
+    $script:appProcess = $null
+    $script:engine = $null
+}
+
+function Read-RetainedProject([string]$Mode) {
+    $fixture = Join-Path $PSScriptRoot 'smoke_desktop_project_transition.py'
+    $response = & $expectedPython -I -B $fixture $Mode $project
+    if ($LASTEXITCODE -ne 0) { throw "The installed project retention $Mode failed." }
+    $receipt = $response | ConvertFrom-Json
+    if (!$receipt.ok -or $receipt.phase -cne $Mode -or $receipt.changed -ne ($Mode -eq 'seed')) {
+        throw "Unexpected project retention $Mode receipt."
+    }
+    return $receipt
+}
+
+function Test-ProjectTransition {
+    $script:windowTitle = "Lixity Synthetic Harbour $([char]0x2014) Lixity"
+    $config = Join-Path $project 'lixity.toml'
+    $witness = 'Mara left the lantern on the sill. The door clicked.'
+    $result.transition_kind = 'same-version installer replacement and revert'
+    $result.installer_method = if ($MsiLocale) { 'msiexec /i /qn /norestart' } else { 'NSIS /S' }
+    $result.transitions = @()
+    $expectedState = $null
+    $referenceExecutable = $null
+    $referenceVersion = $null
+    foreach ($leg in @(
+        @{ name = 'baseline'; package = $baselineInstaller; revision = $BaselineRevision },
+        @{ name = 'replacement'; package = $candidate; revision = $ExpectedRevision },
+        @{ name = 'revert'; package = $baselineInstaller; revision = $BaselineRevision }
+    )) {
+        $name = $leg.name
+        $receipt = [ordered]@{
+            phase = $name
+            revision = $leg.revision
+            installer = $leg.package.filename
+            installer_bytes = $leg.package.bytes
+            installer_version = $leg.package.version
+            sha256 = $leg.package.sha256
+        }
+        $result.transitions += $receipt
+        $result.stage = "$name installer"
+        Install-VerifiedInstaller $leg.package $receipt "$name-msi-install.log"
+        $receipt.installed_executable_sha256 = (Get-FileHash -LiteralPath $app -Algorithm SHA256).Hash.ToLowerInvariant()
+        $receipt.installed_product_version = [Diagnostics.FileVersionInfo]::GetVersionInfo($app).ProductVersion
+        if ($name -eq 'baseline') {
+            $referenceExecutable = $receipt.installed_executable_sha256
+            $referenceVersion = $receipt.installed_product_version
+            $result.stage = 'seed retained project'
+            $seed = Read-RetainedProject 'seed'
+            $expectedState = $seed.state | ConvertTo-Json -Depth 20 -Compress
+        } elseif ($referenceVersion -cne $receipt.installed_product_version -or
+            ($name -eq 'revert' -and $referenceExecutable -cne $receipt.installed_executable_sha256)) {
+            throw "Unexpected installed version or executable hash after $name."
+        }
+
+        $result.stage = "$name native readback"
+        $receipt.webview = Start-VerifiedDesktop $config $leg.revision
+        Invoke-Control 'manuscript-write' 'Write'
+        $edit = Wait-For 'the retained manuscript editor' { Find-Control -Name 'Manuscript' -Action -Editor }
+        $null = Wait-For 'the exact retained manuscript passage' {
+            (Editor-TextPattern $edit).DocumentRange.GetText(-1).Contains($witness)
+        }
+        $receipt.retained_passage_read_in_webview = $true
+        Save-WindowCapture "$name-retained-manuscript"
+        Invoke-Control 'manuscript-close' 'Close writing'
+        Stop-VerifiedDesktop
+
+        $result.stage = "$name retained project readback"
+        $verified = Read-RetainedProject 'verify'
+        if (($verified.state | ConvertTo-Json -Depth 20 -Compress) -cne $expectedState) {
+            throw "The verified project state changed after $name."
+        }
+        $receipt.runtime = $verified.runtime
+        $receipt.project_state = $verified.state
+    }
+}
+
+try {
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase, System.Windows.Forms, System.Drawing
     Add-Type -TypeDefinition @'
 using System;
@@ -230,42 +374,21 @@ public static class LixityTestWindows {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 }
 '@
+    if ($baselineInstaller) {
+        Test-ProjectTransition
+        $result.stage = 'complete'
+        $result.result = 'passed'
+        Write-Host 'Installed Windows same-version replacement and revert preserved the synthetic project.'
+        return
+    }
+
+    Install-VerifiedInstaller $candidate $result 'msi-install.log'
+    $result.stage = 'native startup'
     $config = Join-Path $project 'lixity.toml'
     $source = Join-Path $project 'book.md'
     [IO.File]::WriteAllText($config, "language = `"en`"`ntitle = `"$title`"`nmanuscript = `"book.md`"`n")
     [IO.File]::WriteAllText($source, $baseline)
-    $start = New-Object Diagnostics.ProcessStartInfo
-    $start.FileName = $app
-    $start.Arguments = '"' + $config + '"'
-    $start.WorkingDirectory = $project
-    $start.UseShellExecute = $false
-    $start.EnvironmentVariables['LIXITY_LANG'] = 'en'
-    $start.EnvironmentVariables['WEBVIEW2_USER_DATA_FOLDER'] = (Join-Path $project 'WebView2')
-    $appProcess = [Diagnostics.Process]::Start($start)
-    $null = Wait-For 'the synthetic project window' { Project-Window } -Seconds 45
-    $desktop = New-Object -ComObject WScript.Shell
-    $null = $desktop.AppActivate($appProcess.Id)
-    $null = Wait-For 'the synthetic project foreground' { Current-WindowIsForeground }
-
-    $log = Join-Path $env:LOCALAPPDATA 'lixity\service\desktop-sidecar.log'
-    $entryPattern = "event=desktop_engine_ready host_pid=$($appProcess.Id) engine_pid=(\d+) .*source_revision=$ExpectedRevision\b"
-    $ready = Wait-For 'the installed engine and source commit' {
-        if (Test-Path -LiteralPath $log) {
-            Get-Content -LiteralPath $log -Tail 30 | Select-String -Pattern $entryPattern | Select-Object -Last 1
-        }
-    }
-    $engine = Get-Process -Id ([int]$ready.Matches[0].Groups[1].Value)
-    $expectedPython = Join-Path (Split-Path -Parent $app) 'runtime\python\python.exe'
-    if ($engine.Path -ne $expectedPython) { throw 'The installed desktop did not use its bundled Python.' }
-    $listener = @(Get-NetTCPConnection -State Listen -OwningProcess $engine.Id)
-    if ($listener.Count -ne 1 -or $listener[0].LocalAddress -ne '127.0.0.1') {
-        throw 'Expected one loopback listener for the installed engine.'
-    }
-    $webview = Wait-For 'the installed WebView2 renderer' {
-        Get-CimInstance Win32_Process -Filter "ParentProcessId = $($appProcess.Id) AND Name = 'msedgewebview2.exe'" |
-            Select-Object -First 1
-    }
-    $result.webview = [Diagnostics.FileVersionInfo]::GetVersionInfo($webview.ExecutablePath).ProductVersion
+    $result.webview = Start-VerifiedDesktop $config $ExpectedRevision
 
     $result.stage = 'open rhythm evidence'
     Invoke-Control 'workbench-overview-open' 'Analysis overview'
@@ -314,13 +437,7 @@ public static class LixityTestWindows {
     }
     Save-WindowCapture 'saved-passage-return'
     $result.stage = 'graceful exit'
-    if (!$appProcess.CloseMainWindow() -or !$appProcess.WaitForExit(15000) -or $appProcess.ExitCode -ne 0) {
-        throw 'The installed desktop did not exit gracefully.'
-    }
-    if (!$engine.WaitForExit(10000)) { throw 'The bundled Python engine did not exit with the desktop.' }
-    if (@(Get-NetTCPConnection -LocalPort $listener[0].LocalPort -State Listen -ErrorAction SilentlyContinue).Count) {
-        throw 'The desktop loopback listener did not close.'
-    }
+    Stop-VerifiedDesktop
     $result.stage = 'complete'
     $result.result = 'passed'
 } catch {

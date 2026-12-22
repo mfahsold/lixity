@@ -339,7 +339,7 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         role_name: str | None = None, bring_into_view: bool = False,
     ) -> Any:
         # Icons can paint fewer pixels than the stock control's visibility test requires.
-        check_pixels = highlight or stage in ("control", "lixity")
+        check_pixels = highlight or stage in ("control", "lixity", "transition")
         deadline = time.monotonic() + 25
         rows = []
         while time.monotonic() < deadline:
@@ -465,6 +465,17 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         return
     if stage == "scene":
         _scene_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), verify_scene_witness)
+        return
+    if stage == "transition":
+        expected = sample.read_bytes()
+        passage = re.search(r"^## .+\n\n([^\n]+)", expected.decode(), re.MULTILINE)
+        if passage is None:
+            raise AssertionError("The prepared transition manuscript is missing its opening paragraph")
+        retained = passage.group(1)
+        wait_for_visible("transition-reader", retained, prefix=True)
+        if sample.read_bytes() != expected:
+            raise AssertionError("Opening the retained manuscript changed its bytes")
+        print(json.dumps({"retained_passage_painted": retained, "sha256": hashlib.sha256(expected).hexdigest()}))
         return
 
     expected = sample.read_bytes()

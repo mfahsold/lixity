@@ -32,6 +32,7 @@ verify_appimage_mount() {
 
 if [[ ${1:-} == --probe ]]; then
   stage=$2
+  sample="$scripts/../../samples/first-look.md"
   export LANG=C.UTF-8 LC_ALL=C.UTF-8 XDG_SESSION_TYPE=x11 GTK_A11Y=1 NO_AT_BRIDGE=0
   export LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1
   unset APPIMAGE_EXTRACT_AND_RUN APPIMAGE_EXTRACT_AND_RUN_FALLBACK
@@ -55,6 +56,10 @@ if [[ ${1:-} == --probe ]]; then
       >> "$LIXITY_QA_OUTPUT/$stage-seed.log" 2>&1
     export LIXITY_LANG=en
     command=("$LIXITY_QA_EXECUTABLE" "$HOME/native-scene/lixity.toml")
+  elif [[ $stage == transition ]]; then
+    export LIXITY_LANG=en
+    sample="$LIXITY_QA_PROJECT/harbour-manuscript.md"
+    command=("$LIXITY_QA_EXECUTABLE" "$LIXITY_QA_PROJECT/lixity.toml")
   else
     command=("$LIXITY_QA_EXECUTABLE")
   fi
@@ -62,12 +67,17 @@ if [[ ${1:-} == --probe ]]; then
   window_manager=$!
   "${command[@]}" > "$LIXITY_QA_OUTPUT/$stage-app.log" 2>&1 &
   application=$!
-  trap 'kill "$application" "$window_manager" 2>/dev/null || true' EXIT
+  trap '
+    kill "$application" "$window_manager" 2>/dev/null || true
+    if [[ $stage == transition ]]; then
+      # Finish closing this exact launcher before the next package can replace it.
+      wait "$application" 2>/dev/null || true
+    fi
+  ' EXIT
   if [[ $stage != control && $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then
     verify_appimage_mount "$application" "$stage"
   fi
-  timeout --kill-after=5s 135 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$stage" "$LIXITY_QA_OUTPUT" \
-    "$scripts/../../samples/first-look.md"
+  timeout --kill-after=5s 135 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$stage" "$LIXITY_QA_OUTPUT" "$sample"
   exit
 fi
 
@@ -88,6 +98,11 @@ if [[ ${1:-} == --isolated ]]; then
     cat "$LIXITY_QA_OUTPUT/$stage-session.log"
     return "$result"
   }
+
+  if [[ -n $LIXITY_QA_PROJECT ]]; then
+    run_stage transition
+    exit
+  fi
 
   control=0
   lixity=0
@@ -111,6 +126,7 @@ fi
 
 writing=0
 scene=0
+project=
 while [[ ${1:-} == --writing || ${1:-} == --scene-witness ]]; do
   if [[ $1 == --writing ]]; then
     writing=1
@@ -119,9 +135,19 @@ while [[ ${1:-} == --writing || ${1:-} == --scene-witness ]]; do
   fi
   shift
 done
+if [[ ${1:-} == --retained-project ]]; then
+  [[ $writing == 0 && $scene == 0 && -n ${2:-} && -f $2/lixity.toml &&
+    -f $2/harbour-manuscript.md && -f $2/desktop-transition-receipt.json ]] || {
+    echo 'Expected a prepared synthetic project for the package transition.' >&2
+    exit 2
+  }
+  project=$(realpath -- "$2")
+  shift 2
+fi
 
 if [[ $# -ne 3 || ! -f $1 || ( $1 != *.deb && $1 != *.AppImage ) || ! $2 =~ ^[a-f0-9]{64}$ ]]; then
   echo "Usage: $0 [--writing] [--scene-witness] INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
+  echo "       $0 --retained-project PROJECT INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
   exit 2
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 || $EUID == 0 ]]; then
@@ -168,5 +194,5 @@ output=$(realpath -- "$3")
 sudo unshare --net -- bash -euc '
   ip link set lo up
   exec runuser -u "$1" -- env LIXITY_QA_OUTPUT="$2" LIXITY_QA_TEMP="$3" \
-    LIXITY_QA_EXECUTABLE="$4" bash "$5" --isolated "$6" "$7"
-' qa "$(id -un)" "$output" "$temp" "$executable" "$scripts/smoke_linux_webview.sh" "$writing" "$scene"
+    LIXITY_QA_EXECUTABLE="$4" LIXITY_QA_PROJECT="$8" bash "$5" --isolated "$6" "$7"
+' qa "$(id -un)" "$output" "$temp" "$executable" "$scripts/smoke_linux_webview.sh" "$writing" "$scene" "$project"
