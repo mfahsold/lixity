@@ -47,6 +47,13 @@ class Choice(PassageChoice):
     literal: bool = False
 
 
+class Discard(StrictModel):
+    source: Digest
+    revision: Digest
+    analysis: Digest
+    entry: Offset
+
+
 class Decision(PassageChoice):
     anchor: Digest
     unique: bool
@@ -136,11 +143,38 @@ def review_data(store: ManuscriptStore, paragraphs: list[ParagraphProfile], sour
             "evidence": [(item["paragraph_sha256"], item["start_line"]) for item in identities]}
 
 
+def _update_reviews(store: ManuscriptStore, request: Choice | Discard, update: Callable[[Reviews], Reviews],
+                    *, settings: dict[str, Any], verify_context: Callable[[], None] | None) -> Reviews:
+    repo = Repository(store.root)
+    relative = repo.safe(store.source).relative_to(store.root).as_posix()
+
+    def check(state: Reviews) -> None:
+        if (_hash(state.model_dump()) != request.revision
+                or FileUtils.read_source_snapshot(str(repo.safe(store.source)))[1] != request.source
+                or read_explicit_project_config(repo.root) != settings):
+            raise ResearchConflictError("Reload literary decisions")
+        if verify_context is not None:
+            verify_context()
+
+    def check_latest() -> None:
+        check(read_reviews(repo, relative))
+
+    with repo.locked():
+        state = read_reviews(repo, relative)
+        check(state)
+        updated = update(state)
+        if updated is not state:
+            raw = updated.model_dump_json().encode()
+            if len(raw) > LIMIT:
+                raise ValueError("Literary review size limit exceeded")
+            FileUtils.atomic_write_bytes_if_changed(str(repo.safe(repo.root / review_path(relative))), raw,
+                                                    before_replace=check_latest)
+    return updated
+
+
 def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: list[ParagraphProfile],
                          *, settings: dict[str, Any], verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
     """Persist a choice whose catalogue or saved evidence has already been checked."""
-    repo = Repository(store.root)
-    relative = repo.safe(store.source).relative_to(store.root).as_posix()
     if choice.index >= len(paragraphs) or not choice.start < choice.end <= len(paragraphs[choice.index].text):
         raise ValueError("Invalid literary passage")
     anchors = _anchors(paragraphs)
@@ -149,35 +183,41 @@ def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: lis
             or paragraph_identity(paragraphs[choice.index])["paragraph_sha256"] != choice.paragraph):
         raise ResearchConflictError("Refresh the literary evidence")
     unique = sum(a == anchor for a, _ in anchors) == 1
-    state = read_reviews(repo, relative)
-    if _hash(state.model_dump()) != choice.revision:
-        raise ResearchConflictError("Reload literary decisions")
-
-    def check() -> None:
-        if (_hash(read_reviews(repo, relative).model_dump()) != choice.revision
-                or FileUtils.read_source_snapshot(str(repo.safe(store.source)))[1] != choice.source
-                or read_explicit_project_config(repo.root) != settings):
-            raise ResearchConflictError("Reload literary decisions")
-        if verify_context is not None:
-            verify_context()
 
     def replaced(item: Decision) -> bool:
         if (item.scope, item.start, item.end) != (choice.scope, choice.start, choice.end):
             return False
         return item.anchor == anchor and (item.location == location or (unique and item.unique))
 
-    items = [item for item in state.items if not replaced(item)]
     selected = PassageChoice.model_validate(choice.model_dump(include=set(PassageChoice.model_fields)))
     decision = Decision(anchor=anchor, unique=unique, location=location, **selected.model_dump())
-    if len(items) + 1 == len(state.items) and decision in state.items:
-        updated = state
-    else:
-        updated = Reviews(items=[*items, decision])
-    raw = updated.model_dump_json().encode()
-    if len(raw) > LIMIT:
-        raise ValueError("Literary review size limit exceeded")
-    with repo.locked():
-        check()
-        if updated is not state:
-            FileUtils.atomic_write_bytes_if_changed(str(repo.safe(repo.root / review_path(relative))), raw, before_replace=check)
+
+    def update(state: Reviews) -> Reviews:
+        items = [item for item in state.items if not replaced(item)]
+        if len(items) + 1 == len(state.items) and decision in state.items:
+            return state
+        return Reviews(items=[*items, decision])
+
+    updated = _update_reviews(store, choice, update, settings=settings, verify_context=verify_context)
     return _review_payload(updated, choice.source, anchors, paragraphs)
+
+
+def discard_outdated_choice(store: ManuscriptStore, discard: Discard, paragraphs: list[ParagraphProfile],
+                            *, settings: dict[str, Any], verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
+    """Remove only the unverified entry selected in the displayed review state."""
+    anchors = _anchors(paragraphs)
+    if discard.analysis != _analysis_digest(store, anchors):
+        raise ResearchConflictError("Refresh the literary evidence")
+
+    def update(state: Reviews) -> Reviews:
+        index = discard.entry
+        if index >= len(state.items):
+            raise ValueError("Unknown literary decision")
+        selected = Reviews(items=[state.items[index]])
+        entry = _review_payload(selected, discard.source, anchors, paragraphs)["queue"][0]
+        if entry["hit"] is not None:
+            raise ValueError("Only outdated literary decisions can be discarded")
+        return Reviews(items=state.items[:index] + state.items[index + 1:])
+
+    updated = _update_reviews(store, discard, update, settings=settings, verify_context=verify_context)
+    return _review_payload(updated, discard.source, anchors, paragraphs)

@@ -20,7 +20,13 @@ from .scenes import scene_report
 from .style_fingerprint import FingerprintThresholds
 from .style_profile import ParagraphProfile
 from .terms import derive_manuscript_term_occurrences, parse_terms
-from .trace_reviews import Choice, review_data, save_verified_choice
+from .trace_reviews import (
+    Choice,
+    Discard,
+    discard_outdated_choice,
+    review_data,
+    save_verified_choice,
+)
 
 # Presentation bounds, independent of the language profile's counting rules.
 MAX_GAP_WORDS = 3
@@ -208,13 +214,18 @@ def _contains_choice(choice: Choice, scope: list[Any], groups: list[dict[str, An
     )
 
 
+def _review_source(store: ManuscriptStore, expected: str, source: str) -> str:
+    text, digest = FileUtils.read_source_snapshot(str(store.source))
+    if digest != expected or source != digest:
+        raise ResearchConflictError("Refresh the selected manuscript")
+    return text
+
+
 def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *,
                         verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
     """Resolve a displayed occurrence against the same source and analysis before saving."""
     settings = read_explicit_project_config(store.root)
-    text, digest = FileUtils.read_source_snapshot(str(store.source))
-    if digest != expected or choice.source != digest:
-        raise ResearchConflictError("Refresh the selected manuscript")
+    text = _review_source(store, expected, choice.source)
     scope = _json.loads(choice.scope)
     if not isinstance(scope, list) or len(scope) != 5 or scope[0] not in ("patterns", "markers", "motifs", "ending"):
         raise ValueError("Invalid literary review scope")
@@ -222,7 +233,7 @@ def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *
     evidence: dict[int, Any] = {}
     paragraphs, chapters = profile_document(
         text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True)
-    current = review_data(store, paragraphs, digest)
+    current = review_data(store, paragraphs, expected)
     if not current["available"] or choice.analysis != current["analysis"]:
         raise ResearchConflictError("Refresh the literary evidence")
     if choice.revision != current["revision"]:
@@ -243,10 +254,20 @@ def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *
         for entry in current["queue"]
     ):
         last = chapters[-1].num if chapters else None
-        groups = _catalogue(store, config, language, paragraphs, evidence, digest, last)
+        groups = _catalogue(store, config, language, paragraphs, evidence, expected, last)
         if not _contains_choice(choice, scope, groups[scope[0]]):
             raise ValueError("Unlisted literary passage")
     return save_verified_choice(store, choice, paragraphs, settings=settings, verify_context=verify_context)
+
+
+def discard_trace_choice(store: ManuscriptStore, expected: str, discard: Discard, *,
+                         verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
+    """Resolve the same analysis projection before discarding an outdated choice."""
+    settings = read_explicit_project_config(store.root)
+    text = _review_source(store, expected, discard.source)
+    config, _ = resolve_document_config(text, store.language, project_config=store.project_config)
+    paragraphs, _ = profile_document(text, config, FingerprintThresholds(), include_reader_details=True)
+    return discard_outdated_choice(store, discard, paragraphs, settings=settings, verify_context=verify_context)
 
 
 def literary_traces(store: ManuscriptStore, expected: str, base: str | None = None) -> dict[str, Any]:

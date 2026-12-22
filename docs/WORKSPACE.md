@@ -348,9 +348,12 @@ preserved paragraph to open the text behind the proposed correspondence.
 Close the passage navigator to return to the same comparison selection.
 Open a passage to save a reading or add it to a dossier. Use **Review passages
 → Saved reading decisions** to see your decisions for this edition after
-the examples or manuscript have changed. See the [method](METHODS.md#literary-traces)
-and [interpretation limits](STABILITY.md#literary-traces) for the sampling and
-scene correspondence rules.
+the examples or manuscript have changed. If a passage needs another look,
+read the current text and save a new decision when appropriate. Use **Remove
+old decision** on the outdated entry to clear it from the review list. Any
+new decision and existing dossier entries stay available. See the
+[method](METHODS.md#literary-traces) and [interpretation limits](STABILITY.md#literary-traces)
+for the sampling and scene correspondence rules.
 
 ## Dashboard workflow
 

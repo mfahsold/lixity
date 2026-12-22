@@ -24216,6 +24216,24 @@ window.LixityManuscriptLinks = {
     return fresh.reviews.available;
   }
 
+  async function writeReview(payload, feedback, notice, beforeRefresh) {
+    saving = true;
+    feedback.textContent = uiLabel("form_saving");
+    try {
+      const result = await requestTraces(payload);
+      if (result.http_status === 409) {
+        feedback.textContent = await reloadReviewState() ? label("conflict_refreshed") : uiLabel("triage_unavailable");
+        return;
+      }
+      if (!result.ok || !current() || !result.revision || !Array.isArray(result.queue)) throw new Error();
+      beforeRefresh?.();
+      updateReviewState({items:result.items,revision:result.revision,queue:result.queue});
+      feedback.textContent = label(notice);
+    } catch {
+      feedback.textContent = label("error");
+    } finally { saving = false; }
+  }
+
   function decisionLabel(value) {
     if (value === "open") return label("review");
     if (value === "reviewed") return uiLabel("edition_review_reviewed");
@@ -24277,28 +24295,17 @@ window.LixityManuscriptLinks = {
         return;
       }
       const focused = document.activeElement === save;
-      saving = inFlight = dirty = true;
+      inFlight = dirty = true;
       save.disabled = state.disabled = true;
       if (role) role.disabled = true;
-      feedback.textContent = uiLabel("form_saving");
       const choice = {schema_version:"lixity-trace-choice/2",scope,index,start,end,source:digest,
         analysis:data.reviews.analysis,paragraph:evidence.paragraph,
         literal:Boolean(group.literal),revision:data.reviews.revision,
         role:role?.value || decision(scope,hit).role,status:state.value};
       try {
-        const result = await requestTraces({literary_traces:"save",choice});
-        if (result.http_status === 409) {
-          feedback.textContent = await reloadReviewState() ? label("conflict_refreshed") : uiLabel("triage_unavailable");
-          return;
-        }
-        if (!result.ok || !current() || !result.revision || !Array.isArray(result.queue)) throw new Error();
-        dirty = false;
-        updateReviewState({items:result.items,revision:result.revision,queue:result.queue});
-        feedback.textContent = label("saved");
-      } catch {
-        feedback.textContent = label("error");
+        await writeReview({literary_traces:"save",choice},feedback,"saved",() => { dirty = false; });
       } finally {
-        saving = inFlight = false;
+        inFlight = false;
         state.disabled = false;
         if (role) role.disabled = false;
         sync();
@@ -24842,7 +24849,8 @@ window.LixityManuscriptLinks = {
     draw();
   }
 
-  function reviewQueueRow(status, feedback, {item, state, hit}) {
+  function reviewQueueRow(status, feedback, entry) {
+    const {item, state, hit} = entry;
     const row = document.createElement("article");
     row.dataset.reviewState = state;
     let scope;
@@ -24860,7 +24868,23 @@ window.LixityManuscriptLinks = {
       add(row, "p", label("recheck") + " · " + label("queue_" + state), "ctl-note");
       const previous = uiFormat("triage_previous_decision", {decision:reading, revision:item.source.slice(0, 8)});
       add(row, "p", previous + " · ¶ " + (item.index + 1), "ctl-note");
-      return {element:row};
+      const remove = button(row,label("queue_discard"),async () => {
+        const index = data.reviews.queue.indexOf(entry);
+        if (saving || !current() || !data.reviews.available || index < 0) return;
+        if (!window.confirm(label("queue_discard_confirm"))) return;
+        const focused = document.activeElement === remove;
+        remove.disabled = true;
+        try {
+          const discard = {source:digest,analysis:data.reviews.analysis,revision:data.reviews.revision,entry:index};
+          await writeReview({literary_traces:"discard",discard},feedback,"queue_discarded");
+        } finally {
+          remove.disabled = false;
+          if (focused && document.activeElement === document.body) {
+            (remove.isConnected ? remove : feedback).focus({preventScroll:true});
+          }
+        }
+      });
+      return {element:row, refresh:currentEntry => { entry = currentEntry; }};
     }
     const [index, start, end] = hit;
     const detail = add(row, "p", null, "ctl-note");

@@ -5,11 +5,11 @@ from hashlib import sha256
 import pytest
 
 from lixity._json import dumps_bytes
-from lixity.literary_traces import literary_traces, record_trace_choice
+from lixity.literary_traces import discard_trace_choice, literary_traces, record_trace_choice
 from lixity.manuscript_editing import ManuscriptStore
 from lixity.research.repository import ResearchConflictError
 from lixity.server.pdf_context import manuscript_pdf_token
-from lixity.trace_reviews import Choice, review_path
+from lixity.trace_reviews import Choice, Discard, review_path
 from tests.support import LoopbackServer, make_handler
 
 TEXT = """## Ankunft
@@ -86,6 +86,54 @@ def test_guarded_traces_route(store):
         assert server.request(route, payload=save).status == 409
         store.source.write_text(TEXT + "Changed.")
         assert server.request(route, payload=payload).status == 409
+
+
+def test_discard_outdated_reading_through_guarded_route(store):
+    handler = make_handler(store.root, source_input=store.source, language="de")
+    route = "/api/analysis-review"
+
+    def project_token():
+        return manuscript_pdf_token(str(store.source), project_root=store.root, language=handler.language,
+                                    title=handler.title, thresholds=handler.thresholds)
+
+    handler.refresh()
+    with LoopbackServer(handler) as server:
+        payload = {"project_token": project_token(), "literary_traces": "read"}
+        first = server.request(route, payload=payload).json
+        choice = _marker_choice(first)
+        assert server.request(route, payload=dict(payload, literary_traces="save", choice=choice.model_dump())).status == 200
+
+        edited = TEXT.replace("nach Salz", "nach Holz")
+        store.source.write_text(edited)
+        handler.refresh()
+        payload["project_token"] = project_token()
+        current = server.request(route, payload=payload).json
+        reviews = current["reviews"]
+        revised = _marker_choice(current).model_copy(update={"paragraph": reviews["evidence"][0][0], "status": "reviewed"})
+        reply = server.request(route, payload=dict(payload, literary_traces="save", choice=revised.model_dump()))
+        assert reply.status == 200, reply.body
+        assert [row["state"] for row in reply.json["queue"]] == ["changed", "current"]
+        discard = {"source": current["source_sha256"], "analysis": reviews["analysis"],
+                   "revision": reply.json["revision"], "entry": 0}
+        request = dict(payload, literary_traces="discard", discard=discard)
+        path = store.root / review_path("book.md")
+        before = path.read_bytes()
+        for field in ("source", "analysis", "revision"):
+            assert server.request(route, payload=dict(request, discard={**discard, field: "0" * 64})).status == 409
+        for entry in (1, 2, -1):
+            assert server.request(route, payload=dict(request, discard={**discard, "entry": entry})).status == 400
+        assert server.request(route, payload=dict(request, project_token="0" * 64)).status >= 400
+        assert server.request(route, payload=dict(request, base=first["source_sha256"])).status == 400
+        assert path.read_bytes() == before
+        removed = server.request(route, payload=request)
+        assert removed.status == 200, removed.body
+        assert removed.json["queue"] == reply.json["queue"][1:]
+        assert removed.json["revision"] != discard["revision"]
+        after = path.read_bytes()
+        assert server.request(route, payload=request).status == 409
+        assert path.read_bytes() == after and store.source.read_text() == edited
+        reopened = ManuscriptStore(store.root, store.source, language="de")
+        assert literary_traces(reopened, discard["source"])["reviews"]["queue"] == removed.json["queue"]
 
 
 def test_revision_scene_and_paragraph_evidence(store):
@@ -170,11 +218,23 @@ def test_trace_choice_verifies_an_explicit_literal(store):
     assert saved["items"][0]["scope"] == choice.scope
 
 
-def test_trace_choice_rejects_settings_change_during_atomic_save(store, monkeypatch):
+@pytest.mark.parametrize("discard_outdated", [False, True])
+def test_trace_choice_rejects_settings_change_during_atomic_write(store, monkeypatch, discard_outdated):
     from lixity.io import FileUtils
 
     digest = sha256(TEXT.encode()).hexdigest()
     choice = _marker_choice(literary_traces(store, digest))
+    path = store.root / review_path("book.md")
+    text = TEXT
+    before = None
+    if discard_outdated:
+        record_trace_choice(store, digest, choice)
+        before = path.read_bytes()
+        text = TEXT.replace("nach Salz", "nach Holz")
+        store.source.write_text(text)
+        digest = sha256(text.encode()).hexdigest()
+        reviews = literary_traces(store, digest)["reviews"]
+        discard = Discard(source=digest, analysis=reviews["analysis"], revision=reviews["revision"], entry=0)
     write = FileUtils.atomic_write_bytes_if_changed
 
     def race(path, content, *, before_replace=None):
@@ -185,9 +245,12 @@ def test_trace_choice_rejects_settings_change_during_atomic_save(store, monkeypa
 
     monkeypatch.setattr(FileUtils, "atomic_write_bytes_if_changed", race)
     with pytest.raises(ResearchConflictError):
-        record_trace_choice(store, digest, choice)
-    assert not (store.root / review_path("book.md")).exists()
-    assert store.source.read_text() == TEXT
+        if discard_outdated:
+            discard_trace_choice(store, digest, discard)
+        else:
+            record_trace_choice(store, digest, choice)
+    assert (path.read_bytes() if path.exists() else None) == before
+    assert store.source.read_text() == text
 
 
 def test_variable_windows_and_motif_context(store):

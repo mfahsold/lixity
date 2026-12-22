@@ -8,13 +8,13 @@ from typing import Any
 import pytest
 
 from lixity.io import FileUtils
-from lixity.literary_traces import literary_traces, record_trace_choice
+from lixity.literary_traces import discard_trace_choice, literary_traces, record_trace_choice
 from lixity.manuscript_editing import ManuscriptStore
 from lixity.pipeline import profile_document, resolve_document_config
 from lixity.research.repository import ResearchConflictError
 from lixity.style_fingerprint import FingerprintThresholds
 from lixity.style_profile import ParagraphProfile
-from lixity.trace_reviews import Choice, review_data, review_path, save_verified_choice
+from lixity.trace_reviews import Choice, Discard, review_data, review_path, save_verified_choice
 
 _PASSAGE = "🌊 Signal am Hafen."
 _SCOPE = '["motifs",null,null,"Signal",false]'
@@ -57,6 +57,9 @@ def test_saved_passage_remains_findable_after_moving(tmp_path: Path) -> None:
     assert report["queue"] == [{"item": result["items"][0], "state": "moved",
                                  "hit": [1, 2, 8], "candidate": None}]
     assert report["revision"] == result["revision"]
+    discard = Discard(source=digest, analysis=report["analysis"], revision=report["revision"], entry=0)
+    with pytest.raises(ValueError, match="Only outdated literary decisions"):
+        discard_trace_choice(store, digest, discard)
 
 
 def _sampled_choice(report: dict[str, Any], hit: list[int] | tuple[int, int, int]) -> Choice:
@@ -145,6 +148,10 @@ def test_unverified_passages_have_no_jump(tmp_path: Path, updated: str, state: s
     report = review_data(store, paragraphs, digest)
     assert report["queue"] == [{"item": result["items"][0], "state": state,
                                  "hit": None, "candidate": candidate}]
+    discard = Discard(source=digest, analysis=report["analysis"], revision=report["revision"], entry=0)
+    removed = discard_trace_choice(store, digest, discard)
+    assert removed["queue"] == []
+    assert review_data(store, paragraphs, digest)["queue"] == []
 
 
 @pytest.mark.parametrize("index", [0, 1])

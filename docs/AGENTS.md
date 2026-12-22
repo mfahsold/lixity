@@ -1774,4 +1774,14 @@ and the paragraph to the current source before calling.
 A stale source, analysis, paragraph or review revision returns 409. The
 receipt includes the updated items, queue and revision. Save requests cannot
 include a historical base. An older client must reload before saving.
+
+To discard an outdated decision, POST the project token,
+`literary_traces: "discard"` and `discard` with the displayed `source`,
+`analysis` and review `revision` digests and the zero-based `entry` position
+in the complete `reviews.queue`. Use the queue from that exact revision.
+Only entries with a null hit can be discarded. The response has the same
+fields as a save receipt. A stale digest returns 409. Discarding removes
+the selected decision without rebinding a passage or changing the manuscript
+or a dossier. The request has no `choice` or `base`.
+
 Treat responses as private manuscript data.

@@ -15,11 +15,11 @@ from ..analysis_review import (
     review_analysis,
 )
 from ..io import FileUtils
-from ..literary_traces import literary_traces, record_trace_choice
+from ..literary_traces import discard_trace_choice, literary_traces, record_trace_choice
 from ..quotation_review import review_quotes
 from ..research.models import Digest, StrictModel
 from ..research.repository import ResearchConflictError
-from ..trace_reviews import Choice
+from ..trace_reviews import Choice, Discard
 from ._base import ResponseMixin
 
 
@@ -35,8 +35,9 @@ class ReviewRequest(StrictModel):
 
 class TracesRequest(StrictModel):
     project_token: Digest
-    literary_traces: Literal["read", "save"]
+    literary_traces: Literal["read", "save", "discard"]
     choice: Choice | None = None
+    discard: Discard | None = None
     base: Digest | None = None
 
 
@@ -60,16 +61,22 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
                     return
                 store = self._editor_store()
                 expected = ctx.info.get("manuscript_source_sha256") or ""
-                if request.literary_traces == "save":
-                    if request.base or not request.choice:
+                if request.literary_traces != "read":
+                    if request.base is not None:
                         raise ValueError("Invalid literary review")
                     def check_settings() -> None:
                         if self._editor_store().project_config != store.project_config:
                             raise ResearchConflictError("Refresh the literary evidence")
 
-                    self._ok(record_trace_choice(store, expected, request.choice, verify_context=check_settings))
+                    if request.literary_traces == "save" and request.choice is not None and request.discard is None:
+                        result = record_trace_choice(store, expected, request.choice, verify_context=check_settings)
+                    elif request.literary_traces == "discard" and request.discard is not None and request.choice is None:
+                        result = discard_trace_choice(store, expected, request.discard, verify_context=check_settings)
+                    else:
+                        raise ValueError("Invalid literary review")
+                    self._ok(result)
                     return
-                if request.choice is not None:
+                if request.choice is not None or request.discard is not None:
                     raise ValueError("Unexpected literary review")
             result = literary_traces(store, expected, request.base)
             with self._workspace_lock:
