@@ -14,7 +14,13 @@ from unittest.mock import patch
 
 from lixity.research import api, cli
 from lixity.research.models import Decision, Dossier
-from lixity.research.repository import Repository, ResearchError, ResearchStorageError
+from lixity.research.repository import (
+    Repository,
+    ResearchConflictError,
+    ResearchError,
+    ResearchStorageError,
+)
+from tests.research_support import retained_files
 
 
 class TestResearch(unittest.TestCase):
@@ -88,6 +94,64 @@ class TestResearch(unittest.TestCase):
         self.assertEqual(api.get_source(self.project, first["source_id"])["context"]["origin_url"],
                          "https://example.org/revised")
         self.assertTrue(api.audit(self.project)["ok"])
+
+    def test_unchanged_source_refresh_respects_the_expected_snapshot_at_completion(self):
+        first = self.ingest()
+        observed = []
+
+        def advance_archive(stage, _message):
+            if stage == "read":
+                api.create_dossier(self.project, "Independent notes", "An unrelated accepted write.")
+                observed.append(retained_files(self.project))
+
+        with self.assertRaisesRegex(ResearchConflictError, "snapshot"):
+            self.ingest(
+                source_id=first["source_id"], expected_snapshot=first["snapshot"],
+                progress_callback=advance_archive,
+            )
+        self.assertEqual(len(observed), 1)
+        self.assertEqual(retained_files(self.project), observed[-1])
+
+        repeated = self.ingest(source_id=first["source_id"], progress_callback=advance_archive)
+        self.assertTrue(repeated["unchanged"])
+        self.assertEqual(repeated["source_version_id"], first["source_version_id"])
+        self.assertEqual(repeated["snapshot"], Repository(self.project).snapshot().digest)
+        self.assertEqual(len(observed), 2)
+        self.assertEqual(retained_files(self.project), observed[-1])
+
+        with patch.object(Repository, "commit", side_effect=AssertionError("Preview cannot take the writer lock")):
+            preview = self.ingest(source_id=first["source_id"], dry_run=True)
+        self.assertTrue(preview["unchanged"] and preview["dry_run"])
+        self.assertEqual(retained_files(self.project), observed[-1])
+
+    def test_unchanged_source_refresh_never_confirms_a_superseded_version(self):
+        first = self.ingest()
+        observed = []
+
+        def refresh_source(stage, _message):
+            if stage == "read":
+                self.ingest(source_id=first["source_id"], context={"tags": ["concurrent"]})
+                observed.append(retained_files(self.project))
+
+        with self.assertRaisesRegex(ResearchConflictError, "Source was modified concurrently"):
+            self.ingest(source_id=first["source_id"], progress_callback=refresh_source)
+        self.assertEqual(len(observed), 1)
+        self.assertEqual(retained_files(self.project), observed[-1])
+        self.assertEqual(api.get_source(self.project, first["source_id"])["context"]["tags"], ["concurrent"])
+
+    def test_unchanged_source_refresh_detects_a_concurrent_withdrawal(self):
+        first = self.ingest()
+        observed = []
+
+        def withdraw_source(stage, _message):
+            if stage == "read":
+                api.withdraw(self.project, first["source_id"], version_id=first["source_version_id"])
+                observed.append(retained_files(self.project))
+
+        with self.assertRaisesRegex(ResearchConflictError, "Source was modified concurrently"):
+            self.ingest(source_id=first["source_id"], progress_callback=withdraw_source)
+        self.assertEqual(len(observed), 1)
+        self.assertEqual(retained_files(self.project), observed[-1])
 
     def test_origin_url_rejects_invalid_input_without_writing(self):
         before = Repository(self.project).snapshot().digest

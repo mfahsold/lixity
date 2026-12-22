@@ -11,6 +11,12 @@ from unicodedata import normalize
 from pydantic import ValidationError
 
 from ..config import read_explicit_project_config
+from ..dossier_collections import (
+    DossierCollection,
+    parse_dossier_collections,
+    project_dossier_collections,
+    validate_collection_key,
+)
 from ..io import FileUtils
 from ..manuscript_editions import edition_settings
 from ..project_structure import MAX_CONFIG_BYTES
@@ -35,6 +41,10 @@ from .sections import (
     extract_sections,
     preamble_text,
 )
+
+_DOSSIER_LIST_KINDS = frozenset({"dossier", "claim", "decision", "decision_acknowledgement"})
+_CONFIG_READ_LIMIT = 65536
+_ConfigSnapshot = tuple[tuple[int, ...] | None, bytes]
 
 
 def supported_language(value: object) -> Language:
@@ -113,9 +123,7 @@ def list_dossiers(
 ) -> dict[str, Any]:
     """List active dossiers and project-configured dossier collections."""
     repository = Repository(project)
-    snapshot = repository.snapshot(
-        kinds=frozenset({"dossier", "claim", "decision", "decision_acknowledgement"})
-    )
+    snapshot = repository.snapshot(kinds=_DOSSIER_LIST_KINDS)
     return _list_dossiers(snapshot, root=repository.root, collection=collection)
 
 
@@ -144,9 +152,6 @@ def _list_dossiers(
     settings: Mapping[str, Any] | None = None,
     collection: str | None = None,
 ) -> dict[str, Any]:
-    from ..config import read_explicit_project_config
-    from ..dossier_collections import project_dossier_collections
-
     withdrawn_or_purged = {
         record.target_ref.id
         for record in snapshot.records.values()
@@ -197,7 +202,7 @@ def _list_dossiers(
         raw_collections = (
             settings.get("dossier_collections")
             if settings is not None
-            else read_explicit_project_config(root, maximum_bytes=65536).get("dossier_collections")
+            else read_explicit_project_config(root, maximum_bytes=_CONFIG_READ_LIMIT).get("dossier_collections")
             if root is not None
             else None
         )
@@ -223,6 +228,28 @@ def _list_dossiers(
     return result
 
 
+def _read_research_settings(
+    root: Path, expected: _ConfigSnapshot | None,
+) -> tuple[_ConfigSnapshot, dict[str, Any]]:
+    from ..config import project_config_snapshot
+
+    observed = project_config_snapshot(root / "lixity.toml", maximum_bytes=_CONFIG_READ_LIMIT)
+    if expected is not None and observed != expected:
+        raise ValueError("Project config changed while saving; nothing was overwritten")
+    return observed, read_explicit_project_config(root, maximum_bytes=_CONFIG_READ_LIMIT)
+
+
+def _commit_research_settings(
+    root: Path, changes: Mapping[str, Any], expected: _ConfigSnapshot | None,
+) -> None:
+    from ..config import prepare_project_settings
+
+    prepared = prepare_project_settings(root, changes)
+    if expected is not None and prepared.original != expected:
+        raise ValueError("Project config changed while saving; nothing was overwritten")
+    prepared.commit()
+
+
 def save_dossier_collection(
     project: str | Path,
     collection_id: str,
@@ -232,37 +259,16 @@ def save_dossier_collection(
     expected_config_snapshot: tuple[tuple[int, ...] | None, bytes] | None = None,
 ) -> dict[str, Any]:
     """Create or update one named dossier collection in lixity.toml without revising dossiers."""
-    from ..config import (
-        prepare_project_settings,
-        project_config_snapshot,
-        read_explicit_project_config,
-    )
-    from ..dossier_collections import (
-        DossierCollection,
-        parse_dossier_collections,
-        validate_collection_key,
-    )
-
     repository = Repository(project)
-    snapshot = repository.snapshot(
-        kinds=frozenset({"dossier", "claim", "decision", "decision_acknowledgement"})
-    )
+    snapshot = repository.snapshot(kinds=_DOSSIER_LIST_KINDS)
     try:
         key = validate_collection_key(collection_id)
         updated_collection = DossierCollection(name=name, dossier_ids=list(dossier_ids))
-        observed_config = project_config_snapshot(
-            repository.root / "lixity.toml", maximum_bytes=65536
-        )
-        if expected_config_snapshot is not None and observed_config != expected_config_snapshot:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        current_settings = read_explicit_project_config(repository.root, maximum_bytes=65536)
+        observed_config, current_settings = _read_research_settings(repository.root, expected_config_snapshot)
         collections = dict(parse_dossier_collections(current_settings.get("dossier_collections")))
         collections[key] = updated_collection
         serialized = {cid: item.model_dump() for cid, item in collections.items()}
-        prepared = prepare_project_settings(repository.root, {"dossier_collections": serialized})
-        if prepared.original != observed_config:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        prepared.commit()
+        _commit_research_settings(repository.root, {"dossier_collections": serialized}, observed_config)
     except (ValidationError, ValueError) as error:
         raise ResearchError(f"Invalid dossier collection: {error}") from error
     return _list_dossiers(snapshot, settings={"dossier_collections": serialized}, collection=key)
@@ -275,25 +281,11 @@ def delete_dossier_collection(
     expected_config_snapshot: tuple[tuple[int, ...] | None, bytes] | None = None,
 ) -> dict[str, Any]:
     """Remove one named dossier collection from lixity.toml without revising dossiers."""
-    from ..config import (
-        prepare_project_settings,
-        project_config_snapshot,
-        read_explicit_project_config,
-    )
-    from ..dossier_collections import parse_dossier_collections, validate_collection_key
-
     repository = Repository(project)
-    snapshot = repository.snapshot(
-        kinds=frozenset({"dossier", "claim", "decision", "decision_acknowledgement"})
-    )
+    snapshot = repository.snapshot(kinds=_DOSSIER_LIST_KINDS)
     try:
         key = validate_collection_key(collection_id)
-        observed_config = project_config_snapshot(
-            repository.root / "lixity.toml", maximum_bytes=65536
-        )
-        if expected_config_snapshot is not None and observed_config != expected_config_snapshot:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        current_settings = read_explicit_project_config(repository.root, maximum_bytes=65536)
+        observed_config, current_settings = _read_research_settings(repository.root, expected_config_snapshot)
         collections = dict(parse_dossier_collections(current_settings.get("dossier_collections")))
     except (ValidationError, ValueError) as error:
         raise ResearchError(f"Invalid dossier collection: {error}") from error
@@ -302,10 +294,7 @@ def delete_dossier_collection(
     del collections[key]
     serialized = {cid: item.model_dump() for cid, item in collections.items()}
     try:
-        prepared = prepare_project_settings(repository.root, {"dossier_collections": serialized})
-        if prepared.original != observed_config:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        prepared.commit()
+        _commit_research_settings(repository.root, {"dossier_collections": serialized}, observed_config)
     except ValueError as error:
         raise ResearchError(f"Could not update dossier collections: {error}") from error
     return _list_dossiers(snapshot, settings={"dossier_collections": serialized})
@@ -318,46 +307,15 @@ def set_dossier_collections(
     expected_config_snapshot: tuple[tuple[int, ...] | None, bytes] | None = None,
 ) -> dict[str, Any]:
     """Replace all configured dossier collections in lixity.toml without revising dossiers."""
-    from ..config import prepare_project_settings
-    from ..dossier_collections import parse_dossier_collections
-
     repository = Repository(project)
-    snapshot = repository.snapshot(
-        kinds=frozenset({"dossier", "claim", "decision", "decision_acknowledgement"})
-    )
+    snapshot = repository.snapshot(kinds=_DOSSIER_LIST_KINDS)
     try:
         parsed = parse_dossier_collections(collections)
         serialized = {cid: item.model_dump() for cid, item in parsed.items()}
-        prepared = prepare_project_settings(repository.root, {"dossier_collections": serialized})
-        if expected_config_snapshot is not None and prepared.original != expected_config_snapshot:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        prepared.commit()
+        _commit_research_settings(repository.root, {"dossier_collections": serialized}, expected_config_snapshot)
     except (ValidationError, ValueError) as error:
         raise ResearchError(f"Invalid dossier collections: {error}") from error
     return _list_dossiers(snapshot, settings={"dossier_collections": serialized})
-
-
-_ConfigSnapshot = tuple[tuple[int, ...] | None, bytes]
-
-
-def _read_term_settings(
-    root: Path, expected: _ConfigSnapshot | None,
-) -> tuple[_ConfigSnapshot, dict[str, Any]]:
-    from ..config import project_config_snapshot, read_explicit_project_config
-
-    observed = project_config_snapshot(root / "lixity.toml", maximum_bytes=65536)
-    if expected is not None and observed != expected:
-        raise ValueError("Project config changed while saving; nothing was overwritten")
-    return observed, read_explicit_project_config(root, maximum_bytes=65536)
-
-
-def _commit_term_settings(root: Path, serialized: dict[str, Any], observed: _ConfigSnapshot) -> None:
-    from ..config import prepare_project_settings
-
-    prepared = prepare_project_settings(root, {"terms": serialized})
-    if prepared.original != observed:
-        raise ValueError("Project config changed while saving; nothing was overwritten")
-    prepared.commit()
 
 
 def save_term_profile(
@@ -379,7 +337,7 @@ def save_term_profile(
     repository = Repository(project)
     snapshot = repository.snapshot()
     try:
-        observed_config, current_settings = _read_term_settings(repository.root, expected_config_snapshot)
+        observed_config, current_settings = _read_research_settings(repository.root, expected_config_snapshot)
         terms_map = {
             name: profile.model_dump(exclude_none=True)
             for name, profile in parse_terms(current_settings.get("terms")).items()
@@ -400,7 +358,7 @@ def save_term_profile(
         serialized = {
             name: profile.model_dump(exclude_none=True) for name, profile in validated.items()
         }
-        _commit_term_settings(repository.root, serialized, observed_config)
+        _commit_research_settings(repository.root, {"terms": serialized}, observed_config)
     except (ValidationError, ValueError) as error:
         raise ResearchError(f"Invalid term profile: {error}") from error
     return {
@@ -426,7 +384,7 @@ def delete_term_profile(
     repository = Repository(project)
     snapshot = repository.snapshot()
     try:
-        observed_config, current_settings = _read_term_settings(repository.root, expected_config_snapshot)
+        observed_config, current_settings = _read_research_settings(repository.root, expected_config_snapshot)
         terms_map = dict(parse_terms(current_settings.get("terms")))
     except (ValidationError, ValueError) as error:
         raise ResearchError(f"Invalid term configuration: {error}") from error
@@ -437,7 +395,7 @@ def delete_term_profile(
         name: profile.model_dump(exclude_none=True) for name, profile in terms_map.items()
     }
     try:
-        _commit_term_settings(repository.root, serialized, observed_config)
+        _commit_research_settings(repository.root, {"terms": serialized}, observed_config)
     except ValueError as error:
         raise ResearchError(f"Could not update term configuration: {error}") from error
     return {
@@ -458,7 +416,6 @@ def set_term_profiles(
     expected_config_snapshot: tuple[tuple[int, ...] | None, bytes] | None = None,
 ) -> dict[str, Any]:
     """Replace all configured term/prop profiles in lixity.toml without archive writes."""
-    from ..config import prepare_project_settings
     from ..terms import parse_terms
 
     repository = Repository(project)
@@ -468,10 +425,7 @@ def set_term_profiles(
         serialized = {
             name: profile.model_dump(exclude_none=True) for name, profile in validated.items()
         }
-        prepared = prepare_project_settings(repository.root, {"terms": serialized})
-        if expected_config_snapshot is not None and prepared.original != expected_config_snapshot:
-            raise ValueError("Project config changed while saving; nothing was overwritten")
-        prepared.commit()
+        _commit_research_settings(repository.root, {"terms": serialized}, expected_config_snapshot)
     except (ValidationError, ValueError) as error:
         raise ResearchError(f"Invalid term configuration: {error}") from error
     return {

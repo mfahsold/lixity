@@ -5,38 +5,34 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
 [![Zenodo source archive v0.9.6](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25392777-blue)](https://doi.org/10.5281/zenodo.25392777)
 
-**Write and revise a novel on your own computer.** Start a chapter, compare
-two versions in context, or return to the source behind a line. When you
-share a draft, choose which chapters and background your reader receives.
-Lixity is open source and its built-in analysis runs offline.
+**Write and revise a novel on your own computer.** Work in chapters, compare an
+edit in context and reopen the source behind a line. Choose which chapters and
+background go into a reading copy. Lixity is open source and its built-in
+analysis runs offline.
 
-[Official website](https://lixity.de/) ·
 [Download the desktop preview](https://lixity.de/guides/installation.html#desktop) ·
 [Open the browser example](https://lixity.de/demo/report.html) ·
+[Official website](https://lixity.de/) ·
 [Anleitung auf Deutsch](https://lixity.de/guides/installation-de.html#desktop)
 
 <a id="start-here"></a>
 
 ## Install and start
 
-1. Choose the [desktop preview](https://lixity.de/guides/installation.html#desktop)
-   for macOS, Windows or Linux. The download guide lists platform support,
-   signing status and an [installer check](https://lixity.de/guides/installation.html#installer-check).
-2. On the welcome screen, choose **Start writing** for a new manuscript,
-   **Open a project folder** to keep working on an existing project, or
-   **Import a manuscript** to copy a Word (.docx), Markdown or plain text
-   draft into a new project.
-3. To explore with a prepared manuscript and sources, choose
-   **Try the example offline** for an editable copy of Warehouse 4.
-   [First session](https://github.com/mfahsold/lixity/blob/main/docs/ONBOARDING.md)
+Choose the [desktop preview](https://lixity.de/guides/installation.html#desktop)
+for macOS, Windows or Linux. The guide lists system requirements and signing
+status and offers an [installer check](https://lixity.de/guides/installation.html#installer-check).
+On the welcome screen, choose **Start writing** or **Open a project folder**.
+Choose **Import a manuscript** to copy a Word (.docx), Markdown or plain-text
+draft into a new project. **Try the example offline** opens an editable copy
+of Warehouse 4 with its research sources. [First session](https://github.com/mfahsold/lixity/blob/main/docs/ONBOARDING.md)
 
 <a id="choose-what-leaves-the-project"></a>
 
 ## Follow a manuscript from first line to reading copy
 
-The Warehouse 4 series uses one fictional story to show how the work moves
-through Lixity. Each article has a passage to try, a short film and an
-observable result.
+Follow the fictional Warehouse 4 manuscript in three walkthroughs with short
+films and passages you can try.
 
 | Task | Walkthrough |
 | --- | --- |
@@ -62,27 +58,27 @@ want to keep before leaving or reloading the page.
 
 ## Read the results in context
 
-Counts, repetition marks and possible tense shifts lead back to the words
-in the manuscript. Read the passage to decide what belongs there. The
-interface supports seven languages. Choose the manuscript language before
-comparing measurements. German and English have the broadest analysis coverage.
+Read a marked passage to decide whether to keep a repetition or a possible
+tense shift. Compare drafts using the same manuscript language. The interface
+supports seven languages, with the broadest analysis coverage in German and
+English.
 
 [Language coverage](https://github.com/mfahsold/lixity/blob/main/docs/LOCALIZATION.md) ·
-[Methods and validation limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md) ·
+[Methods](https://github.com/mfahsold/lixity/blob/main/docs/METHODS.md) ·
+[Validation and limits](https://github.com/mfahsold/lixity/blob/main/docs/STABILITY.md) ·
 [Project backup](https://github.com/mfahsold/lixity/blob/main/docs/PROJECT_BACKUP.md)
 
 ## Use the CLI or connect a tool
 
-The [PyPI package](https://pypi.org/project/lixity/) includes the CLI and
-local browser workspace. Use the CLI for repeatable file analysis and choose
-`--language auto` to opt into language detection. The same engine supports
-Python, local HTTP and MCP. MCP is read-only by default and supports
-project-bound quotation review writes when enabled.
+The [PyPI package](https://pypi.org/project/lixity/) includes the CLI and local
+browser app. Python, local HTTP and MCP use the same analysis engine.
+Choose `--language auto` explicitly to detect a manuscript language. MCP stays
+read-only by default, with project-bound quotation review writes available
+when enabled.
 
 [Install the browser app and CLI](https://lixity.de/guides/installation.html#install) ·
 [Commands and configuration](https://github.com/mfahsold/lixity/blob/main/docs/USAGE.md) ·
-[Automation and MCP](https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md) ·
-[Architecture](https://github.com/mfahsold/lixity/blob/main/docs/ARCHITECTURE.md)
+[Automation and MCP](https://github.com/mfahsold/lixity/blob/main/docs/AGENTS.md)
 
 <a id="try-the-development-version"></a>
 

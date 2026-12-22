@@ -335,6 +335,11 @@ a sample budget under the host's 60-second safety limit. The recording
 preference lives in its own project table, independent of saved voice profiles
 and reference validation.
 
+The Rust recorder waits up to five seconds for device readiness. Timeout,
+cancellation, window close and app exit signal the capture worker to stop.
+The recorder reserves the interactive device slot until that worker exits.
+An explicit Stop after successful startup finalizes the take for the caller.
+
 
 ## Chapter-based listening editions
 

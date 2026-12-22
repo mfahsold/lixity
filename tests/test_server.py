@@ -430,6 +430,39 @@ class TestLixityServer(unittest.TestCase):
         self.assertTrue(md_target.is_file())
         self.assertEqual(md_target.read_text(encoding="utf-8"), conv_data["markdown"])
 
+        original_markdown = "An existing synthetic draft.\n"
+        md_target.write_text(original_markdown, encoding="utf-8")
+        for overwrite, expected_status in ((False, 400), (True, 200)):
+            with self.subTest(overwrite=overwrite):
+                status, _, _ = self.make_request(
+                    "/api/manuscript-import-convert",
+                    method="POST",
+                    body=json.dumps({"path": str(docx_path), "output_path": str(md_target), "overwrite": overwrite}),
+                    headers={"Content-Type": "application/json"},
+                )
+                self.assertEqual(status, expected_status)
+                expected_markdown = conv_data["markdown"] if overwrite else original_markdown
+                self.assertEqual(md_target.read_text(encoding="utf-8"), expected_markdown)
+                self.assertEqual(docx_path.read_bytes(), docx_bytes)
+
+    def test_manuscript_docx_conversion_validates_intent_before_invoking_converter(self):
+        for options, message in (
+            ({"overwrite": "false"}, "Overwrite must be a boolean"),
+            ({"overwrite": 1}, "Overwrite must be a boolean"),
+            ({"output_path": ["draft.md"]}, "Output path must be a nonblank string or omitted"),
+            ({"output_path": " "}, "Output path must be a nonblank string or omitted"),
+        ):
+            with self.subTest(options=options), patch("lixity.server.routes_project.convert_docx") as convert:
+                status, body, _ = self.make_request(
+                    "/api/manuscript-import-convert",
+                    method="POST",
+                    body=json.dumps({"path": "synthetic.docx", **options}),
+                    headers={"Content-Type": "application/json"},
+                )
+                self.assertEqual(status, 400)
+                self.assertEqual(json.loads(body), {"ok": False, "message": message})
+                convert.assert_not_called()
+
     def test_post_rebuild_success(self):
         status, body, _ = self.make_request(
             "/api/rebuild",

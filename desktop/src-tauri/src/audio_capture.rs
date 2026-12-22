@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -133,16 +133,38 @@ struct ActiveCapture {
     live_rms_bits: Arc<AtomicU32>,
     started_at: Option<Instant>,
     filename: String,
-    join_handle: JoinHandle<CaptureResult>,
+    join_handle: JoinHandle<()>,
+    result: Option<mpsc::Receiver<CaptureResult>>,
 }
 
 impl ActiveCapture {
+    fn stopping(&self) -> bool {
+        self.stop_flag.load(Ordering::SeqCst)
+    }
+
+    fn request_discard(&mut self) -> bool {
+        self.result = None;
+        !self.stop_flag.swap(true, Ordering::SeqCst)
+    }
+
     fn join_discarded(self) {
         // Normal capture errors already have a reason at the point of failure.
         if self.join_handle.join().is_err() {
             self.log.event("failed", "capture_thread", None);
         }
     }
+}
+
+fn spawn_capture_worker(
+    run: impl FnOnce() -> CaptureResult + Send + 'static,
+) -> (JoinHandle<()>, mpsc::Receiver<CaptureResult>) {
+    let (send_result, result) = mpsc::sync_channel(1);
+    let join_handle = thread::spawn(move || {
+        // A cancelled take closes its receiver. Dropping the failed send also
+        // drops its samples even if the worker finishes after cancellation.
+        drop(send_result.send(run()));
+    });
+    (join_handle, result)
 }
 
 /// Thread-safe handle for interactive Start / Stop voice recording across OSes.
@@ -201,14 +223,7 @@ impl InteractiveRecorder {
         validate_duration(max_duration_seconds, MAX_DURATION_SEC).inspect_err(|_| {
             log.event("failed", "invalid_duration", None);
         })?;
-        let mut guard = self.active.lock().map_err(|_| {
-            log.event("failed", "recorder_state", None);
-            "Recorder state lock poisoned".to_string()
-        })?;
-        if guard.is_some() {
-            log.event("failed", "recording_already_active", None);
-            return Err("A recording session is already running".to_string());
-        }
+        let mut guard = self.capture_slot(log)?;
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         let auto_stopped = Arc::new(AtomicBool::new(false));
@@ -220,7 +235,7 @@ impl InteractiveRecorder {
         let thread_auto = Arc::clone(&auto_stopped);
         let thread_levels = (Arc::clone(&live_peak_bits), Arc::clone(&live_rms_bits));
 
-        let join_handle = thread::spawn(move || {
+        let (join_handle, result) = spawn_capture_worker(move || {
             run_capture_loop(
                 device_name.as_deref(),
                 max_duration_seconds,
@@ -243,41 +258,84 @@ impl InteractiveRecorder {
             started_at: None,
             filename,
             join_handle,
+            result: Some(result),
         });
         // The window can close while a microphone driver is still starting.
         drop(guard);
-        let result = ready_rx
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap_or_else(|error| {
-                Err(match error {
-                    mpsc::RecvTimeoutError::Timeout => CaptureStartError {
-                        reason: "startup_timeout",
-                        message: "Timed out initializing microphone stream".to_string(),
-                    },
-                    mpsc::RecvTimeoutError::Disconnected => CaptureStartError {
-                        reason: "capture_thread",
-                        message: "Microphone capture stopped before it was ready".to_string(),
-                    },
-                })
-            });
-        let same_session = |active: &ActiveCapture| Arc::ptr_eq(&active.stop_flag, &stop_flag);
-        if let Err(error) = result {
-            if let Ok(Some(active)) = self.take_matching(same_session) {
-                log.event("failed", error.reason, None);
-                active.join_discarded();
+        self.wait_for_start(ready_rx, &stop_flag, log, Duration::from_secs(5))
+    }
+
+    fn capture_slot(
+        &self,
+        log: CaptureLog,
+    ) -> Result<MutexGuard<'_, Option<ActiveCapture>>, String> {
+        let mut guard = self.active.lock().map_err(|_| {
+            log.event("failed", "recorder_state", None);
+            "Recorder state lock poisoned".to_string()
+        })?;
+        if let Some(active) = guard.as_ref() {
+            if !active.stopping() {
+                log.event("failed", "recording_already_active", None);
+                return Err("A recording session is already running".to_string());
             }
-            return Err(error.message);
+            // CPAL cannot interrupt a driver call in flight. Keep ownership
+            // until the cancelled worker actually releases the microphone.
+            if !active.join_handle.is_finished() {
+                log.event("failed", "previous_capture_stopping", None);
+                return Err(
+                    "The previous microphone stream is still closing; try again".to_string()
+                );
+            }
+            if let Some(finished) = guard.take() {
+                finished.join_discarded();
+            }
         }
+        Ok(guard)
+    }
+
+    fn wait_for_start(
+        &self,
+        ready_rx: mpsc::Receiver<Result<(), CaptureStartError>>,
+        stop_flag: &Arc<AtomicBool>,
+        log: CaptureLog,
+        timeout: Duration,
+    ) -> Result<(), String> {
+        let result = ready_rx.recv_timeout(timeout).unwrap_or_else(|error| {
+            Err(match error {
+                mpsc::RecvTimeoutError::Timeout => CaptureStartError {
+                    reason: "startup_timeout",
+                    message: "Timed out initializing microphone stream".to_string(),
+                },
+                mpsc::RecvTimeoutError::Disconnected => CaptureStartError {
+                    reason: "capture_thread",
+                    message: "Microphone capture stopped before it was ready".to_string(),
+                },
+            })
+        });
+        drop(ready_rx);
         let mut guard = self
             .active
             .lock()
             .map_err(|_| "Recorder state lock poisoned".to_string())?;
-        if let Some(active) = guard.as_mut().filter(|active| same_session(active)) {
-            active.started_at = Some(Instant::now());
-            log.event("started", "", None);
-            Ok(())
-        } else {
-            Err("Recording was cancelled before the microphone was ready".to_string())
+        let active = guard
+            .as_mut()
+            .filter(|active| Arc::ptr_eq(&active.stop_flag, stop_flag) && !active.stopping());
+        match result {
+            Err(error) => {
+                if let Some(active) = active {
+                    active.request_discard();
+                    log.event("failed", error.reason, None);
+                }
+                Err(error.message)
+            }
+            Ok(()) => {
+                let active = active.ok_or_else(|| {
+                    "Recording was cancelled before the microphone was ready".to_string()
+                })?;
+                active.started_at = Some(Instant::now());
+                log.event("started", "", None);
+                Ok(())
+            }
         }
     }
 
@@ -292,10 +350,11 @@ impl InteractiveRecorder {
     }
 
     pub fn owns_capture(&self, window: &str) -> bool {
-        let interactive = self
-            .active
-            .lock()
-            .is_ok_and(|guard| guard.as_ref().is_some_and(|active| active.window == window));
+        let interactive = self.active.lock().is_ok_and(|guard| {
+            guard
+                .as_ref()
+                .is_some_and(|active| active.window == window && !active.stopping())
+        });
         interactive
             || self
                 .blocking
@@ -304,7 +363,10 @@ impl InteractiveRecorder {
     }
 
     pub fn has_active_capture(&self) -> bool {
-        let interactive = self.active.lock().is_ok_and(|guard| guard.is_some());
+        let interactive = self
+            .active
+            .lock()
+            .is_ok_and(|guard| guard.as_ref().is_some_and(|active| !active.stopping()));
         interactive
             || self
                 .blocking
@@ -316,7 +378,10 @@ impl InteractiveRecorder {
         let Ok(guard) = self.active.lock() else {
             return RecordingLiveStatus::default();
         };
-        let Some(active) = guard.as_ref().filter(|active| active.window == window) else {
+        let Some(active) = guard
+            .as_ref()
+            .filter(|active| active.window == window && !active.stopping())
+        else {
             return RecordingLiveStatus::default();
         };
         let Some(started_at) = active.started_at else {
@@ -358,13 +423,19 @@ impl InteractiveRecorder {
 
     pub fn stop(&self, window: &str) -> Result<RecordedTakeResult, String> {
         let session = self
-            .take_matching(|active| active.window == window && active.started_at.is_some())?
+            .take_matching(|active| {
+                active.window == window && active.started_at.is_some() && !active.stopping()
+            })?
             .ok_or_else(|| "No active recording session for this window".to_string())?;
         let log = session.log;
-        let (raw, rate) = session.join_handle.join().map_err(|_| {
+        session.join_handle.join().map_err(|_| {
             log.event("failed", "capture_thread", None);
             "Audio capture thread panicked".to_string()
-        })??;
+        })?;
+        let (raw, rate) = session
+            .result
+            .and_then(|result| result.recv().ok())
+            .ok_or_else(|| "No microphone capture result available".to_string())??;
         let take = finalize_wav_take(&raw, rate, &session.filename).inspect_err(|_| {
             let reason = if raw.is_empty() {
                 "empty_capture"
@@ -386,9 +457,14 @@ impl InteractiveRecorder {
     }
 
     fn cancel_matching(&self, matches: impl FnOnce(&ActiveCapture) -> bool, reason: &'static str) {
-        if let Ok(Some(active)) = self.take_matching(matches) {
+        let Ok(mut guard) = self.active.lock() else {
+            return;
+        };
+        let Some(active) = guard.as_mut().filter(|active| matches(active)) else {
+            return;
+        };
+        if active.request_discard() {
             active.log.event("discarded", reason, None);
-            active.join_discarded();
         }
     }
 
@@ -397,14 +473,12 @@ impl InteractiveRecorder {
     }
 
     pub fn discard_window(&self, window: &str) {
-        // Window events run on the GUI thread. Signal shutdown now and let
-        // the capture thread finish without blocking its former window.
-        if let Ok(Some(active)) = self.take_matching(|active| active.window == window) {
-            active.log.event("discarded", "window_closed", None);
-        }
+        self.cancel_matching(|active| active.window == window, "window_closed");
     }
 
     pub fn cancel_all(&self) {
+        // The native exit handler must be free to shut down the sidecar even
+        // if the microphone driver is blocked on startup or teardown.
         self.cancel_matching(|_| true, "app_exit");
     }
 }
@@ -993,6 +1067,7 @@ mod tests {
         assert!(!recorder.has_active_capture());
         assert!(recorder.stop("probe").is_err());
 
+        wait_for_cancelled_worker(&recorder);
         start().expect("restart after cancellation");
         thread::sleep(std::time::Duration::from_millis(1100));
         let take = recorder.stop("probe").expect("finish the second take");
@@ -1112,9 +1187,13 @@ mod tests {
         assert!(recorder.stop("main").is_err());
     }
 
-    fn test_capture(started_at: Option<Instant>) -> ActiveCapture {
+    fn test_capture_with_worker(
+        started_at: Option<Instant>,
+        run: impl FnOnce(Arc<AtomicBool>) -> CaptureResult + Send + 'static,
+    ) -> ActiveCapture {
         let stop_flag = Arc::new(AtomicBool::new(false));
         let capture_stop = Arc::clone(&stop_flag);
+        let (join_handle, result) = spawn_capture_worker(move || run(capture_stop));
         ActiveCapture {
             log: CaptureLog {
                 id: 123,
@@ -1128,12 +1207,158 @@ mod tests {
             live_rms_bits: Arc::new(AtomicU32::new(0)),
             started_at,
             filename: "synthetic.wav".to_string(),
-            join_handle: thread::spawn(move || {
-                while !capture_stop.load(Ordering::Relaxed) {
-                    thread::park_timeout(Duration::from_millis(1));
-                }
-                Ok((vec![0.25; 240], TARGET_SAMPLE_RATE))
+            join_handle,
+            result: Some(result),
+        }
+    }
+
+    fn test_capture(started_at: Option<Instant>) -> ActiveCapture {
+        test_capture_with_worker(started_at, |capture_stop| {
+            while !capture_stop.load(Ordering::Relaxed) {
+                thread::park_timeout(Duration::from_millis(1));
+            }
+            Ok((vec![0.25; 240], TARGET_SAMPLE_RATE))
+        })
+    }
+
+    fn wait_for_cancelled_worker(recorder: &InteractiveRecorder) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while recorder
+            .active
+            .lock()
+            .unwrap()
+            .as_ref()
+            .is_some_and(|active| !active.join_handle.is_finished())
+        {
+            assert!(
+                Instant::now() < deadline,
+                "cancelled microphone did not release"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn startup_timeout_returns_while_the_microphone_driver_is_still_held() {
+        let (ready_tx, ready_rx) = mpsc::sync_channel(1);
+        let (release, held) = mpsc::channel();
+        let (worker_report, observed) = mpsc::channel();
+        let capture = test_capture_with_worker(None, move |capture_stop| {
+            held.recv().unwrap();
+            worker_report
+                .send((
+                    capture_stop.load(Ordering::SeqCst),
+                    ready_tx.send(Ok(())).is_err(),
+                ))
+                .unwrap();
+            Ok((Vec::new(), TARGET_SAMPLE_RATE))
+        });
+        let stop_flag = Arc::clone(&capture.stop_flag);
+        let log = capture.log;
+        let recorder = Arc::new(InteractiveRecorder {
+            active: Mutex::new(Some(capture)),
+            blocking: Mutex::new(HashMap::new()),
+            log: record_capture_event,
+        });
+        let waiting = Arc::clone(&recorder);
+        let (done, result) = mpsc::channel();
+        let caller = thread::spawn(move || {
+            let outcome = waiting.wait_for_start(ready_rx, &stop_flag, log, Duration::ZERO);
+            done.send(outcome).unwrap();
+        });
+        // Keep the worker suspended until after observing the caller's result.
+        let returned = result.recv_timeout(Duration::from_secs(1));
+        let retry = returned.is_ok().then(|| recorder.capture_slot(log).err());
+        let owns_capture = returned.is_ok().then(|| recorder.has_active_capture());
+        release.send(()).unwrap();
+        caller.join().unwrap();
+        assert_eq!(
+            returned.expect("startup timeout blocked on the microphone driver"),
+            Err("Timed out initializing microphone stream".to_string()),
+        );
+        assert_eq!(
+            retry.flatten().as_deref(),
+            Some("The previous microphone stream is still closing; try again"),
+        );
+        assert_eq!(owns_capture, Some(false));
+        assert_eq!(
+            observed.recv_timeout(Duration::from_secs(1)).unwrap(),
+            (true, true)
+        );
+        wait_for_cancelled_worker(&recorder);
+
+        let next = test_capture(None);
+        let stop_flag = Arc::clone(&next.stop_flag);
+        *recorder.capture_slot(log).unwrap() = Some(next);
+        let (ready_tx, ready_rx) = mpsc::sync_channel(1);
+        assert!(ready_tx.send(Ok(())).is_ok());
+        recorder
+            .wait_for_start(ready_rx, &stop_flag, log, Duration::ZERO)
+            .unwrap();
+        assert!(recorder.status("recording-window").recording);
+        recorder.cancel("recording-window");
+        assert!(!recorder.has_active_capture());
+    }
+
+    #[test]
+    fn cancellation_retains_ownership_without_waiting_for_driver_teardown() {
+        type Cancel = fn(&InteractiveRecorder);
+        let actions: [(&str, Cancel); 3] = [
+            ("cancel", |recorder| recorder.cancel("recording-window")),
+            ("window close", |recorder| {
+                recorder.discard_window("recording-window")
             }),
+            ("app exit", InteractiveRecorder::cancel_all),
+        ];
+        for (name, action) in actions {
+            let (release, held) = mpsc::channel();
+            let (worker_report, observed) = mpsc::channel();
+            let capture = test_capture_with_worker(Some(Instant::now()), move |capture_stop| {
+                held.recv().unwrap();
+                worker_report
+                    .send(capture_stop.load(Ordering::SeqCst))
+                    .unwrap();
+                Ok((vec![0.25; 240], TARGET_SAMPLE_RATE))
+            });
+            let log = capture.log;
+            let recorder = Arc::new(InteractiveRecorder {
+                active: Mutex::new(Some(capture)),
+                blocking: Mutex::new(HashMap::new()),
+                log: record_capture_event,
+            });
+            let stopping = Arc::clone(&recorder);
+            let (done, result) = mpsc::channel();
+            let shutdown = thread::spawn(move || {
+                action(&stopping);
+                done.send(()).unwrap();
+            });
+            let returned = result.recv_timeout(Duration::from_secs(1));
+            let during_teardown = returned.is_ok().then(|| {
+                let slot_held = recorder.capture_slot(log).is_err();
+                let discarded = recorder
+                    .active
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .is_some_and(|active| active.result.is_none());
+                (slot_held, discarded, recorder.status("recording-window"))
+            });
+            release.send(()).unwrap();
+            shutdown.join().unwrap();
+            assert!(returned.is_ok(), "{name} waited for the microphone driver");
+            assert!(observed.recv_timeout(Duration::from_secs(1)).unwrap());
+            let (slot_held, discarded, status) = during_teardown.unwrap();
+            assert!(
+                slot_held && discarded,
+                "{name} did not retain only the worker"
+            );
+            assert_eq!(status, RecordingLiveStatus::default());
+            wait_for_cancelled_worker(&recorder);
+            assert!(
+                recorder.stop("recording-window").is_err(),
+                "{name} left a cancelled take available to save"
+            );
+            assert!(recorder.capture_slot(log).unwrap().is_none());
         }
     }
 

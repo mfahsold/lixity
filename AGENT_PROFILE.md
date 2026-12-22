@@ -21,9 +21,12 @@ explain the uncertainty and ask the author or maintainer before acting on it.
 
 ## Review failure paths
 
-Apply the same checks to hand-written and generated changes. The rationale
-comes from [Liu et al., section 6.1](https://arxiv.org/pdf/2603.28592#page=17).
-The following checks are specific to Lixity.
+Apply the same checks to hand-written and generated changes. An iterative
+benchmark observed accumulating redundancy across successive tasks. A
+controlled study of follow-on maintenance found no reliable time difference
+for its manual evolution task. Review the actual changed behavior, ownership
+and failure paths in this repository. [SlopCodeBench preprint](https://arxiv.org/abs/2603.24755) ·
+[Borg et al. (2026)](https://link.springer.com/article/10.1007/s10664-026-10889-1)
 
 1. Compare the affected path at the base revision and in the proposed change.
    Trace UI, bridge, server and storage as applicable. Identify the owner of
@@ -161,28 +164,11 @@ on synthetic projects).
 
 ## Close out a change
 
-Only when the task authorizes commit/push and local rollout; otherwise
-stop after the checks, leave the diff uncommitted, and report. Canonical
-steps: [Change closeout and local rollout](CONTRIBUTING.md#change-closeout-and-local-rollout).
-
-1. Run the affected checks, inspect the complete diff and stage explicit paths.
-2. Commit and push the reviewed change. Do not include unrelated working-tree
-   edits.
-3. Roll out each affected local surface:
-   - Browser service: `make restart`, `make doctor`, then reopen a synthetic
-     project and repeat the changed action.
-   - Desktop app: build and update `/Applications/Lixity.app`, verify the
-     receipt, signature and bundled runtime, then open the installed app with a
-     synthetic project. Confirm **Tools → System Status & Extensions → Build**
-     matches the commit, exercise the changed workflow, quit, and confirm the
-     loopback engine exits.
-4. Report the commit SHA, installed app code hash, checks and any surface not
-   verified. A successful build or test suite alone is not a completed rollout.
-
-Never invoke the bundled Python directly without `-B` or
-`PYTHONDONTWRITEBYTECODE=1`; otherwise it can write bytecode into signed app
-resources. Confirm the synthetic project title before capturing the window so
-an already-open private project is not recorded.
+Follow [Change closeout and local rollout](CONTRIBUTING.md#change-closeout-and-local-rollout)
+for authorized publication and installation. For a review or local change,
+report the verified diff and the surfaces exercised. The
+[desktop rollout](desktop/README.md#local-macos-development-rollout) owns
+synthetic-project, bundled Python and signature checks.
 
 ## Record durable project lessons
 

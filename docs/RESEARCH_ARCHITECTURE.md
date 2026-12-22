@@ -113,9 +113,14 @@ remain shared. Literal occurrence matching counts overlapping occurrences;
 an ambiguous quotation is rejected rather than pinned to its first match.
 `FileUtils.read_source_snapshot` binds raw bytes and decoded text; creation checks
 source containment and bytes again before publication. Review uses the validated
-archive snapshot and existing pipeline paragraphs. It preserves anchors and claim
-pins, distinguishes missing from unreadable sources, and leaves ambiguous or moved
-candidates for explicit review. It does not infer factual support.
+archive snapshot and existing pipeline paragraphs. The saved position refers to
+the original text representation. The current checkout derives current lines
+from the unchanged displayed paragraph, verifying the stored quote and offsets.
+If identical candidates remain, the original source digest and lines can
+disambiguate the original version. A line shift alone leaves a uniquely
+resolved link and its claim pin intact. Ambiguous or edited passages require
+review. Missing and unreadable sources receive distinct states.
+[W3C Web Annotation selectors](https://www.w3.org/TR/annotation-model/#selectors)
 
 Manuscript routes validate both selected manuscript and archive contexts before
 calling the API. Saved-quote counts join explicit associations from one coherent

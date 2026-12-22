@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from functools import partial
 from pathlib import Path
+
+import pytest
 
 from lixity.cli import main
 from lixity.config import (
@@ -337,6 +340,40 @@ def test_edit_preserves_other_collection_and_multiline_order(tmp_path):
     before = project_config_snapshot(path)
     api.save_dossier_collection(tmp_path, "one", name="One", dossier_ids=ids)
     assert project_config_snapshot(path) == before
+
+
+@pytest.mark.parametrize("kind", ["collection", "term"])
+def test_research_config_edit_rechecks_observed_settings_and_allows_retry(tmp_path, monkeypatch, kind):
+    from lixity import config
+    from tests.research_support import retained_files
+
+    api.init(tmp_path, title="Synthetic")
+    archive = retained_files(tmp_path)
+    path = tmp_path / "lixity.toml"
+    path.write_text('language = "en"\n', encoding="utf-8")
+    save = (
+        partial(api.save_dossier_collection, tmp_path, "notes", name="Notes", dossier_ids=[])
+        if kind == "collection"
+        else partial(api.save_term_profile, tmp_path, "lamp")
+    )
+
+    def prepare_after_external_edit(root, changes):
+        path.write_text('language = "de"\n', encoding="utf-8")
+        return prepare_project_settings(root, changes)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(config, "prepare_project_settings", prepare_after_external_edit)
+        with pytest.raises(ResearchError, match="Project config changed while saving"):
+            save()
+    assert path.read_text(encoding="utf-8") == 'language = "de"\n'
+    assert retained_files(tmp_path) == archive
+
+    accepted = save()
+    observed = project_config_snapshot(path)
+    assert save(expected_config_snapshot=observed) == accepted
+    assert project_config_snapshot(path) == observed
+    assert read_explicit_project_config(tmp_path)["language"] == "de"
+    assert retained_files(tmp_path) == archive
 
 
 def test_doctor_index_matches_strict_search_without_rebuilding(tmp_path):

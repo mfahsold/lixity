@@ -14,6 +14,7 @@ from lixity.research.models import Blob, Extraction, Passage, SourceVersion
 from lixity.research.ocr import OCRBlock, OCRExtractionResult
 from lixity.research.repository import Repository, ResearchConflictError, ResearchError
 from tests.media_fixtures import make_synthetic_pdf
+from tests.research_support import retained_files
 
 
 @pytest.fixture
@@ -109,6 +110,34 @@ def test_lost_receipt_recovers_accepted_capture_without_duplicate(project, tmp_p
         result = capture(project, resume=True)
     assert result["complete"] and len(api.list_sources(project)["sources"]) == 1
     assert api.audit(project)["ok"]
+
+
+def test_unchanged_checkpoint_refresh_rechecks_head_before_recording_a_receipt(project, tmp_path):
+    source = tmp_path / "source.txt"
+    source.write_text("An already accepted synthetic source.", encoding="utf-8")
+    first = api.ingest(project, source, allow_retention=True)
+    observed = []
+
+    def advance_archive(stage, _message):
+        if stage == "read":
+            api.create_dossier(project, "Independent notes", "An unrelated accepted write.")
+            observed.append(retained_files(project))
+
+    result = capture(project, [source], source_id=first["source_id"], progress_callback=advance_archive)
+    assert not result["complete"] and result["failed"] == 1
+    assert "snapshot" in result["items"][0]["error"].lower()
+    assert len(observed) == 1
+    assert retained_files(project) == observed[-1]
+    with pytest.raises(ResearchConflictError, match="snapshot"):
+        capture(project, resume=True)
+
+    head = Repository(project).snapshot().digest
+    retry = capture(project, resume=True, expected_snapshot=head)
+    assert retry["complete"]
+    assert retry["items"][0]["unchanged"]
+    assert retry["items"][0]["source_version_id"] == first["source_version_id"]
+    assert retry["snapshot"] == retry["items"][0]["snapshot"] == head
+    assert retained_files(project) == observed[-1]
 
 
 def test_stale_head_before_extraction_does_not_create_checkpoint(project, tmp_path):

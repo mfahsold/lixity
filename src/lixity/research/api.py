@@ -670,15 +670,14 @@ def ingest(
         progress_callback=progress_callback,
     )
     result = prepared.result
-    if result["unchanged"]:
-        return result
-    if progress_callback:
+    if progress_callback and not result["unchanged"]:
         progress_callback("commit", "Publishing records to research store...")
     if dry_run:
         result["snapshot"] = snapshot.digest
     else:
         while True:
             try:
+                # Empty captures still verify HEAD under the writer lock.
                 result["snapshot"] = repository.commit(
                     prepared.records, prepared.blobs, snapshot
                 ).digest
@@ -691,24 +690,21 @@ def ingest(
                     raise
                 fresh = repository.snapshot()
                 if source_id:
-                    fresh_versions = [
-                        r
-                        for r in fresh.records.values()
-                        if isinstance(r, SourceVersion) and r.source_ref.id == prepared.source_id
-                    ]
-                    fresh_latest = (
-                        max(fresh_versions, key=lambda r: r.sequence) if fresh_versions else None
+                    fresh_latest = max(
+                        (record for record in fresh.records.values()
+                         if isinstance(record, SourceVersion) and record.source_ref.id == source_id),
+                        key=lambda record: record.sequence,
+                        default=None,
                     )
-                    if (prepared.base_version_id is None and fresh_latest is not None) or (
-                        prepared.base_version_id
-                        and fresh_latest
-                        and prepared.base_version_id != fresh_latest.id
-                    ):
+                    target_ids = {source_id, prepared.base_version_id}
+                    new_tombstones = fresh.lifecycle.keys() - snapshot.lifecycle.keys()
+                    if (prepared.base_version_id != (fresh_latest.id if fresh_latest else None)
+                            or any(target in target_ids for _, _, target in new_tombstones)):
                         raise ResearchConflictError(
                             "Source was modified concurrently; reload and retry capture"
                         ) from exc
                 snapshot = fresh
-    if progress_callback:
+    if progress_callback and not result["unchanged"]:
         progress_callback(
             "complete", f"Source '{prepared.title}' ingested ({result['passages']} passages)."
         )

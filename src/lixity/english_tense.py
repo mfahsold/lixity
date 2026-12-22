@@ -41,6 +41,7 @@ _DO = frozenset({"do", "does", "did"})
 _MODAL = frozenset({
     "can", "could", "will", "would", "may", "might", "must", "shall", "should", "ought",
 })
+_AUXILIARY_FORMS = _BE | _HAVE | _DO | _MODAL | {"to", "cannot"}
 _ADVERBS = frozenset({
     "not", "never", "ever", "just", "already", "always", "often", "sometimes", "almost", "still",
     "also", "even", "once", "again", "really", "quite", "now", "yet", "only", "soon", "rather",
@@ -152,7 +153,8 @@ def _helper(word: str, participle: bool) -> str:
 def _after_modifiers(words: list[str], start: int) -> int:
     """Allow up to three adverbs or negations, never arbitrary intervening nouns."""
     pos = start
-    while pos < min(len(words), start + 3):
+    limit = min(len(words), start + 3)
+    while pos < limit:
         word = words[pos]
         if word not in _ADVERBS and not (len(word) > 4 and word.endswith("ly")
                                          and word not in {"family", "supply", "reply", "apply"}):
@@ -225,6 +227,33 @@ def _object_complement(words: list[str], index: int, governors: frozenset[str]) 
     if index >= 2 and words[index - 2] in governors:
         return words[index - 1] in {"me", "you", "him", "her", "it", "us", "them"}
     return index >= 3 and words[index - 3] in governors and _determiner(words[index - 2])
+
+
+def _auxiliary_head(words: list[str], parts: list[bool], index: int, question: bool) -> tuple[str, int]:
+    """Resolve the helper and its first verb, including inverted questions."""
+    size = len(words)
+    raw = words[index]
+    following = words[index + 1] if index + 1 < size else ""
+    after = index + 1 + int(question and following in _SUBJECTS)
+    if question and index == 0 and following in _DETERMINERS:
+        after = index + 3
+    head = _after_modifiers(words, after)
+    participle = head < size and parts[head]
+    # Prefer the passive reading of 's with an agent or a result state.
+    passive = participle and (
+        (head + 1 < size and words[head + 1] == "by")
+        or (words[head] in _RESULT_STATES and (
+            head + 1 == size or words[head + 1] in _PREPOSITIONS
+        ))
+    )
+    word = _helper(raw, participle and not (raw.endswith("'s") and passive))
+    # A possessive by itself is insufficient ("Mara's book").
+    if (raw.endswith("'s") and word == raw and participle and words[head] in {
+        "been", "seen", "heard", "gone", "begun", "done", "taken", "spoken", "eaten",
+    } and (words[head] != "spoken" or head + 1 == size
+           or words[head + 1] == "to" or words[head + 1] in _PREPOSITIONS)):
+        word = "is" if passive else "has"
+    return word, head
 
 
 def english_spans(
@@ -302,49 +331,29 @@ def english_spans(
             if previous in _PREPOSITIONS and bare(raw):
                 continue
 
-            # Inverted questions put a subject between the helper and verb.
-            after = i + int(question and following in _SUBJECTS)
-            if question and start == 0 and following in _DETERMINERS:
-                after = i + 2
-            head = _after_modifiers(words, after)
-            part = head < size and parts[head]
-            # 's can mean is or has. Prefer a passive with an explicit agent,
-            # and a result state for a few otherwise ambiguous forms.
-            is_passive = part and (
-                (head + 1 < size and words[head + 1] == "by")
-                or (words[head] in _RESULT_STATES and (
-                    head + 1 == size or words[head + 1] in _PREPOSITIONS
-                ))
-            )
-            word = _helper(raw, part and not (raw.endswith("'s") and is_passive))
-            # A possessive by itself is insufficient ("Mara's book").
-            if (raw.endswith("'s") and word == raw and part and words[head] in {
-                "been", "seen", "heard", "gone", "begun", "done", "taken", "spoken", "eaten",
-            } and (words[head] != "spoken" or head + 1 == size
-                   or words[head + 1] == "to" or words[head + 1] in _PREPOSITIONS)):
-                word = "is" if is_passive else "has"
-            if word == "modal_perfect":
-                last_nonfinite = _verb_end(words, parts, "have", start, head)
-                i = last_nonfinite + 1
-                continue
-            if word == "to" or word in _MODAL or word in _DO:
-                # A bare verb after a modal, to or do-support has no tense of
-                # its own, including under nonfinite perfects and passives.
-                if head < size and bare(words[head]):
-                    end = head
-                    if words[end] in {"be", "have"}:
-                        after = _after_modifiers(words, end + 1)
-                        end = _verb_end(words, parts, words[end], end, after)
-                    i = end + 1
-                    last_nonfinite = end
-                if word not in _DO:
+            word = raw
+            if raw in _AUXILIARY_FORMS or "'" in raw:
+                word, head = _auxiliary_head(words, parts, start, question)
+                if word == "modal_perfect":
+                    last_nonfinite = _verb_end(words, parts, "have", start, head)
+                    i = last_nonfinite + 1
                     continue
-
-            if word in _BE or word in _HAVE:
-                end = _verb_end(words, parts, word, start, head)
-                i = end + 1
-                if word in _BE and end > start and parts[end]:
-                    last_passive = end
+                if word == "to" or word in _MODAL or word in _DO:
+                    # A bare verb after a modal, to or do-support has no tense of its own.
+                    if head < size and bare(words[head]):
+                        end = head
+                        if words[end] in {"be", "have"}:
+                            after = _after_modifiers(words, end + 1)
+                            end = _verb_end(words, parts, words[end], end, after)
+                        i = end + 1
+                        last_nonfinite = end
+                    if word not in _DO:
+                        continue
+                if word in _BE or word in _HAVE:
+                    end = _verb_end(words, parts, word, start, head)
+                    i = end + 1
+                    if word in _BE and end > start and parts[end]:
+                        last_passive = end
             if word in {"be", "been", "being"}:
                 continue
             if start == 1 and previous == "please" and (bare(raw) or word == "do"):

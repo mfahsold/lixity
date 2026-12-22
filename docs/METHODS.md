@@ -24,7 +24,7 @@ Review thresholds are configurable heuristics, not universal laws. Read their
 active values from passport `meta`; formula constants and estimator conventions
 are separate from author preferences.
 
-The 1.25 corrections changed measurements and derived results, and passport
+The corrections in the legacy v1.25.0 release changed measurements and derived results, and passport
 schema 5 changes ordered-baseline diagnostics. Before comparing older outputs,
 regenerate chapter metrics, passports and reports with the corrected prose
 scope, MTLD, robust scale, segmentation, distribution and dimensions. Updating
@@ -624,7 +624,7 @@ counts are row-total × column-total / grand-total, and
 $G^2 = 2\sum O\ln(O/E)$, with zero observed cells contributing zero. Lixity adds
 a direction sign for over-representation in A. This follows the binomial
 likelihood-ratio formulation in [Dunning (1993), §5.3](https://aclanthology.org/J93-1003.pdf).
-Version 1.16.0 includes the non-term cells previously omitted from this calculation;
+Legacy v1.16.0 includes the non-term cells previously omitted from this calculation;
 recompute older keyness values before comparison. A signed ranking is not a
 multiple-testing-adjusted significance claim.
 
@@ -753,6 +753,9 @@ and check the sample lengths and parameter settings.
 | Maas $a^2$ | $a^2 = (\log_{10} N - \log_{10} V)/(\log_{10} N)^2$ | At least 100 tokens and one type. Lixity uses base 10. |
 | Yule $K$, finite-sample variant | $10^4 \cdot (\sum m^2 V_m - N)/(N(N-1))$ | `0.0` for $N \le 1$ or all-unique tokens |
 
+MATTR follows [Covington and McFall (2010)](https://doi.org/10.1080/09296171003643098).
+For the origins of MTLD and HD-D, see [McCarthy and Jarvis (2010)](https://doi.org/10.3758/BRM.42.2.381).
+
 **MTLD.** In each direction start a new run after a full factor. Lixity
 counts a full factor when the run has at least five tokens and its TTR
 reaches or falls below $\tau=0.72$. If $r>0$ tokens with $v$ different forms
@@ -807,7 +810,7 @@ because no simulation is involved. Population uncertainty remains unknown.
 Both `hd_d` and `hd_d_stats` take the tokens alone. The removed sampling
 arguments `seed` and `min_samples` raise `TypeError`.
 
-Before version 1.16.0, the `hd_d` key held mean Gini–Simpson diversity over
+Before the legacy v1.16.0 release, the `hd_d` key held mean Gini–Simpson diversity over
 sampled, contiguous 35-token windows, with a window-based plug-in SE. Those
 numbers are **not comparable** with corrected HD-D even though the JSON key is
 unchanged. Reanalyze the original manuscript and regenerate chapter metrics,
@@ -910,7 +913,7 @@ Unchanged-rate words are omitted from the driver list; identical distributions
 return zero and an empty list. The definition, natural-log units and JSON fields
 are unchanged.
 
-Version 1.16.0 corrects the absent-type probability calculation, which could
+Legacy v1.16.0 corrects the absent-type probability calculation, which could
 previously produce negative divergence. Recompute older metrics before comparing
 chapter profiles across this release. With no chapter tokens or no remaining
 corpus tokens, `0.0` and an empty driver list mean unavailable, rather than
@@ -1510,36 +1513,8 @@ that would mix a browser session with an unrelated CLI process.
 
 ## Method currency and recent literature
 
-- **Length and parameter choice.** [Bestgen (2024)](https://doi.org/10.1111/lang.12630)
-  distinguishes sensitivity to text length from sensitivity to the draw or
-  window size. In English learner data, reducing samples to a common length
-  addressed the first problem while leaving the second. The paper discusses
-  42 tokens for HD-D when comparability with earlier studies takes priority.
-  Lixity fixes the draw at 42, the general MATTR window at 50 and the
-  pattern-specific window at 25 matches. MTLD uses variable-length runs.
-  As [Bestgen (2025)](https://doi.org/10.1016/j.rmal.2024.100168) explains,
-  tokens near a text boundary can occur in fewer MATTR windows than those
-  near the middle. Reordering the same words can therefore change MATTR.
-- **Minimum lengths.** [Koizumi & In'nami (2012)](https://doi.org/10.1016/j.system.2012.10.012)
-  studied short samples of spoken learner English.
-  [Zenker & Kyle (2021)](https://doi.org/10.1016/j.asw.2020.100505) investigated
-  minimum lengths in writing. The appropriate length depends on the index,
-  task and population. See [Lexical diversity](STABILITY.md#lexical-diversity)
-  for the limits of transferring those results to manuscripts.
-- **What the studies predict.** [Kyle et al. (2024)](https://doi.org/10.1017/S0272263123000402)
-  evaluated diversity measures on spoken language tasks.
-  [Brown, Hashimoto & Brown (2026)](https://doi.org/10.1017/S0272263126101715)
-  found that a composite of multiple indices best predicted receptive
-  lexico-grammatical ability in their analysis of 1,225 written responses
-  by learners of Spanish. These outcomes do not establish a literary quality
-  scale or calibrate Lixity's chapter standard errors and selection rules.
-
-Adjacent tasks are deliberately out of scope. Authorship attribution and
-LLM-generated-text detection are separate research fields with their own
-benchmarks and models (Huang et al. 2024; Weerasinghe et al. 2025); their
-results depend on the candidate set, the domain and the generator version.
-Lixity describes the observable patterns of one manuscript. Every signal stays a
-prompt for reading, never a verdict about authorship, quality or machine origin.
+See [lexical diversity](STABILITY.md#lexical-diversity) for what studies of
+sample length, estimator parameters and language proficiency support.
 
 <a id="13-acoustic-staging-pacing-and-empirical-reading-rates"></a>
 ## 14. Audio timing and recording heuristics
@@ -1770,37 +1745,6 @@ unsafe/non-default and is not enabled by this workflow.
 This arithmetic defines reproducibility, not speaker identity verification or a
 validated similarity improvement. More or longer parts can add noise, different
 pronunciations or another speaker; listening review remains necessary.
-
-References:
-
-- Bestgen, Y. (2024). [Measuring lexical diversity in texts: The twofold length
-  problem](https://doi.org/10.1111/lang.12630). *Language Learning* 74(3), 638–671.
-- Bestgen, Y. (2025). [Estimating lexical diversity using the moving average
-  type-token ratio (MATTR): Pros and cons](https://doi.org/10.1016/j.rmal.2024.100168).
-  *Research Methods in Applied Linguistics* 4(1), 100168.
-- Brown, E. K., Hashimoto, B., & Brown, A. V. (2026).
-  [Predicting lexico-grammatical competence in L2 Spanish writing through multiple
-  lexical diversity measures](https://doi.org/10.1017/S0272263126101715).
-  *Studies in Second Language Acquisition*.
-- Covington, M. A., & McFall, J. D. (2010). Cutting the Gordian knot: The
-  moving-average type-token ratio (MATTR). *Journal of Quantitative
-  Linguistics* 17(2), 94–100. doi:10.1080/09296171003643098
-- Huang, R., et al. (2024). *Authorship attribution in the era of LLMs:
-  Problems, methodologies, and challenges.* arXiv:2408.08946.
-- Koizumi, R., & In'nami, Y. (2012). Effects of text length on lexical
-  diversity measures. *System* 40(4), 554–564. doi:10.1016/j.system.2012.10.012
-- Kyle, K., Sung, H., Eguchi, M., & Zenker, F. (2024). [Evaluating evidence for
-  the reliability and validity of lexical diversity indices in L2 oral task
-  responses](https://doi.org/10.1017/S0272263123000402). *Studies in Second
-  Language Acquisition* 46(1), 278–299.
-- McCarthy, P. M., & Jarvis, S. (2010). MTLD, vocd-D, and HD-D: A validation
-  study. *Behavior Research Methods* 42(2), 381–392. doi:10.3758/BRM.42.2.381
-- Weerasinghe, J., et al. (2025). Be sure to use the same writing style:
-  Applying authorship verification on large-language-model-generated texts.
-  *Applied Sciences* 15(5), 2467. doi:10.3390/app15052467
-- Zenker, F., & Kyle, K. (2021). Investigating minimum text lengths for lexical
-  diversity indices. *Assessing Writing* 47, 100505.
-  doi:10.1016/j.asw.2020.100505
 
 ## Sensory cues, stratified vocabulary and sentence-length dynamics
 
@@ -2133,50 +2077,19 @@ the two tracks and their details.
 | L2 · Quotation-block lengths | Count positive word lengths of the unioned recognized quotation ranges using the same word membership. `quote_blocks.short` counts lengths ≤ `short_max_words`, `long` counts lengths ≥ `long_min_words`, and `medium` counts lengths strictly between them. `words` totals the counted quoted words. | `quote_block_limits` reports the configured cutoffs, 12 and 80 words by default. `unresolved_ranges` counts unresolved ranges separately. Nested or overlapping recognized marks share a block. Any longer narrative or acoustic unit would need a separate annotation. [Genette, Duration, pp. 86–88](https://utpdistribution.com/9780801410994/narrative-discourse/) |
 | L3 · Author intent | An authored card can place a question, delayed answer, turn, revelation or resolution against the text. The author supplies any voice note and effect hypothesis. The card sequence can be rehearsed independently of the measured text. | It is an explicit act of revision planning. **Who has the floor here?** is a reading question. The quote analysis supplies no speaker identity. [Bakhtin, Discourse in the Novel](https://utpress.utexas.edu/9780292715349/) |
 
-For example, two units can each have 96 recognized quoted words among 192
-counted words. With the default cutoffs, twelve 8-word blocks and one 96-word
-block both produce 50% quoted words. Their L2 distributions differ. Reporting
-clauses can interrupt a block, and a quotation can represent a letter or a
-cited expression. Fictional elapsed time requires evidence about depicted
-events. Questions about the relationship between voices require reading their
-context. [Genette (1980), *Narrative Discourse*](https://utpdistribution.com/9780801410994/narrative-discourse/) ·
-[Bakhtin (1981), *The Dialogic Imagination*](https://utpress.utexas.edu/9780292715349/)
+Two units can each have 96 recognized quoted words among 192 counted words.
+With the default cutoffs, twelve 8-word blocks and one 96-word block both
+produce 50% quoted words. The block detail distinguishes them.
 
-The order of disclosure matters as a reading question. Fish considers
-interpretation as it unfolds, Iser describes a shifting viewpoint, and Jauss
-places expectations in the context of prior reading and history. For Lixity,
-this motivates showing measures in manuscript order, and letting authors
-revisit an intent after revision with the outcome already in mind. Displaying
-counts, scope and cutoffs makes the construction of the observations visible.
-[Fish (1970), *New Literary History* 2(1), 123–162](https://doi.org/10.2307/468593) ·
-[Iser (1978), *The Act of Reading*](https://www.press.jhu.edu/books/title/2456/act-reading) ·
-[Jauss (1970), *New Literary History* 2(1), 7–37](https://www.jstor.org/stable/468585) ·
-[Drucker (2011), *Digital Humanities Quarterly* 5(1)](https://dhq-static.digitalhumanities.org/pdf/000091.pdf)
+Reading in manuscript order and rehearsing a different disclosure order lets
+authors revisit an interpretation with later information in mind. Experiments
+on known outcomes and suspense motivate that design. These experiments and
+Lixity's author-supplied hypotheses occupy different levels of the evidence
+ladder. [Iser (1978)](https://www.press.jhu.edu/books/title/2456/act-reading) ·
+[Gerrig (1989)](https://doi.org/10.1016/0749-596X%2889%2990001-6) ·
+[Hoeken and van Vliet (2000)](https://research-portal.uu.nl/en/publications/suspense-curiosity-and-surprise-how-discourse-structure-influence/)
 
-Structural-affect and narratological work motivates rehearsing different
-orders of disclosure. Hoeken and van Vliet report suspense among readers who
-knew the outcome of the story in their experiment. Gerrig's three experiments
-recorded disruptions in verifying facts that readers already knew. These
-findings remain L4 study evidence. The rehearsal provides an L3 author
-hypothesis about the sequence. Reader effects and literary quality are outside
-the scene measurements.
-[Brewer & Lichtenstein (1982), *Journal of Pragmatics* 6(5–6), 473–486](https://doi.org/10.1016/0378-2166%2882%2990021-2) ·
-[Sternberg (1990), *Poetics Today* 11(4), 901–948](https://www.jstor.org/stable/1773082) ·
-[Sternberg (1992), *Poetics Today* 13(3), 463–541](https://www.jstor.org/stable/1772872) ·
-[Gerrig (1989), *Journal of Memory and Language* 28(6), 633–648](https://doi.org/10.1016/0749-596X%2889%2990001-6) ·
-[Hoeken & van Vliet (2000), *Poetics* 27(4), 277–286](https://research-portal.uu.nl/en/publications/suspense-curiosity-and-surprise-how-discourse-structure-influence/)
-
-Modern computational work targets different tasks. CHIRON evaluates rich
-character representations through tasks such as masked-character prediction.
-The scene-segmentation studies define and evaluate annotated narrative
-boundaries. Neither result validates these surface measurements as scene
-detectors or speaker attribution. [Gurung & Lapata (2024)](https://aclanthology.org/2024.findings-emnlp.499/) ·
-[Zehe et al. (2021)](https://aclanthology.org/2021.eacl-main.276/) ·
-[Zehe et al. (2025)](https://aclanthology.org/2025.naacl-long.500/)
-
-Scene measurements describe the supplied text. Reader response, literary
-merit and author usability need separate evidence. The exploratory FDR
-selection for manuscript diagnostics does not measure those outcomes.
+See [scene interpretation and external annotation studies](STABILITY.md#scene-evidence-and-author-intent).
 
 ## Manuscript evidence in dossier suggestions
 

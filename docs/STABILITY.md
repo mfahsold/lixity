@@ -32,14 +32,13 @@ A change in sensory word frequency can reflect a change of setting or topic.
 Even the largest change between adjacent chapters can be small. Read both
 passages before deciding whether a detail adds to the scene.
 
-Lixity supports descriptive exploration of supplied prose. Its chapter baseline
-is internal to that text; it is not a population norm. Comparisons across texts
-need compatible preprocessing, segmentation, language resources and settings.
-A difference in a measure does not establish an author's identity or intention,
-a causal explanation, or a literary-quality ranking. Software tests establish
-implementation behavior, not empirical validity for every genre or language.
+The chapter baseline comes from the supplied manuscript. Compare drafts using
+the same language profile, settings, segmentation and software version.
+See the [verification questions](METHODS.md#what-the-checks-establish) for the distinction
+between implementation, annotated-language accuracy and editorial usefulness.
 
-## 1. Research findings (state of the art)
+<a id="1-research-findings-state-of-the-art"></a>
+## Validation and research context
 
 ### Release verification and limits
 
@@ -1048,42 +1047,37 @@ cannot by itself justify a calibrated interpretation of its inputs.
 
 ### Lexical diversity
 
-Length, local vocabulary and estimator parameters affect different indices.
-[Bestgen (2024)](https://doi.org/10.1111/lang.12630) studies English learner essays
-and monologues; 60 tokens is one truncation condition, not a universal floor.
-Its main experiment uses a 50-token draw/window parameter, so it does not
-directly calibrate Lixity's 42-token HD-D.
-[Kyle et al. (2024)](https://doi.org/10.1017/S0272263123000402) assesses optimized
-oral-task variants, not Lixity's defaults on German novels. Neither establishes
-genre-wide reliability for the local 100-token policy. Guiraud remains sensitive
-to length; fixed-window MATTR and fixed-draw HD-D still depend on their parameters
-and the supplied vocabulary distribution.
+Length, word distribution and estimator parameters can each affect comparisons.
+Bestgen's learner essays and monologues separate sensitivity to sample length
+from sensitivity to draw or window size. The main 50-token setting differs
+from Lixity's 42-token HD-D draw. MATTR also gives boundary tokens fewer
+windows than tokens in the middle. Reordering the same vocabulary can change
+MATTR while preserving HD-D. [Bestgen (2024)](https://doi.org/10.1111/lang.12630) ·
+[Bestgen (2025)](https://doi.org/10.1016/j.rmal.2024.100168)
 
-HD-D counts combinations with integers and rounds once at the final division.
-A 124-token all-distinct sample now returns exactly 1.0. MTLD caps an
-unfinished factor at one, even when the five-token minimum prevented
-a reset. For 104 copies of one word the directional count is 20 complete
-factors and one capped remainder, giving $104/21$ in both directions.
-These are arithmetic and boundary checks. They supply no genre-specific
-validation of a sample floor.
+Minimum lengths depend on the index, population and task. Studies of spoken
+and written learner samples help explain Lixity's decision to withhold short
+results. The local 100-token floor follows the implementation's display
+policy. Its reliability in manuscripts remains unmeasured. [Koizumi and In'nami (2012)](https://doi.org/10.1016/j.system.2012.10.012) ·
+[Zenker and Kyle (2021)](https://doi.org/10.1016/j.asw.2020.100505) ·
+[Kyle et al. (2024)](https://doi.org/10.1017/S0272263123000402)
 
-HD-D is exact expected TTR for a fixed draw. Exact computation removes Monte Carlo
-error, not population uncertainty. MTLD enforces `DEFAULT_MTLD_MIN_FACTOR_LEN = 5`
-so short initial repetitions do not complete premature factors, and `yules_k()`
-uses the finite-sample $N(N-1)$ denominator (`0.0` for $N \le 1$ or all-unique
-tokens). MTLD variants also differ in direction
-averaging, threshold and trailing-factor rules. Compare measurements only after
-aligning formulas, parameters and segmentation; regenerate historical reports
-when those contracts changed. See [formula and guard details](METHODS.md#6-lexical-diversity-indices).
+Brown, Hashimoto and Brown (2026) evaluated lexical diversity measures from
+1,225 written responses by learners of Spanish against a receptive
+lexico-grammar test. A composite performed best in their data. Assessing
+readers' experience of an edited passage would require a study of that task.
+[Study](https://doi.org/10.1017/S0272263126101715)
+
+Lixity computes HD-D without simulated draws. The exact expectation still
+describes the supplied sample. Compare like parameters and regenerate older
+reports if those parameters or segmentation have changed.
+[Formula and guard details](METHODS.md#6-lexical-diversity-indices)
 
 ### Linguistic proxies and literary interpretation
 
-Analysis shares a bounded Markdown prose projection. Link labels contribute;
-destinations, images, code, comments and excluded document regions do not.
-Paragraph profiles preserve displayed text and source anchors separately from
-counting. The configured token rules and narrower paragraph scope do not imply
-complete CommonMark support or linguistic token accuracy. See
-[analysis scope](METHODS.md) for the unit and denominator of each measurement.
+Source offsets, Markdown exclusions and counted units follow the
+[analysis method](METHODS.md). A displayed paragraph can include material
+excluded from its denominator.
 
 German filter counts and German, English and Dutch sensory counts can
 change after the noun and word stem corrections. The narrower patterns can
@@ -1105,20 +1099,19 @@ have unequal morphology coverage (German and Dutch include preterite forms,
 the other five language profiles cover present forms only, and `generic` has no
 modal lexicon), so `modal_density` is **not comparable across languages**.
 
-The [generic syllable estimator](METHODS.md#7-language-specific-readability) strips
-non-ASCII letters. Non-Latin input can therefore have zero estimated syllables,
-unavailable syllable-based readability and a measurable LIX.
+The [readability formulas](METHODS.md#7-language-specific-readability) use
+estimated syllables and measured sentence length. Compare scores within one
+profile and inspect both inputs. A language change or a translation can change
+the formula, tokenization and syllable estimate. Amstad's original calibration
+protocol remains unverified here. LIX can still be available when estimated
+syllables are unavailable.
 
-Readability coefficient tests verify the declared formulas, not their original
-calibration or reader comprehension. Amstad's original coefficient page and
-calibration protocol have not been verified here. The seven named formulas use
-distinct intercepts and ASL/ASW weights calibrated under different language
-conventions: scores may fall outside 0–100 and are **not comparable across
-languages or translations**. The dashboard shows the inputs
-beside the heuristic results, including the estimated status of syllable counts.
-[German PALME research
-(2026)](https://aclanthology.org/2026.bea-1.6/) separates controlled detector tests
-from graded-reader evaluation; its results do not validate Lixity's regex cues.
+Readability research evaluates specific tasks against defined outcomes.
+Loefflad et al. tested German grammatical feature extractors on controlled
+examples, then evaluated their usefulness on CEFR-graded readers. Lixity's
+length-based scores describe the manuscript and can guide the next close
+reading. A study of readers would be needed to assess the effect of a revision.
+[Loefflad et al. (2026)](https://aclanthology.org/2026.bea-1.6/)
 
 Showing/telling is a composite of those visible signals. Empty rankings and
 zero fallback scores do not establish equal artistic effect. Without explicit
@@ -1145,28 +1138,19 @@ deliberate calm endings and repeated motifs can be appropriate author choices.
 
 #### Scene evidence and author intent
 
-The scene tracks report recognized quotation-word share and mean words per
-sentence in manuscript order. Quotation marks may enclose a letter or a term.
-Indirect speech and other unmarked voices can lie outside the recognized
-ranges. The block distribution depends on the configured quotation and word
-rules and the reported short and long cutoffs. It describes textual length.
-The interface shows unresolved quotation ranges and unavailable measurements
-as such. A recognized count of zero leaves undetected speech possible. No
-fictional duration, speaking time, speaker identity or reader response follows
-from these measurements. [Scene method cards](METHODS.md#scene-evidence-and-dramaturgical-rehearsal)
+The [scene method cards](METHODS.md#scene-evidence-and-dramaturgical-rehearsal)
+specify the unit and dialogue and length measures. Letters and quoted terms
+can affect the recognized share, and indirect speech can fall outside it.
+A chapter stands in for a scene when the manuscript supplies no explicit
+divider. Zehe et al. evaluated segmentation against annotated narrative
+boundaries with varying results across subcorpora. That is a different task
+from measuring an author-defined unit. [Zehe et al. (2025)](https://aclanthology.org/2025.naacl-long.500/)
 
-The within-scene comparisons report signed differences between the two halves
-in words per sentence and percentage points. The sample floor is a display
-guard. It supplies no calibrated uncertainty for the shifts. The wire value
-`steady` means the legacy selection cutoffs were not crossed. A zero shift
-between means or shares can coexist with substantial variation inside each
-half. The measured scope may be a whole chapter when the text has no explicit
-scene divisions.
-
-An author intent records a human's question or hypothesis. A changed source
-or analysis context calls for reviewing the anchor. It provides no judgement
-of the hypothesis. Reordering cards changes the rehearsal only. Lixity's
-analysis claims follow the [evidence ladder](LOCALIZATION.md#evidence-levels-for-analysis-claims).
+The floor for differences between the two halves is a display guard. The
+wire value `steady` means the legacy cutoffs were not crossed. Equal halves
+can still contain substantial variation. Reordering author-intent cards
+changes the rehearsal only. Changed source or analysis context calls for
+reviewing the anchor.
 
 ### Structural diagnostics
 
@@ -1396,6 +1380,14 @@ for nested or interrupted speech. Decisions bind to the relative manuscript
 path, language, chapter heading, paragraph and span. Unique unchanged passages
 survive line shifts. Repeated identical paragraphs require the same source
 digest and position. Changed or missing anchors are excluded from totals.
+
+Speaker attribution is a separate task with its own annotations. The
+Project Dialogism Novel Corpus records quote types, speakers and listeners.
+A 2026 preprint evaluates automated assignment of quotes to characters on
+classical English novels in that corpus. Lixity's decisions classify how a
+passage is used, and attribution to a character remains an editorial task.
+[PDNC](https://aclanthology.org/2022.lrec-1.628/) ·
+[Michel, Attali and Epure (2026), December revision](https://arxiv.org/abs/2608.02359v2)
 
 Title matching folds case and whitespace. It can miss variant titles and
 confuse unrelated works. Reference cues, artist names and earlier decisions

@@ -16,7 +16,7 @@ deterministic offline analysis, immutable revisions, evidence links and
 the published CLI, JSON and archive contracts.
 [Automation contracts](AGENTS.md)
 
-## Next experiment
+## Shared analysis decision
 
 The evaluation is closed. The November 24 baseline on Apple Silicon with
 Python 3.12.16 used three runs per input. Median whole-pipeline times were
@@ -223,6 +223,17 @@ fixtures before removing the prior implementation. The native Rust WebView
 continues to exercise the authenticated host boundary.
 
 ## Evaluation log
+
+- **2026-12-22 · Desktop Blob exports.** The Rust host now decodes desktop Blob
+  payloads in bounded chunks into the same staged writer used for loopback
+  exports. An isolated decoder comparison on an Apple M2 Pro used the locked
+  Base64 0.22.1 library, a 64 KiB output buffer and five fresh processes per
+  variant and size. Median peak RSS fell from 58.0 to 34.0 MiB for a 24 MiB
+  payload and from 151.3 to 87.3 MiB for a 64 MiB payload. This measures the
+  encoded input and decoding in the benchmark process. WebView IPC, native
+  dialogs and disk synchronization were outside the measurement. Export tests
+  verify the bytes and receipt, and check that a late decoder failure leaves
+  the target unchanged and removes the staged file.
 
 - **2026-11-11 · Nominal-suffix kernel.** The Rust regex/PyO3 prototype for
   `language.count_nominal_matches` was about 2.2× faster in isolation.

@@ -771,9 +771,15 @@ class ProjectRoutesMixin(ResponseMixin):
     def _handle_manuscript_import_convert(self, payload: dict[str, Any]) -> None:
         source_path = payload.get("path")
         output_path = payload.get("output_path")
-        overwrite = bool(payload.get("overwrite", False))
+        overwrite = payload.get("overwrite", False)
         if not source_path or not isinstance(source_path, str):
             self._json({"ok": False, "message": "Source document path is required"}, 400)
+            return
+        if type(overwrite) is not bool:
+            self._error("Overwrite must be a boolean")
+            return
+        if output_path is not None and (not isinstance(output_path, str) or not output_path.strip()):
+            self._error("Output path must be a nonblank string or omitted")
             return
         try:
             preview = convert_docx(source_path, output_path, overwrite=overwrite)

@@ -5,6 +5,15 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Stream decoded desktop blobs to the atomic export writer with bounded memory.
+- Confirm the accepted archive snapshot before returning an unchanged source
+  import or recording a completed checkpoint item.
+- Require a JSON boolean for Word import overwrite approval and validate the
+  destination before conversion starts.
+- Return from a native microphone startup timeout without waiting on the
+  driver. Release the recording slot when the cancelled worker exits.
+- Resolve English auxiliary lookahead only for candidate words and aggregate
+  repeated phrases once per chapter to reduce analysis work and memory.
 - Resolve unchanged research anchors at their current lines after manuscript
   edits. Line or file digest changes alone do not add link revisions. Exact duplicate
   paragraphs still require a clear selection when the file changed.

@@ -1,35 +1,24 @@
 # Lixity documentation
 
-Write a scene, compare two drafts or follow a sentence back to its source.
-The app and metric guides support seven languages. The technical manuals are
-maintained in English. [Product direction](PRODUCT.md) · [Language coverage](LOCALIZATION.md)
+Find the guide for the work in front of you. The technical manuals are in
+English. The app and metric guides support seven languages.
+[Language coverage](LOCALIZATION.md) · [Product direction and evidence](PRODUCT.md)
 
 ## Start here
 
-- **Desktop preview.** Choose the build for macOS, Windows or Linux. The
-  download page shows its source version and signing status.
+- **Desktop preview.** Check the build and signing status for your computer.
   [Desktop downloads](guides/installation.html#desktop) · [Installation auf Deutsch](guides/installation-de.html#desktop)
 - **Published browser app and CLI.** Install the current package to work
-  locally in your browser or terminal. [Published package setup](INSTALLATION.md#cli-current-release)
-- **Development checkout.** Follow the setup and checks for working from
-  source. Some features below are marked as development workflows.
+  locally in your browser or terminal. [Package setup](INSTALLATION.md#cli-current-release)
+- **Development checkout.** Set up the source tree and run the local checks.
   [Contributor guide](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#development-setup)
 
 [Open your own draft or an editable example](ONBOARDING.md) · [Offline help](INSTALLATION.md#read-documentation-offline)
 
-### From first line to reading copy
+<a id="from-first-line-to-reading-copy"></a>
 
-Follow the fictional Warehouse 4 manuscript through three worked examples.
-Each article has a short film and written steps.
-
-1. [Start a manuscript](blog/start-a-manuscript.html). Write the first scene
-   and reopen your saved chapters.
-2. [Revise against a source](blog/lixity-095-corrected-customs-record.html).
-   Open the linked customs correction and compare two dialogue versions.
-3. [Check a one-chapter reading copy](blog/manuscript-to-reader.html).
-   Save a final edit and open the exported ZIP before sharing it.
-
-[Deutsch](blog/manuskript-beginnen-de.html) · [Read-only example](demo/report.html) · [Browser writing exercise](sandbox/index.html?lang=en&practice=en-rhythm)
+Follow the [Warehouse 4 walkthroughs](blog/index.html) from the opening scene
+to a reading copy, or [try one revision in the browser](sandbox/index.html?lang=en&practice=en-rhythm).
 
 ## Find a task
 
@@ -38,14 +27,15 @@ Each article has a short film and written steps.
 | Write and revise | [Edit, save and recover a draft](WORKSPACE.md#write-a-manuscript) · [Compare versions](WORKSPACE.md#compare-versions-and-resolve-a-conflict) |
 | Read analysis in context | [Find the counted passage](WORKSPACE.md#explore-language-in-the-browser) · [Interpret chapter differences](guides/interpretation.html) |
 | Review and record decisions | [Save a review decision](WORKSPACE.md#save-review-decisions) · [Check literary evidence after a revision](WORKSPACE.md#review-literary-evidence-across-revisions) |
-| Work with research | [Open a dossier beside the manuscript](WORKSPACE.md#read-a-dossier-beside-the-manuscript) · [Review a draft dossier](ONBOARDING.md#review-a-manuscript-dossier) · [Research tasks](research/USAGE.md#find-a-task) |
+| Work with research | [Open a dossier beside the manuscript](WORKSPACE.md#read-a-dossier-beside-the-manuscript) · [Research tasks and revision workflows](research/USAGE.md#find-a-task) |
 | Bring in source material | [First Zotero capture](ONBOARDING.md#first-zotero-capture) · [PDF extraction and OCR](research/USAGE.md#self-hosted-pdf-and-ocr-extraction) |
 | Read aloud and record | [First recording](ONBOARDING.md#record-or-share-a-reading) · [Teleprompter and listening](AUDIO.md#author-voice-recording-and-listening) · [Speech and chapter audio](AUDIO.md#choose-a-synthesis-route) |
 | Share a reading copy | [Manuscript PDF](WORKSPACE.md#download-a-manuscript-pdf) · [Dossier PDF](WORKSPACE.md#download-a-dossier-pdf) · [Reading website](WORKSPACE.md#export-a-reading-website) · [Confidential handoff](USAGE.md#nda-agreements) |
 | Inspect files, back up or restore | [Project structure](WORKSPACE.md#inspect-project-structure) · [Project backup](PROJECT_BACKUP.md) · [Research archive recovery](research/USAGE.md#export-and-restoration) |
 
-Development workflows include [story and manuscript order](research/USAGE.md#story-order-and-manuscript-order)
-and [dossier gap reports](research/USAGE.md#research-gap-reports).
+The development checkout also covers [story and manuscript order](research/USAGE.md#story-order-and-manuscript-order)
+and [dossier gap reports](research/USAGE.md#research-gap-reports). Check the
+[release notes](releases/README.md) for what your package includes.
 
 <a id="which-document-owns-an-instruction"></a>
 
@@ -53,7 +43,7 @@ and [dossier gap reports](research/USAGE.md#research-gap-reports).
 
 | Information | Maintained reference |
 | --- | --- |
-| Counting rules, limits and tested language coverage | [Metric reference](guides/metrics/en.html) · [Methods](METHODS.md) · [Validation and limits](STABILITY.md) |
+| Counting rules, scope and validation | [Metric reference](guides/metrics/en.html) · [Methods](METHODS.md) · [Validation and limits](STABILITY.md) |
 | What tense cues can tell us about speech, memories and thought | [Narrative context research and offline audit](NARRATIVE_CONTEXT.md) |
 | CLI, project settings and machine-readable responses | [Commands and configuration](USAGE.md) · [Automation contracts and editing](AGENTS.md) · [HTTP](AGENT_HTTP.md) · [Audio contracts](AGENT_AUDIO.md) |
 | Use Lixity from an AI agent | [Lixity skill](https://github.com/mfahsold/lixity/blob/main/skills/lixity/SKILL.md) · [MCP setup and tools](AGENTS.md#model-context-protocol-mcp-server) |
@@ -73,16 +63,11 @@ and [dossier gap reports](research/USAGE.md#research-gap-reports).
 | Manuals and contracts | Update the guide for the task above and its owning contract. Use the [agent verification procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#agent-setup-and-verification) for interface changes. Update the [shared metric renderer](https://github.com/mfahsold/lixity/blob/main/src/lixity/ui/metric_reference.py) for explanations shown in the app and on the site. |
 | Wiki and reference bundle | Maintain the [Wiki](https://github.com/mfahsold/lixity/wiki) sources under `docs/wiki/` and the manuals they reference. `scripts/stage_pages.py` generates `llms-full.txt` at staging time (or run `python scripts/build_llms_full.py` locally). |
 
-Check the audience, promise and evidence in [Product direction](PRODUCT.md)
-before revising public copy. Keep the canonical URL of a syndicated article.
-Each [blog article](blog/index.html) should give authors a passage or project
-to work on, a concrete action in Lixity and a result they can inspect. Use
-reviewed synthetic or public-domain examples for workflow demonstrations.
-When retiring published copy, replace the article at its old URL with a
-signpost to the relevant maintained page, remove it from the index and sitemap,
-and regenerate the feed. Keep implementation details in the owning manual.
-Use the [preview and publication procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#updating-documentation-and-pages)
-to review the staged version and verify the live result.
+Give each [blog article](blog/index.html) a passage to work on, a concrete
+action in Lixity and a result the reader can inspect. Use reviewed synthetic
+or public-domain examples. Keep a syndicated article’s canonical URL.
+When retiring a page, redirect its old URL to the maintained destination
+and remove it from the index, sitemap and feed. Follow the [Pages preview and publication procedure](https://github.com/mfahsold/lixity/blob/main/CONTRIBUTING.md#updating-documentation-and-pages).
 
 ## Historical records and proposals
 

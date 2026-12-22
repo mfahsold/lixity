@@ -370,7 +370,7 @@ def motif_report(
     motif_items.sort(key=lambda item: (-item.mentions, item.name))
 
     # Count n-grams and local echo clusters independently of single-word preferences.
-    phrase_chapters: dict[str, set[int]] = {}
+    phrase_chapters: dict[str, list[int]] = {}
     phrase_counts: Counter[str] = Counter()
     echo_items: list[Echo] = []
     local_positions: dict[tuple[str, int], list[int]] = {}
@@ -387,14 +387,15 @@ def motif_report(
             if all(is_blacklisted[index : index + phrase_size]):
                 continue  # pure function-word phrase: not a repetition signal
             phrase = " ".join(tokens[index : index + phrase_size])
-            phrase_counts[phrase] += 1
-            phrase_chapters.setdefault(phrase, set()).add(number)
             occurrences.setdefault(phrase, []).append(index)
 
         if _paragraphs is not None:
             phrase_positions[number] = occurrences
         for phrase, positions in occurrences.items():
-            if len(positions) < echo_min_count:
+            count = len(positions)
+            phrase_counts[phrase] += count
+            phrase_chapters.setdefault(phrase, []).append(number)
+            if count < echo_min_count:
                 continue
             left = 0
             best_start = 0

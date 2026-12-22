@@ -1185,6 +1185,9 @@ project, OCR configuration and source identity, skipping verified completed capt
 Complete prepared extraction can survive interruption/failed publication; interrupted
 or unrecorded extraction may run again. Changed files/order/settings need a fresh
 checkpoint. Lost completion receipts are recovered from exact accepted identities.
+An unchanged capture creates no archive revision. Both individual and checkpoint
+imports confirm the accepted snapshot under the archive writer lock before
+returning an unchanged receipt.
 
 After another archive write, inspect the current archive and acknowledge its digest
 with `--expected-snapshot DIGEST` when resuming. This authorizes that retry, without

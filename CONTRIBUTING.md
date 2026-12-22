@@ -478,33 +478,24 @@ timings alone do not establish coverage or performance.
 
 ### Investigating performance
 
-Measure the operation authors actually wait for: a fresh public API read, a
-complete analysis, or a native browser interaction. Separate fresh `Repository`
-instances from repeated reads on one instance, and label a warm filesystem cache
-as warm. Record synthetic input size/shape, Python version, source revision,
-wall time, CPU time and several individual runs; compare their medians on the
-same machine without other test workers. For an archive request, record the
-record count and the page or result limit. Fixture construction, profiling and
-memory instrumentation belong outside timed runs. Check both tiny records and
-large payloads, including image and PDF memory. Measure the complete workflow
-again after optimizing an inner loop.
-
-Use [cProfile](https://docs.python.org/3/library/profile.html) for call attribution,
-then measure again without it: its instrumentation is not a benchmark. Inspect
-allocations separately with [tracemalloc](https://docs.python.org/3/library/tracemalloc.html).
-Keep profiles and measurements in ignored `.artifacts/`; never add a real book
-archive to tests. The existing operation-count regressions cover revision path
-checks, complete archive scans for citation batches, selected-history traversal,
-anchor lookups without linguistic analysis and chapter effect comparisons.
-Prefer these deterministic cost checks over machine-dependent time limits.
-
-Faster reads must preserve bounded I/O, checksums, strict schemas, source quote
-verification and project isolation. Test missing/changed files, symlinked path
-components, withdrawals/purges, pinned versions and a subsequent fresh read.
-A timestamp or file-size signature is not a checksum. A shared `Snapshot` cache
-would also change nested mutable-model ownership and external-tamper detection;
-do not extend its lifetime as a shortcut. Profile remaining work before adding
-threads, dependencies, a database service or a native extension.
+- Measure the complete operation an author waits for. Keep fixture setup and
+  profiling outside timed runs. Repeat comparable runs on the same machine
+  without other test workers. Record the source revision, runtime, wall and CPU
+  time, input shape and result limit. Distinguish fresh repository instances,
+  repeat requests and warm filesystem caches. Keep synthetic inputs and
+  measurements in ignored `.artifacts/`. [Kalibera and Jones](https://kar.kent.ac.uk/33611/45/p63-kaliber.pdf)
+- Attribute CPU time and allocations in separate profiling runs. For a Rust
+  candidate, include serialization, copying, startup and peak memory in the
+  end-to-end comparison. Use small and large inputs, including image and PDF
+  payloads where relevant, and check output and failure parity.
+  [Python profiling](https://docs.python.org/3/library/profile.html) ·
+  [Python allocations](https://docs.python.org/3/library/tracemalloc.html) ·
+  [Scalene study](https://www.usenix.org/conference/osdi23/presentation/berger)
+- Preserve bounded I/O, digest verification, schemas, quote verification and
+  project isolation. Check missing or changed files, symlinks, withdrawals,
+  pinned versions and fresh reads. A shared snapshot cache would also change
+  model ownership and detection of external changes. Keep operation-count
+  regressions for archive scans, history traversal and evidence lookups.
 
 ### Preparing a release
 
@@ -857,8 +848,8 @@ Project migration, release publication and restart each require their own scope.
 
 ## Change closeout and local rollout
 
-Use this closeout for authorized implementation work. Keep it proportional:
-documentation-only and outreach changes do not require a desktop rebuild.
+Use these steps when the task authorizes commit, push and rollout. A desktop
+rebuild applies when packaged product bytes change.
 
 1. **Verify and review.** Run the affected checks, inspect `git diff` and
    `git diff --stat`, then stage explicit product paths. Inspect both

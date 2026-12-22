@@ -2,7 +2,7 @@
 
 use crate::security::{is_valid_workspace_path, random_token_hex};
 use crate::sidecar::PythonSidecar;
-use base64::Engine;
+use base64::{engine::general_purpose::STANDARD, read::DecoderReader};
 use reqwest::blocking::Response;
 use reqwest::header::CONTENT_TYPE;
 use reqwest::{Method, StatusCode};
@@ -10,13 +10,14 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
 const MAX_BLOB_BYTES: usize = 128 * 1024 * 1024;
 const MAX_ERROR_BODY_BYTES: u64 = 8 * 1024;
+const INVALID_BASE64: &str = "Invalid base64 export payload";
 
 #[derive(Default)]
 pub struct RevealAllowlist {
@@ -266,6 +267,7 @@ fn atomic_write_reader<R: Read>(
     mut reader: R,
     destination: &Path,
     expected: u64,
+    read_error: impl Fn(io::Error) -> String,
 ) -> Result<(u64, String), String> {
     let parent = destination
         .parent()
@@ -285,22 +287,17 @@ fn atomic_write_reader<R: Read>(
     let mut remaining = expected;
 
     let write_res: Result<(), String> = (|| {
-        loop {
-            let n = reader
-                .read(&mut buf)
-                .map_err(|e| format!("Failed reading export stream: {e}"))?;
-            if n == 0 {
-                break;
-            }
-            remaining = remaining
-                .checked_sub(n as u64)
-                .ok_or_else(|| "Export response exceeds its declared size".to_string())?;
+        while remaining != 0 {
+            let n = remaining.min(buf.len() as u64) as usize;
+            // Fill the staging buffer even when a decoder yields short reads.
+            reader.read_exact(&mut buf[..n]).map_err(&read_error)?;
             file.write_all(&buf[..n])
                 .map_err(|e| format!("Failed writing export file: {e}"))?;
             hasher.update(&buf[..n]);
+            remaining -= n as u64;
         }
-        if remaining != 0 {
-            return Err("Export response ended before its declared size".to_string());
+        if reader.read(&mut buf[..1]).map_err(&read_error)? != 0 {
+            return Err("Export response exceeds its declared size".to_string());
         }
         file.sync_all()
             .map_err(|e| format!("Failed flushing export file: {e}"))?;
@@ -323,13 +320,33 @@ fn atomic_write_reader<R: Read>(
 }
 
 pub fn write_base64_blob(payload_base64: &str, destination: &Path) -> Result<SaveOutcome, String> {
-    let decoded = base64::engine::general_purpose::STANDARD
-        .decode(payload_base64)
-        .map_err(|_| "Invalid base64 export payload".to_string())?;
-    if decoded.len() > MAX_BLOB_BYTES {
+    write_bounded_base64_blob(payload_base64, destination, MAX_BLOB_BYTES)
+}
+
+fn write_bounded_base64_blob(
+    encoded: &str,
+    destination: &Path,
+    maximum: usize,
+) -> Result<SaveOutcome, String> {
+    let length = encoded.len();
+    if !length.is_multiple_of(4) {
+        return Err(INVALID_BASE64.to_string());
+    }
+    let padding = if encoded.ends_with("==") {
+        2
+    } else {
+        usize::from(encoded.ends_with('='))
+    };
+    let expected = (length / 4) * 3 - padding;
+    let mut decoded = DecoderReader::new(encoded.as_bytes(), &STANDARD);
+    if expected > maximum {
+        // Keep invalid encoding distinct from an oversized valid Blob.
+        io::copy(&mut decoded, &mut io::sink()).map_err(|_| INVALID_BASE64.to_string())?;
         return Err("Export payload exceeds maximum desktop blob size".to_string());
     }
-    let (bytes, sha256) = atomic_write_reader(&decoded[..], destination, decoded.len() as u64)?;
+    let (bytes, sha256) = atomic_write_reader(decoded, destination, expected as u64, |_| {
+        INVALID_BASE64.to_string()
+    })?;
     Ok(SaveOutcome::written(destination, bytes, sha256))
 }
 
@@ -374,7 +391,14 @@ pub fn stream_loopback_export(
         .filter(|size| *size > 0)
         .ok_or_else(|| "Export response has no usable size".to_string())?;
     let prefix = artifact.validated_prefix(&mut response, expected)?;
-    let (bytes, sha256) = atomic_write_reader(prefix.chain(response), destination, expected)?;
+    let (bytes, sha256) =
+        atomic_write_reader(prefix.chain(response), destination, expected, |error| {
+            if error.kind() == io::ErrorKind::UnexpectedEof {
+                "Export response ended before its declared size".to_string()
+            } else {
+                format!("Failed reading export stream: {error}")
+            }
+        })?;
     Ok(SaveOutcome::written(destination, bytes, sha256))
 }
 
@@ -382,6 +406,7 @@ pub fn stream_loopback_export(
 mod tests {
     use super::*;
     use crate::security::DESKTOP_SECRET_HEADER;
+    use base64::Engine;
     use std::io::{BufRead, BufReader};
     use std::net::TcpListener;
     use std::thread;
@@ -541,6 +566,64 @@ mod tests {
         assert_eq!(saved.filename.as_deref(), Some(filename));
         assert_eq!(fs::read(destination).unwrap(), b"lixity");
         assert!(SaveOutcome::cancelled().filename.is_none());
+    }
+
+    #[test]
+    fn streamed_blob_preserves_bytes_and_save_receipt() {
+        let fixture = ExportFixture::new();
+        let destination = fixture.0.join("saved");
+        // Cover all padding lengths through the decoder and staging boundaries.
+        for length in [0, 1, 2, 3, 767, 768, 769, 65535, 65536, 65537, 131074] {
+            let body: Vec<u8> = (0..length).map(|index| index as u8).collect();
+            let saved = write_base64_blob(&STANDARD.encode(&body), &destination).unwrap();
+            assert!(saved.saved);
+            assert_eq!(saved.bytes, body.len() as u64);
+            assert_eq!(saved.sha256.unwrap(), hex::encode(Sha256::digest(&body)));
+            fixture.assert_saved(&body);
+        }
+    }
+
+    #[test]
+    fn late_base64_failure_removes_stage_and_preserves_destination() {
+        let fixture = ExportFixture::new();
+        let destination = fixture.0.join("saved");
+        let mut encoded = STANDARD.encode(vec![b'x'; 2 * 64 * 1024 + 2]);
+        let last_symbol = encoded.trim_end_matches('=').len() - 1;
+        encoded.replace_range(last_symbol..last_symbol + 1, "!");
+
+        assert_eq!(
+            write_base64_blob(&encoded, &destination).unwrap_err(),
+            INVALID_BASE64
+        );
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 0);
+
+        fs::write(&destination, b"original").unwrap();
+        assert_eq!(
+            write_base64_blob(&encoded, &destination).unwrap_err(),
+            INVALID_BASE64
+        );
+        fixture.assert_saved(b"original");
+    }
+
+    #[test]
+    fn oversized_and_malformed_base64_keep_distinct_errors() {
+        let fixture = ExportFixture::new();
+        let destination = fixture.0.join("saved");
+        assert_eq!(
+            write_bounded_base64_blob("Zm9v", &destination, 2).unwrap_err(),
+            "Export payload exceeds maximum desktop blob size"
+        );
+        for malformed in ["Zm!v", "Zg", "Zh==", "Zg==Zm9v"] {
+            assert_eq!(
+                write_bounded_base64_blob(malformed, &destination, 2).unwrap_err(),
+                INVALID_BASE64
+            );
+            assert_eq!(
+                write_base64_blob(malformed, &destination).unwrap_err(),
+                INVALID_BASE64
+            );
+        }
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 0);
     }
 
     #[test]

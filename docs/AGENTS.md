@@ -164,6 +164,11 @@ The `loss_report` retains `element`, `location`, and `detail`. The optional
 body paragraph number for `drawing` and `footnote`. These positions identify
 the Word source, before conversion to Markdown.
 
+`POST /api/manuscript-import-convert` takes the source `path` and an optional
+nonblank `output_path` string. Explicit `null` selects the default destination.
+Replacing an existing destination requires the JSON boolean `overwrite: true`.
+Invalid field types are rejected before conversion starts.
+
 <a id="project-backups"></a>
 
 ## Project backups

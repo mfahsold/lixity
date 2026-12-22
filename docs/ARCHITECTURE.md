@@ -40,17 +40,16 @@ local project. The app supplies the interactive workspace, and CLI and Python AP
 make supported operations repeatable. Cloud collaboration and a plugin marketplace
 are outside this architecture. [Product direction](PRODUCT.md)
 
-Editing introduces a mutable working text alongside retained source versions,
-research evidence and derived analysis. Those lifecycles must stay distinct:
-an old analysis does not become current because a save succeeded, and a retained
-quotation does not silently move to a new passage. The editor marks analysis as
-outdated while writing. Its reading session requests a document identity and
-acknowledged source hash, checks the analyzed and current source hashes, and uses
-the ordinary dashboard in a same-origin frame. The parent keeps CodeMirror and
-its undo history alive. Only this dedicated native response allows same-origin
-embedding; ordinary dashboards deny framing. The bound session hides
-project-switching controls. Automatic anchor remapping and continuous analysis
-remain future work.
+The working draft, saved manuscript, analysis and retained evidence have
+independent lifecycles. The editor marks analysis as outdated while writing.
+When the author opens the reading view, the bound session checks the
+acknowledged source digest and keeps the editor buffer and undo history alive.
+[Workspace presentation](WORKSPACE_ARCHITECTURE.md)
+
+In the current checkout, a uniquely matched unchanged paragraph can resolve at
+its current line without a new archive revision. Ambiguous and edited evidence
+retains a review path. Retained source editions and archived pins keep their
+original scope. [Research evidence and anchors](RESEARCH_ARCHITECTURE.md)
 
 ```mermaid
 flowchart LR
@@ -387,12 +386,19 @@ Adapters own character error policy and reader construction. Narrow CLI/API
 profile and fingerprint projections use the same pipeline with their own scope.
 
 Dashboard builds scope chapter and sentence projection reuse to the operation.
-Only small chapter-prose checks and compiled patterns have bounded process caches.
+Process caches also retain small chapter-prose checks and compiled patterns.
+Live dossier views in the current checkout keep up to four aggregate
+measurements, keyed by project, source path, verified digest and effective
+analysis configuration. They reread the saved source and settings before reuse.
 Each sentence contributes its length and starter in one regex scan. Chapter
 lexical divergence consumes one chapter's tokens at a time. The fingerprint and
 supplementary reports reuse the accepted chapter list. Structural lexical
 diagnostics retain only content tokens for their shared co-occurrence graph and
 count the two keyness partitions during the same pass.
+
+English tense cues inspect auxiliary context only for forms that can introduce
+a verb group. Motif analysis tallies each phrase's chapter count from its local
+positions, retaining one membership per chapter for the repeated-phrase report.
 
 Native editor and diagram scripts negotiate gzip and use representation-specific
 ETags. The live document retains its per-response nonce and private, no-store

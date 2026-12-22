@@ -412,6 +412,7 @@ def ingest(project: str | Path, files: Sequence[str | Path] | None = None, *, ch
                                                   expected_source_digest=item.sha256,
                                                   progress_callback=progress_callback)
                     if capture.result["unchanged"]:
+                        repository.commit([], {}, current)
                         receipt = _Receipt.model_validate({key: value for key, value in capture.result.items() if key != "media_type"})
                         item = item.model_copy(update={"status": "succeeded", "result": receipt, "error": None})
                         state = _replace_item(state, index, item)
