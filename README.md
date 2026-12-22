@@ -3,13 +3,14 @@
 [![PyPI](https://img.shields.io/pypi/v/lixity)](https://pypi.org/project/lixity/)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/mfahsold/lixity/blob/main/LICENSE)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23390297.svg)](https://doi.org/10.5281/zenodo.23390297)
+[![Zenodo source archive v0.9.6](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25392777-blue)](https://doi.org/10.5281/zenodo.25392777)
 
 **Write and revise a novel on your own computer.** Start a chapter, compare
 two versions in context, or return to the source behind a line. When you
 share a draft, choose which chapters and background your reader receives.
 Lixity is open source and its built-in analysis runs offline.
 
+[Official website](https://lixity.de/) ·
 [Download the desktop preview](https://lixity.de/guides/installation.html#desktop) ·
 [Open the browser example](https://lixity.de/demo/report.html) ·
 [Anleitung auf Deutsch](https://lixity.de/guides/installation-de.html#desktop)
@@ -116,6 +117,8 @@ is available for closed-source integrations.
 [Funding](https://lixity.de/guides/support.html) ·
 [Contact](https://lixity.de/#impressum)
 
-Cite the DOI for the version you used from the release notes or use the
-[project DOI](https://doi.org/10.5281/zenodo.23390297) for the archived releases
-as a collection. [Citation metadata](https://github.com/mfahsold/lixity/blob/main/CITATION.cff)
+Cite the [v0.9.6 software source archive](https://doi.org/10.5281/zenodo.25392777)
+or find the DOI for another version in its release notes. The
+[project DOI](https://doi.org/10.5281/zenodo.23390297) identifies the full
+collection, which also includes preview and media archives.
+[Citation metadata](https://github.com/mfahsold/lixity/blob/main/CITATION.cff)

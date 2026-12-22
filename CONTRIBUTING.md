@@ -689,6 +689,9 @@ including records whose citation metadata links to the repository root.
 Confirm the DOI before reporting archival complete. Once confirmed, add the
 version DOI to that release's notes in the repository so readers can cite the
 exact source snapshot. Keep the project DOI distinct in `CITATION.cff`.
+When a newer stable software archive is verified, update the root README badge
+and its software archive link to that version DOI. The project DOI identifies
+the Zenodo collection, whose latest record can be a media release or desktop preview.
 When a desktop preview has its own record, identify it as a preview in its
 public metadata and link to the matching stable version DOI. Investigate a
 missing record in Zenodo's GitHub integration release/error view rather than
