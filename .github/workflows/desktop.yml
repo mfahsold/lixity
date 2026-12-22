@@ -18,16 +18,21 @@ on:
         type: choice
         options: [both, Linux, Windows]
         default: both
+      windows_msi_run:
+        description: Completed desktop-release run on main whose MSI packages should be exercised
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}-${{ inputs.writing_webview && inputs.writing_platform || 'all' }}
+  group: desktop-${{ github.ref }}-${{ inputs.windows_msi_run && format('msi-{0}', inputs.windows_msi_run) || inputs.writing_webview && inputs.writing_platform || 'all' }}
   cancel-in-progress: true
 
 jobs:
   rust-supply-chain:
+    if: inputs.windows_msi_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -44,6 +49,7 @@ jobs:
           command-arguments: ""
 
   desktop-matrix:
+    if: inputs.windows_msi_run == ''
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     env:
@@ -196,5 +202,69 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Writing-WebView-${{ matrix.archive }}
+          path: ${{ runner.temp }}/lixity-writing-webview/
+          retention-days: 14
+
+  windows-msi-writing:
+    if: inputs.windows_msi_run != ''
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      attestations: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [de-DE, en-US]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify the Windows package inventory from the selected build
+        id: candidate
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.windows_msi_run }}
+        run: |
+          if ($env:CANDIDATE_RUN -cnotmatch '^[1-9][0-9]+$') { throw 'Enter a desktop-release run ID.' }
+          $repository = $env:GITHUB_REPOSITORY
+          $metadata = gh api "repos/$repository/actions/runs/$env:CANDIDATE_RUN"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $run = $metadata | ConvertFrom-Json
+          if ($run.path -cne '.github/workflows/desktop-release.yml' -or
+              $run.head_repository.full_name -ne $repository -or $run.head_branch -cne 'main' -or
+              $run.status -ne 'completed' -or $run.conclusion -ne 'success' -or
+              $run.head_sha -cnotmatch '^[a-f0-9]{40}$') {
+              throw 'Select a successful desktop-release run from this repository on main.'
+          }
+          $output = Join-Path $env:RUNNER_TEMP 'windows-candidate'
+          gh run download $env:CANDIDATE_RUN --repo $repository --name Lixity-Desktop-Windows-64-bit --dir $output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $manifest = Join-Path $output 'desktop-artifacts-x86_64-pc-windows-msvc.json'
+          gh attestation verify $manifest --repo $repository `
+            --signer-workflow "$repository/.github/workflows/desktop-release.yml" `
+            --source-ref refs/heads/main --source-digest $run.head_sha --deny-self-hosted-runners
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "revision=$($run.head_sha)" >> $env:GITHUB_OUTPUT
+
+      - name: Install the MSI and exercise the native writing journey
+        shell: powershell
+        env:
+          CANDIDATE_REVISION: ${{ steps.candidate.outputs.revision }}
+          MSI_LOCALE: ${{ matrix.locale }}
+        run: |
+          & ./desktop/scripts/smoke_windows_webview.ps1 `
+            -InstallerDirectory (Join-Path $env:RUNNER_TEMP 'windows-candidate') `
+            -ExpectedRevision $env:CANDIDATE_REVISION -MsiLocale $env:MSI_LOCALE `
+            -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'lixity-writing-webview')
+
+      - name: Upload native MSI writing evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Writing-WebView-Windows-MSI-${{ matrix.locale }}
           path: ${{ runner.temp }}/lixity-writing-webview/
           retention-days: 14

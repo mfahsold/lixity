@@ -1,9 +1,10 @@
-# Verify a signed or unsigned NSIS candidate in the installed Windows WebView.
+# Verify an NSIS or localized MSI candidate in the installed Windows WebView.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$InstallerDirectory,
     [Parameter(Mandatory = $true)][ValidatePattern('^[0-9a-f]{40}$')][string]$ExpectedRevision,
-    [Parameter(Mandatory = $true)][string]$EvidenceDirectory
+    [Parameter(Mandatory = $true)][string]$EvidenceDirectory,
+    [ValidateSet('de-DE', 'en-US', IgnoreCase = $false)][string]$MsiLocale
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,23 +22,39 @@ if ((Split-Path -Parent $evidencePath) -ne [IO.Path]::GetFullPath($env:RUNNER_TE
 $target = 'x86_64-pc-windows-msvc'
 $manifest = Get-Content -LiteralPath (Join-Path $InstallerDirectory "desktop-artifacts-$target.json") -Raw |
     ConvertFrom-Json
-$entries = @($manifest.artifacts | Where-Object kind -eq 'windows-nsis')
-if ($manifest.schema_version -ne 'lixity-desktop-artifacts/1' -or
-    $manifest.target -ne $target -or $entries.Count -ne 1) {
-    throw 'Expected one NSIS entry in the Windows installer receipt.'
+if ($manifest.schema_version -ne 'lixity-desktop-artifacts/1' -or $manifest.target -ne $target) {
+    throw 'Invalid Windows installer receipt.'
+}
+if ($MsiLocale) {
+    $kind = 'windows-msi'
+    $scope = 'per-machine'
+    $installRoot = $env:ProgramW6432
+    $filenamePattern = '^Lixity_[A-Za-z0-9._+-]+_x64_' + [regex]::Escape($MsiLocale) + '\.msi$'
+    $entries = @($manifest.artifacts | Where-Object { $_.kind -ceq $kind -and $_.filename -cmatch $filenamePattern })
+} else {
+    $kind = 'windows-nsis'
+    $scope = 'per-user'
+    $installRoot = $env:LOCALAPPDATA
+    $filenamePattern = '^Lixity_[A-Za-z0-9._+-]+_x64-setup\.exe$'
+    $entries = @($manifest.artifacts | Where-Object kind -eq $kind)
+}
+if ($entries.Count -ne 1) {
+    throw "Expected one matching $kind installer in the candidate receipt."
 }
 $entry = $entries[0]
-if ($entry.filename -cnotmatch '^Lixity_[A-Za-z0-9._+-]+_x64-setup\.exe$' -or
-    $entry.sha256 -cnotmatch '^[a-f0-9]{64}$') {
-    throw 'Invalid NSIS entry in the candidate receipt.'
+if ($entry.filename -cnotmatch $filenamePattern -or $entry.sha256 -cnotmatch '^[a-f0-9]{64}$') {
+    throw "Invalid $kind entry in the candidate receipt."
 }
 $installer = Get-Item -LiteralPath (Join-Path $InstallerDirectory $entry.filename)
-$digest = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($installer.PSIsContainer -or ($installer.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-    $installer.Length -ne $entry.bytes -or $digest -cne $entry.sha256) {
-    throw 'The NSIS installer does not match the candidate receipt.'
+    $installer.Length -ne $entry.bytes) {
+    throw "The $kind installer file does not match the candidate receipt."
 }
-$app = Join-Path $env:LOCALAPPDATA 'Lixity\lixity-desktop.exe'
+$digest = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($digest -cne $entry.sha256) {
+    throw "The $kind installer checksum does not match the candidate receipt."
+}
+$app = Join-Path $installRoot 'Lixity\lixity-desktop.exe'
 if (Test-Path -LiteralPath (Split-Path -Parent $app)) {
     throw 'The runner must start without a prior Lixity installation.'
 }
@@ -48,7 +65,12 @@ $null = New-Item -ItemType Directory -Path $project
 $result = [ordered]@{
     revision = $ExpectedRevision
     installer = $entry.filename
+    installer_kind = $kind
+    installer_locale = $MsiLocale
+    installer_scope = $scope
+    installer_bytes = $installer.Length
     sha256 = $digest
+    installed_executable = $app
     os = [Environment]::OSVersion.Version.ToString()
     stage = 'install'
     result = 'failed'
@@ -177,10 +199,27 @@ function Save-WindowCapture([string]$Name) {
 }
 
 try {
-    $setup = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -PassThru
-    if (!$setup.WaitForExit(120000)) { $setup.Kill(); throw 'The NSIS installer did not finish.' }
-    if ($setup.ExitCode -ne 0 -or !(Test-Path -LiteralPath $app -PathType Leaf)) {
-        throw 'The verified NSIS installer did not create the desktop app.'
+    if ($MsiLocale) {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+        if (!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            throw 'The per-machine MSI requires the administrator token supplied by the hosted runner.'
+        }
+        $setupPath = Join-Path ([Environment]::SystemDirectory) 'msiexec.exe'
+        $logPath = Join-Path $evidencePath 'msi-install.log'
+        $setupArgs = '/i "{0}" /qn /norestart /Lwe "{1}"' -f $installer.FullName, $logPath
+    } else {
+        $setupPath = $installer.FullName
+        $setupArgs = '/S'
+    }
+    $setup = Start-Process -FilePath $setupPath -ArgumentList $setupArgs -PassThru
+    if (!$setup.WaitForExit(120000)) { $setup.Kill(); throw "The $kind installer did not finish." }
+    $result.installer_exit_code = $setup.ExitCode
+    if ($setup.ExitCode -ne 0) {
+        throw "The $kind installer exited with code $($setup.ExitCode)."
+    }
+    if (!(Test-Path -LiteralPath $app -PathType Leaf)) {
+        throw "The verified $kind installer did not create the desktop app at $app."
     }
     $result.stage = 'native startup'
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase, System.Windows.Forms, System.Drawing
