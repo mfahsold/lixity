@@ -4,7 +4,9 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from ..manuscript_editing import MAX_TEXT_BYTES, EditConflict, RecoveryFull
+from pydantic import field_validator
+
+from ..manuscript_editing import MAX_TEXT_BYTES, RECOVERY_TOKEN, EditConflict, RecoveryFull
 from ..research.models import StrictModel
 from ._base import ResponseMixin
 
@@ -22,6 +24,14 @@ class EditorSaveRequest(StrictModel):
 class EditorDiscardRequest(StrictModel):
     document: str
     id: str
+    expected_token: str | None = None
+
+    @field_validator("expected_token")
+    @classmethod
+    def _valid_token(cls, value: str | None) -> str:
+        if value is None or not RECOVERY_TOKEN.fullmatch(value):
+            raise ValueError("Invalid recovery token")
+        return value
 
 
 class EditorCompareRequest(StrictModel):
@@ -114,16 +124,20 @@ class EditingRoutesMixin(ResponseMixin):
         request = self._validate_model(
             EditorDiscardRequest,
             payload,
-            error_message="Expected document and recovery identifier",
+            error_message="Expected document, recovery identifier and optional recovery token",
         )
         if request is None:
             return
         try:
             store = self._editor_store()
             if store.document != request.document:
+                if request.expected_token is not None:
+                    raise EditConflict("Selected manuscript changed")
                 raise ValueError("Selected manuscript changed")
-            store.discard(request.id)
+            store.discard(request.id, expected_token=request.expected_token)
             self._ok()
+        except EditConflict as exc:
+            self._error(str(exc), 409, extra={"conflict": True})
         except (ValueError, OSError, sqlite3.Error) as exc:
             self._error(str(exc), 400)
 

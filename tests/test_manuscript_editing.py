@@ -154,6 +154,7 @@ def test_v2_pending_draft_retry_preserves_recovery_without_inventing_a_base(tmp_
     source.write_bytes(updated)
 
     assert editor.recover("a" * 32)["text"] == updated.decode()
+    legacy_version = next(row for row in editor.open()["recovery"] if row["kind"] == "version")
     with closing(sqlite3.connect(editor.directory / "recovery.sqlite3")) as db:
         assert db.execute("PRAGMA user_version").fetchone()[0] == 2
     result = save(editor, opened, updated.decode())
@@ -164,6 +165,8 @@ def test_v2_pending_draft_retry_preserves_recovery_without_inventing_a_base(tmp_
     assert target["revision"] == result["revision"]
     assert target["parent_revision"] is None
     assert editor.delta()["has_baseline"] is False
+    editor.discard(legacy_version["id"], expected_token=legacy_version["token"])
+    assert editor.open()["recovery"] == []
 
 
 @pytest.mark.parametrize("discard_base", [False, True])
@@ -421,6 +424,34 @@ def test_recovery_is_bound_to_document_content_and_kind(tmp_path):
     assert recovered["kind"] == "version"
     assert recovered["id"] == entry["id"]
     assert recovered["text"] == "Original\n"
+
+
+def test_guarded_discard_rejects_a_rebased_draft_with_the_same_bytes(tmp_path, monkeypatch):
+    editor, source = store(tmp_path)
+    opened = editor.open()
+    operation = "a" * 32
+    source.write_bytes(b"External version")
+    with pytest.raises(EditConflict):
+        save(editor, opened, "Same draft text", operation)
+    current = editor.open()
+    draft, = current["recovery"]
+
+    def fail(*_args, **_kwargs):
+        raise OSError("disk unavailable")
+
+    # Journal this exact draft against the now-verified base and retain it on failed write.
+    monkeypatch.setattr("lixity.manuscript_editing.FileUtils.atomic_write_bytes_if_changed", fail)
+    with pytest.raises(OSError, match="disk unavailable"):
+        save(editor, current, "Same draft text", operation)
+    with closing(editor._database()) as db, db:
+        db.execute("UPDATE recovery SET created=? WHERE document=? AND id=?",
+                   (draft["created"], editor.document, operation))
+    rebased = next(row for row in editor.open()["recovery"] if row["id"] == operation)
+    assert draft["token"] != rebased["token"]
+    with pytest.raises(EditConflict, match="recovery copy changed"):
+        editor.discard(operation, expected_token=draft["token"])
+    assert editor.recover(operation)["text"] == "Same draft text"
+    assert source.read_bytes() == b"External version"
 
 
 def test_missing_recovery_read_does_not_create_storage(tmp_path):

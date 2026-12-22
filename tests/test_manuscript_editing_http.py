@@ -132,3 +132,41 @@ def test_full_recovery_rejects_before_writing_and_allows_explicit_cleanup(tmp_pa
         assert {row["id"] for row in remaining if row["kind"] == "draft"} == {
             f"{number:032x}" for number in range(1, RECOVERY_DRAFT_LIMIT)
         }
+
+
+def test_editor_guarded_discard_keeps_a_replacement_with_the_same_identifier(tmp_path):
+    source = tmp_path / "book.md"
+    source.write_bytes(b"Original")
+    with LoopbackServer(make_handler(tmp_path, source_input=source)) as server:
+        route = "/api/manuscript-edit"
+        initial = server.request(route).json
+        source.write_bytes(b"External")
+        save = {key: initial[key] for key in ("document", "revision")}
+        identifier, other = "a" * 32, "b" * 32
+        for operation, text in ((identifier, "Original draft"), (other, "Other draft")):
+            assert server.request(route, payload={**save, "operation": operation, "text": text}).status == 409
+        before = {row["id"]: row for row in server.request(route).json["recovery"]}
+        discard = {"document": initial["document"], "id": identifier}
+        for invalid in (None, "", "A" * 64):
+            assert server.request(route + "-discard", payload={**discard, "expected_token": invalid}).status == 400
+        assert {row["id"]: row for row in server.request(route).json["recovery"]} == before
+        assert server.request(route + "-discard", payload=discard).status == 200
+        assert server.request(
+            route, payload={**save, "operation": identifier, "text": "Replacement draft"},
+        ).status == 409
+
+        stale = server.request(route + "-discard", payload={**discard, "expected_token": before[identifier]["token"]})
+        assert stale.status == 409
+        assert stale.json["conflict"] is True
+        assert server.request(f"{route}?recovery={identifier}").json["text"] == "Replacement draft"
+        refreshed = {row["id"]: row for row in server.request(route).json["recovery"]}
+        assert refreshed[identifier]["token"] != before[identifier]["token"]
+        assert refreshed[other] == before[other]
+        assert server.request(
+            route + "-discard", payload={**discard, "expected_token": refreshed[identifier]["token"]},
+        ).status == 200
+        assert server.request(
+            route + "-discard", payload={**discard, "expected_token": refreshed[identifier]["token"]},
+        ).status == 409
+        assert server.request(route).json["recovery"] == [before[other]]
+        assert source.read_bytes() == b"External"

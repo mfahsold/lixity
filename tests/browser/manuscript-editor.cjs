@@ -252,6 +252,8 @@ async function holdRead(page, urlPattern) {
     await checkWorkshopProposal(browser);
     await checkLongPassagePreview(browser);
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
+    // Match the native dialog plugin's Promise-returning cancellation.
+    await page.addInitScript(() => {window.confirm = async () => false;});
     page.setDefaultTimeout(15000);
     await page.goto(base);
     assert.equal(await page.evaluate(() => Boolean(window.LixityLog && typeof window.LixityLog.event === 'function' && typeof window.setLixityDebug === 'function')), true, 'Structured browser logging API is mounted');
@@ -486,6 +488,85 @@ async function holdRead(page, urlPattern) {
     await page.locator('#manuscript-save').click();
     await page.waitForFunction(() => document.querySelector('#manuscript-save-status').dataset.state === 'saved');
     await page.setViewportSize({width: 1440, height: 900});
+    await versions.click();
+    const recovery = page.locator('#manuscript-recovery');
+    await recovery.selectOption(draft);
+    const recoveryState = async () => {
+      const response = await page.request.get(base + '/api/manuscript-edit');
+      assert.equal(response.ok(), true);
+      return response.json();
+    };
+    const originalRecovery = await recoveryState();
+    const originalRow = originalRecovery.recovery.find(row => row.id === draft);
+    assert.match(originalRow.token, /^[a-f0-9]{64}$/);
+    const discardRequests = [];
+    page.on('request', request => {
+      if (request.url() === base + '/api/manuscript-edit-discard') discardRequests.push(request.postDataJSON());
+    });
+    const recoveryPrompt = page.getByRole('dialog', {name: 'Remove recovery copy?', exact: true});
+    const removeRecovery = recoveryPrompt.getByRole('button', {name: 'Remove recovery copy', exact: true});
+    await page.locator('#manuscript-discard').click();
+    await recoveryPrompt.waitFor();
+    assert.equal(discardRequests.length, 0, 'Showing the dialog must not delete recovery data');
+    assert.deepEqual(await recoveryState(), originalRecovery);
+    const cancelRecovery = recoveryPrompt.getByRole('button', {name: 'Cancel', exact: true});
+    assert.equal(await cancelRecovery.evaluate(button => button === document.activeElement), true);
+    await cancelRecovery.click();
+    await recoveryPrompt.waitFor({state: 'hidden'});
+    assert.equal(await recovery.inputValue(), draft);
+    assert.equal(await recovery.isVisible(), true, 'Cancel keeps Versions open');
+    assert.deepEqual(await recoveryState(), originalRecovery);
+
+    await page.locator('#manuscript-discard').click();
+    await recoveryPrompt.waitFor();
+    await recovery.evaluate(select => {
+      select.value = '';
+      select.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    await removeRecovery.click();
+    await recoveryPrompt.waitFor({state: 'hidden'});
+    assert.equal(discardRequests.length, 0, 'An outdated confirmation cannot remove a recovery copy');
+    assert.deepEqual(await recoveryState(), originalRecovery);
+
+    // Replace the exact selected row in another client while the prompt is open.
+    const discardUrl = base + '/api/manuscript-edit-discard';
+    await recovery.selectOption(draft);
+    await page.locator('#manuscript-discard').click();
+    await recoveryPrompt.waitFor();
+    const removedElsewhere = await page.request.post(discardUrl, {data:{document:originalRecovery.document,id:draft}});
+    assert.equal(removedElsewhere.status(), 200);
+    const replacementText = '# Another recovery copy\n\nRetain this text.\n';
+    const replaceElsewhere = await page.request.post(base + '/api/manuscript-edit', {data:{
+      document:originalRecovery.document, revision:'0'.repeat(64), operation:draft, text:replacementText,
+    }});
+    assert.equal(replaceElsewhere.status(), 409);
+    const replacementState = await recoveryState();
+    const replacement = replacementState.recovery.find(row => row.id === draft);
+    assert.match(replacement.token, /^[a-f0-9]{64}$/);
+    assert.notEqual(replacement.token, originalRow.token);
+    const [rejectedRemoval] = await Promise.all([
+      page.waitForResponse(response => response.url() === discardUrl), removeRecovery.click(),
+    ]);
+    assert.equal(rejectedRemoval.status(), 409);
+    assert.deepEqual(discardRequests, [{document:originalRecovery.document,id:draft,expected_token:originalRow.token}]);
+    await page.locator('#manuscript-save-status').filter({hasText:'This recovery copy changed.'}).waitFor();
+    await recovery.locator(`option[value="${draft}"][data-token="${replacement.token}"]`).waitFor({state:'attached'});
+    const reopenedCopy = await page.request.get(base + '/api/manuscript-edit', {params:{recovery:draft}});
+    assert.equal(reopenedCopy.status(), 200);
+    assert.equal((await reopenedCopy.json()).text, replacementText);
+    assert.equal(fs.readFileSync(source, 'utf8'), originalRecovery.text);
+
+    await recovery.selectOption(draft);
+    await page.locator('#manuscript-discard').click();
+    await removeRecovery.click();
+    await recovery.locator(`option[value="${draft}"]`).waitFor({state: 'detached'});
+    assert.deepEqual(discardRequests[1], {document:originalRecovery.document,id:draft,expected_token:replacement.token});
+    assert.equal(discardRequests.length, 2);
+    const afterRemoval = await recoveryState();
+    assert.deepEqual(afterRemoval.recovery, replacementState.recovery.filter(row => row.id !== draft));
+    assert.equal(afterRemoval.revision, originalRecovery.revision);
+    assert.equal(fs.readFileSync(source, 'utf8'), originalRecovery.text);
+
     await page.locator('.cm-content').click();
     await page.keyboard.press(modShortcut('End'));
     await page.keyboard.type(' Read cycle.');
@@ -522,13 +603,45 @@ async function holdRead(page, urlPattern) {
     await page.locator('#manuscript-comparison-cancel').click();
     assert.equal(fs.readFileSync(source, 'utf8'), '# Externally revised while reading\n');
     await page.locator('#manuscript-save').click();
+    const editorText = page.locator('.cm-content');
+    const beforeReplace = await editorText.innerText();
+    const proposedDraft = await conflictDraft.inputValue() + '\nComparison draft.';
+    await conflictDraft.fill(proposedDraft);
+    const replacePrompt = page.getByRole('dialog', {name: 'Replace the unsaved text in the editor with this draft?', exact: true});
+    const useDraft = replacePrompt.getByRole('button', {name: 'Use as draft', exact: true});
     await page.locator('#manuscript-comparison-use').click();
+    await replacePrompt.waitFor();
+    assert.equal(await editorText.innerText(), beforeReplace);
+    await replacePrompt.getByRole('button', {name: 'Cancel', exact: true}).click();
+    await replacePrompt.waitFor({state: 'hidden'});
+    assert.equal(await conflictDraft.inputValue(), proposedDraft);
+    assert.equal(await editorText.innerText(), beforeReplace);
+
+    await page.locator('#manuscript-comparison-use').click();
+    await replacePrompt.waitFor();
+    const revisedDraft = proposedDraft + '\nNew comparison edit.';
+    await conflictDraft.evaluate((field, value) => {
+      field.value = value;
+      field.dispatchEvent(new Event('input', {bubbles: true}));
+    }, revisedDraft);
+    await useDraft.click();
+    await replacePrompt.waitFor({state: 'hidden'});
+    assert.equal(await conflictDraft.isVisible(), true, 'The changed comparison stays open');
+    assert.equal(await conflictDraft.inputValue(), revisedDraft);
+    assert.equal(await editorText.innerText(), beforeReplace);
+
+    await page.locator('#manuscript-comparison-use').click();
+    await useDraft.click();
+    await conflictDraft.waitFor({state: 'hidden'});
+    assert.match(await editorText.innerText(), /New comparison edit\./);
+    assert.equal(fs.readFileSync(source, 'utf8'), '# Externally revised while reading\n');
     await page.locator('#manuscript-save').click();
     await page.waitForFunction(() => document.querySelector('#manuscript-save-status').dataset.state === 'saved');
     assert.match(fs.readFileSync(source, 'utf8'), /Later edits/);
     // Check the real nested scroller, including a second gesture after its initial scroll event.
     const scrollPage = await browser.newPage({viewport: {width: 1440, height: 900}});
     try {
+      await scrollPage.addInitScript(() => {window.confirm = async () => false;});
       fs.writeFileSync(source, '# A synthetic chapter\n\n' + 'A quiet morning beside the river.\n\n'.repeat(160));
       await scrollPage.goto(base);
       await scrollPage.locator('#manuscript-write').click();
@@ -547,15 +660,16 @@ async function holdRead(page, urlPattern) {
       await scrollPage.locator('#manuscript-comparison').waitFor({state: 'visible'});
       const compareEditable = scrollPage.locator('#manuscript-comparison textarea:not([readonly])');
       await compareEditable.fill(await compareEditable.inputValue() + '\nUnsaved backdrop edit.');
-      let backdropConfirmFired = false;
-      scrollPage.once('dialog', dialog => { backdropConfirmFired = true; dialog.dismiss(); });
+      const discardPrompt = scrollPage.getByRole('dialog', {name: 'Discard changes to this comparison draft?', exact: true});
       await scrollPage.mouse.click(4, 4);
-      assert.equal(backdropConfirmFired, true, 'Backdrop click on dirty comparison dialog must prompt before discarding edits');
+      await discardPrompt.waitFor();
+      await discardPrompt.getByRole('button', {name: 'Cancel', exact: true}).click();
+      await discardPrompt.waitFor({state: 'hidden'});
       assert.equal(await scrollPage.locator('#manuscript-comparison').evaluate(node => node.open), true, 'Dismissing discard prompt keeps comparison dialog open');
       assert.match(await compareEditable.inputValue(), /Unsaved backdrop edit\./);
-      scrollPage.once('dialog', dialog => dialog.accept());
       await scrollPage.mouse.click(4, 4);
-      assert.equal(await scrollPage.locator('#manuscript-comparison').evaluate(node => node.open), false, 'Accepting discard prompt closes comparison dialog');
+      await discardPrompt.getByRole('button', {name: 'Discard changes', exact: true}).click();
+      await scrollPage.locator('#manuscript-comparison').waitFor({state: 'hidden'});
     } finally {
       await scrollPage.close();
     }

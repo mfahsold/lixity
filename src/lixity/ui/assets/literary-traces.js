@@ -114,29 +114,33 @@
     if (!data.reviews.available) return;
     const box = add(card,"details",null,"panel-disclosure lt-choice");
     const summary = add(box,"summary");
+    let draftRole, draftStatus, inFlight = false;
     const role = group.kind && select(box,label("role"),
-      ["review","voice","perception","distance"].map(k => [k,label(k)]), changed);
-    const state = select(box,label("decision"),["open","reviewed","keep"].map(k => [k,decisionLabel(k)]),changed);
+      ["review","voice","perception","distance"].map(k => [k,label(k)]), value => {
+        draftRole = value;
+        changed();
+      });
+    const state = select(box,label("decision"),["open","reviewed","keep"].map(k => [k,decisionLabel(k)]), value => {
+      draftStatus = value;
+      changed();
+    });
     feedback ||= add(box,"span",null,"ctl-note");
     feedback.setAttribute("role","status");
-    let dirty = false, inFlight = false;
     function changed() {
-      dirty = true;
       feedback.textContent = "";
       sync();
     }
     function sync() {
       const saved = decision(scope,hit);
       summary.textContent = decisionText(saved);
-      if (!dirty) {
-        state.value = saved.status === "recheck" ? "open" : saved.status;
-        state.dataset.help = label("decision") + " · " + state.selectedOptions[0].text;
-        if (role) {
-          role.value = saved.role;
-          role.dataset.help = label("role") + " · " + role.selectedOptions[0].text;
-        }
+      state.value = draftStatus ?? (saved.status === "recheck" ? "open" : saved.status);
+      state.dataset.help = label("decision") + " · " + state.selectedOptions[0].text;
+      if (role) {
+        role.value = draftRole ?? saved.role;
+        role.dataset.help = label("role") + " · " + role.selectedOptions[0].text;
       }
-      save.disabled = !data.reviews.available || inFlight || (!dirty && saved.status !== "recheck");
+      save.disabled = !data.reviews.available || inFlight ||
+        (draftRole === undefined && draftStatus === undefined && saved.status !== "recheck");
     }
     const save = button(box,label("save"),async () => {
       const evidence = verifiedPassage(hit);
@@ -145,7 +149,7 @@
         return;
       }
       const focused = document.activeElement === save;
-      inFlight = dirty = true;
+      inFlight = true;
       save.disabled = state.disabled = true;
       if (role) role.disabled = true;
       const choice = {schema_version:"lixity-trace-choice/2",scope,index,start,end,source:digest,
@@ -153,7 +157,7 @@
         literal:Boolean(group.literal),revision:data.reviews.revision,
         role:role?.value || decision(scope,hit).role,status:state.value};
       try {
-        await writeReview({literary_traces:"save",choice},feedback,"saved",() => { dirty = false; });
+        await writeReview({literary_traces:"save",choice},feedback,"saved",() => { draftRole = draftStatus = undefined; });
       } finally {
         inFlight = false;
         state.disabled = false;

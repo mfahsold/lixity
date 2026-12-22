@@ -267,6 +267,35 @@ with LoopbackServer(handler) as server:
     if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
     const reviewed = (await openTraces("markers")).locator(".lt-choice").first();
     await reviewed.locator("summary").filter({hasText:"Bewusst beibehalten · Erzählstimme"}).waitFor();
+    const parallelQueue = await openTraces("queue");
+    const parallelForm = parallelQueue.locator("article").filter({hasText:"Der Hafen riecht nach Salz"}).locator(".lt-choice");
+    await parallelForm.locator("summary").click();
+    const parallelStatus = parallelForm.getByRole("combobox",{name:"Prüfstand"});
+    await parallelStatus.selectOption("reviewed");
+
+    await openTraces("markers");
+    await reviewed.locator("summary").click();
+    const markerRole = reviewed.getByRole("combobox",{name:"Meine Lesart"});
+    const saveMarker = reviewed.getByRole("button",{name:"Entscheidung speichern"});
+    await markerRole.selectOption("distance");
+    await saveMarker.click();
+    await reviewed.locator("summary").filter({hasText:"Bewusst beibehalten · Distanzierung"}).waitFor();
+
+    await openTraces("queue");
+    assert.equal(await parallelStatus.inputValue(),"reviewed");
+    assert.equal(await parallelForm.getByRole("combobox",{name:"Meine Lesart"}).inputValue(),"distance");
+    await parallelForm.getByRole("button",{name:"Entscheidung speichern"}).click();
+    await parallelForm.locator("summary").filter({hasText:"Geprüft · Distanzierung"}).waitFor();
+    const reviewDir = path.join(dir,"trace-reviews");
+    const reviewFile = path.join(reviewDir,fs.readdirSync(reviewDir).find(name=>name.endsWith(".json")));
+    assert.deepEqual(JSON.parse(fs.readFileSync(reviewFile,"utf8")).items.map(({role,status})=>[role,status]),
+      [["distance","reviewed"]]);
+
+    await openTraces("markers");
+    await markerRole.selectOption("voice");
+    await reviewed.getByRole("combobox",{name:"Prüfstand"}).selectOption("keep");
+    await saveMarker.click();
+    await reviewed.locator("summary").filter({hasText:"Bewusst beibehalten · Erzählstimme"}).waitFor();
     const motifs = await openTraces("motifs");
     const choice = motifs.locator(".lt-choice").first();
     await choice.locator("summary").click();
@@ -431,8 +460,6 @@ with LoopbackServer(handler) as server:
     await mark.waitFor();
     assert.equal(await mark.innerText(),"riecht");
     await p.locator("#motif-selection-bar button").last().click();
-    const reviewDir = path.join(dir,"trace-reviews");
-    const reviewFile = path.join(reviewDir,fs.readdirSync(reviewDir).find(name=>name.endsWith(".json")));
     const persisted = fs.readFileSync(reviewFile);
     const damaged = "{damaged";
     fs.writeFileSync(reviewFile,damaged);

@@ -215,16 +215,29 @@
     });
   }, L('editor_review_draft_help'), {icon: 'rotate-ccw'});
   const downloadBtn = button(text(10), 'manuscript-download', download, L('editor_download_draft_help'), {icon: 'download'});
-  const discardBtn = button(text(12), 'manuscript-discard', async () => {
-    if (!recovery.value || !confirm(text(12) + '?')) return;
-    try {await request('/manuscript-edit-discard', {document: snapshot.document, id: recovery.value}); await refreshRecovery();}
-    catch (error) {show('error', error.message);}
+  const recoveryToken = () => recovery.selectedOptions[0]?.dataset.token;
+  const discardBtn = button(text(12), 'manuscript-discard', () => {
+    const expectedToken = recoveryToken();
+    if (!recovery.value || !expectedToken) return;
+    return readVersion(async ({selected, isCurrent}) => {
+      const manuscript = snapshot.document, identity = projectIdentity();
+      const current = () => isCurrent() && snapshot.document === manuscript && projectIdentity() === identity;
+      if (!await LixityComponents.confirmAction(text(12) + '?', text(12)) || !current() ||
+          recoveryToken() !== expectedToken) return;
+      try {
+        await request('/manuscript-edit-discard', {document: manuscript, id: selected, expected_token: expectedToken});
+      } catch (error) {
+        if (!error.conflict) throw error;
+        if (current()) show('error', L('editor_recovery_changed'));
+      }
+      if (current()) await refreshRecovery();
+    });
   }, text(12), {icon: 'trash-2'});
   function syncRecoveryActions() {
     const hasSelection = Boolean(recovery.value);
     recoverBtn.hidden = !hasSelection;
     recoverBtn.disabled = dirty;
-    discardBtn.hidden = !hasSelection;
+    discardBtn.hidden = !hasSelection || !recoveryToken();
     recoveryNote.hidden = !hasSelection || !dirty;
     if (recoveryNote.hidden) recovery.removeAttribute('aria-describedby');
     else recovery.setAttribute('aria-describedby', recoveryNote.id);
@@ -432,11 +445,19 @@
   let historyOrigin = null;
   let comparisonTimer = 0, comparisonRequest = null, comparisonSettings = null;
   const comparisonDirty = () => comparison.open && comparisonFields[2].field.value !== comparisonOriginal;
-  function closeComparison() {
-    if (!comparisonDirty() || confirm(L('editor_compare_discard_confirm'))) {
-      comparison.close();
-      if (versions.open && !section.hidden) compareBtn.focus({preventScroll: true});
-    }
+  async function confirmComparison(question, action) {
+    const compared = comparisonSnapshot, draft = comparisonFields[2].field.value;
+    const workspace = workspaceGeneration, identity = projectIdentity();
+    return await LixityComponents.confirmAction(question, action) && comparison.open &&
+      comparisonSnapshot === compared && comparisonFields[2].field.value === draft &&
+      workspaceGeneration === workspace && projectIdentity() === identity;
+  }
+  async function closeComparison() {
+    if (!comparison.open) return;
+    if (comparisonDirty() && !await confirmComparison(
+      L('editor_compare_discard_confirm'), L('research_dossier_changes_discard'))) return;
+    comparison.close();
+    if (versions.open && !section.hidden) compareBtn.focus({preventScroll: true});
   }
   comparisonClose.addEventListener('click', closeComparison);
   comparison.addEventListener('cancel', event => {event.preventDefault(); closeComparison();});
@@ -455,10 +476,16 @@
     }
     notifyDesktopDirty();
   });
-  const comparisonUse = button(comparisonWords[5], 'manuscript-comparison-use', () => {
-    if (!comparisonSnapshot || inflight) return;
+  const comparisonUse = button(comparisonWords[5], 'manuscript-comparison-use', async () => {
+    if (!comparison.open || !editor || section.hidden || !comparisonSnapshot || inflight) return;
     const proposed = comparisonFields[2].field.value;
-    if (dirty && editor.text() !== proposed && !confirm(L('editor_compare_replace_unsaved'))) return;
+    if (dirty && editor.text() !== proposed) {
+      const before = generation, original = snapshot, revision = snapshot.revision;
+      const save = pending, conflict = saveConflict;
+      if (!await confirmComparison(L('editor_compare_replace_unsaved'), comparisonWords[5]) ||
+          inflight || closing || section.hidden || generation !== before || snapshot !== original ||
+          snapshot.revision !== revision || pending !== save || saveConflict !== conflict) return;
+    }
     paused = true; pending = null; saveConflict = false; snapshot = comparisonSnapshot; comparisonSnapshot = null;
     editor.replace(proposed); dirty = true;
     // Collapse the preview highlight so typing continues after the change.
@@ -580,6 +607,7 @@
   document.addEventListener('click', event => {
     // Save opens Versions for a conflict. Let its comparison request finish.
     if (saveConflict && retry.contains(event.target)) return;
+    if (event.target.closest?.('#action-confirmation')) return;
     if (versions.open && !versions.contains(event.target) && !comparison.contains(event.target)) versions.open = false;
   });
   contextGroup.append(reload);
@@ -1350,6 +1378,7 @@
       const name = row.kind === 'draft' ? L('editor_compare_draft') : text(8);
       const option = new Option(name + ' · ' + recoveryDate.format(new Date(row.created * 1000)) + ' · ' + row.id.slice(0, 8), row.id);
       option.dataset.kind = row.kind;
+      if (typeof row.token === 'string') option.dataset.token = row.token;
       recovery.append(option);
       if (row.id === selected) recovery.value = selected;
     });

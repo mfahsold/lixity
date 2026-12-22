@@ -16,6 +16,11 @@ Changes in development and the current release. Earlier entries are in the
   marker removal against a changed manuscript.
 - Ask for a fresh reading when a saved language cue's quotation
   context changes around an unchanged passage.
+- Preserve a newer role when saving a draft change to the review status of
+  the same reading from another view.
+- Confirm removal of a recovery copy, closing an edited comparison and
+  replacing unsaved editor text in the browser and desktop app. Protect a
+  recovery copy that changes while its confirmation is open.
 - Keep the selected passage visible when WebKit lays out skipped chapters
   during a jump from analysis to the manuscript.
 - Keep the dossier transfer button clear of the focused selection's help and

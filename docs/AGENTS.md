@@ -125,7 +125,11 @@ author intent, never merely an analysis result.
 source. Its response includes document identity, original-byte revision, kind and
 normalized text. Unknown, repeated or empty query parameters are rejected.
 `POST /api/manuscript-edit-discard` with `document` and `id` explicitly
-deletes that recovery copy. The same Host/Origin checks protect these operations.
+deletes that recovery copy. Pass `expected_token` from the row's `token` in the
+recovery list to pin the exact retained copy. If the row changes or disappears,
+the guarded request returns HTTP 409 with `conflict: true` before deleting.
+An unreadable or oversized recovery row has `token: null`.
+The same Host/Origin checks protect these operations.
 
 `POST /api/manuscript-compare` accepts `document`, the current
 file's `revision`, `base_text` and `draft_text` as strings. An optional

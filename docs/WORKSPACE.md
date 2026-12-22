@@ -251,7 +251,8 @@ the editor unchanged. The retained copy remains available in **Versions**.
    text in the editor** to copy from your current working text when there are
    unsaved changes. **Use as draft** brings your candidate into the editor with
    autosave paused. Lixity asks before replacing different unsaved text or
-   closing a comparison with edits.
+   closing a comparison with edits. **Cancel** in that confirmation keeps both
+   the comparison draft and the editor text.
 3. Choose **Save this draft** to apply the result. The save checks the exact
    file revision shown in the comparison. If the file changed again, open a
    fresh comparison before trying to save.
@@ -275,6 +276,8 @@ alongside your working text. **Download draft** saves a separate Markdown copy
 of the text currently in the editor. For saved versions identified by their
 SHA-256 checksum, Lixity verifies the retained bytes before loading the text.
 A mismatch leaves the manuscript and recovery copy untouched.
+**Remove recovery copy** asks for confirmation. If the selected copy changes
+while the prompt is open, Lixity refreshes the list so you can review it again.
 
 Recovery lives in `.lixity/editing/recovery.sqlite3`, with up to 20 previous source
 versions and eight unresolved drafts per document. Unresolved drafts are not
@@ -356,6 +359,9 @@ old decision** on the outdated entry to clear it from the review list. Any
 new decision and existing dossier entries stay available. See the
 [method](METHODS.md#literary-traces) and [interpretation limits](STABILITY.md#literary-traces)
 for the sampling and scene correspondence rules.
+
+When you edit only the review status, your saved reading stays current even if
+you changed it in another view while the status was still a draft.
 
 ## Dashboard workflow
 

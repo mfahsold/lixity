@@ -82,6 +82,7 @@ RECOVERY_VERSION_LIMIT = 20
 # The saved original can be committed immediately before the pruning transaction.
 RECOVERY_BACKUP_VERSION_LIMIT = RECOVERY_VERSION_LIMIT + 1
 RECOVERY_ID = re.compile(r"[a-f0-9]{32,64}\Z")
+RECOVERY_TOKEN = re.compile(r"[a-f0-9]{64}\Z")
 _MAX_CHAPTER_SIMILARITY_PAIRS = 16_384
 _RECOVERY_SCHEMA_VERSION = 3
 _RECOVERY_BUSY_TIMEOUT = 5.0
@@ -159,6 +160,11 @@ def _editor_bytes(text: str) -> bytes:
 
 def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _recovery_token(document: str, row: sqlite3.Row, content_digest: str) -> str:
+    identity = (document, row["id"], row["kind"], row["created"], row["base_revision"], content_digest)
+    return _digest(json.dumps(identity, separators=(",", ":")).encode())
 
 
 def _decode(data: bytes) -> tuple[str, str, bytes]:
@@ -481,6 +487,26 @@ class ManuscriptStore:
     def _lock(self) -> RLock:
         return self._state_lock
 
+    def _recovery_entries(self, db: sqlite3.Connection) -> list[dict[str, Any]]:
+        # A current version ID already binds its bytes. Read bounded content only for
+        # drafts and older opaque version IDs. Guarded deletion verifies the bytes.
+        base = "base_revision" if self._recovery_schema_version(db) >= 3 else "NULL AS base_revision"
+        rows = db.execute(
+            "SELECT id, kind, created, "  # noqa: S608 - base selects a fixed column expression.
+            "CASE WHEN typeof(content) = 'blob' AND length(content) <= ? THEN "
+            "CASE WHEN kind = 'version' AND length(id) = 64 THEN id ELSE content END "
+            "END AS identity, "
+            f"{base} FROM recovery WHERE document=? ORDER BY created DESC",
+            (MAX_TEXT_BYTES, self.document),
+        )
+        entries = []
+        for row in rows:
+            identity = row["identity"]
+            content_digest = _digest(identity) if isinstance(identity, bytes) else identity
+            token = _recovery_token(self.document, row, content_digest) if content_digest is not None else None
+            entries.append({"id": row["id"], "kind": row["kind"], "created": row["created"], "token": token})
+        return entries
+
     def open(self) -> dict[str, Any]:
         with self._lock():
             data = self._read()
@@ -490,8 +516,7 @@ class ManuscriptStore:
                                               "drafts": None, "versions": None}
             if self._database_exists():
                 with closing(self._database(readonly=True)) as db:
-                    recovery = [{"id": row["id"], "kind": row["kind"], "created": row["created"]}
-                                for row in db.execute("SELECT id,kind,created FROM recovery WHERE document=? ORDER BY created DESC", (self.document,))]
+                    recovery = self._recovery_entries(db)
                     recovery_store = _recovery_summary(db, self._database_path)
             log_event(logger, "manuscript_open", level=logging.DEBUG, bytes=len(data), recovery=len(recovery))
             return {"schema_version": "lixity-editor/1", "document": self.document,
@@ -674,14 +699,29 @@ class ManuscriptStore:
         log_event(logger, "manuscript_save", changed=parent is not None, bytes=len(candidate))
         return response
 
-    def discard(self, identifier: str) -> None:
+    def discard(self, identifier: str, *, expected_token: str | None = None) -> None:
         """Explicitly remove a selected recovery copy, never the manuscript."""
         if not RECOVERY_ID.fullmatch(identifier):
             raise ValueError("Invalid recovery identifier")
+        if expected_token is not None and not RECOVERY_TOKEN.fullmatch(expected_token):
+            raise ValueError("Invalid recovery token")
+        stale = "The selected recovery copy changed or is no longer available"
         with self._operation_lock, self._lock():
             if not self._database_exists():
+                if expected_token is not None:
+                    raise EditConflict(stale)
                 return
             with closing(self._database()) as db, db:
+                if expected_token is not None:
+                    db.execute("BEGIN IMMEDIATE")
+                    row = db.execute(
+                        _SELECT_RECOVERY_CONTENT + ", id, kind, created, base_revision "
+                        "FROM recovery WHERE document=? AND id=?",
+                        (MAX_TEXT_BYTES, self.document, identifier),
+                    ).fetchone()
+                    if (row is None or not isinstance(row["content"], bytes)
+                            or _recovery_token(self.document, row, _digest(row["content"])) != expected_token):
+                        raise EditConflict(stale)
                 db.execute("DELETE FROM recovery WHERE document=? AND id=?", (self.document, identifier))
         log_event(logger, "manuscript_discard", kind="recovery")
 
