@@ -163,15 +163,17 @@ def _click(node: Any, coordinates: int) -> None:
             return
     except (LookupError, NotImplementedError, RuntimeError):
         pass
+    _click_at_bounds(node, coordinates)
+
+
+def _click_at_bounds(node: Any, coordinates: int) -> None:
     bounds = node.queryComponent().getExtents(coordinates)
     x = bounds.x + bounds.width // 2
     y = bounds.y + bounds.height // 2
-    subprocess.run(  # noqa: S603 - fixed QA tool and coordinates from the isolated X11 session
-        ["/usr/bin/xdotool", "mousemove", str(x), str(y), "click", "1"], check=True,
-    )
+    _x11_input("mousemove", str(x), str(y), "click", "1")
 
 
-def _keyboard(*arguments: str) -> None:
+def _x11_input(*arguments: str) -> None:
     subprocess.run(  # noqa: S603 - fixed QA tool and synthetic input in a private X11 session
         ["/usr/bin/xdotool", *arguments], check=True, timeout=5,
     )
@@ -195,12 +197,12 @@ def _writing_journey(wait_for: Any, click: Any, output: Path) -> None:
     wait_for("writing-editor", "Manuscript", exact=True, focused=True, editor=True)
 
     # Typing without moving the caret proves where the reader placed it.
-    _keyboard("type", "--clearmodifiers", "--delay", "15", WRITING_INSERTION)
-    _keyboard("key", "--clearmodifiers", "Return", "Return", "Up", "Up", "Home", "Shift+End", "Shift+F10")
+    _x11_input("type", "--clearmodifiers", "--delay", "15", WRITING_INSERTION)
+    _x11_input("key", "--clearmodifiers", "Return", "Return", "Up", "Up", "Home", "Shift+End", "Shift+F10")
     wait_for("writing-format-menu", "Bold", exact=True, focused=True)
-    _keyboard("key", "--clearmodifiers", "Return")
+    _x11_input("key", "--clearmodifiers", "Return")
     wait_for("writing-editor-after-format", "Manuscript", exact=True, focused=True, editor=True)
-    _keyboard("key", "--clearmodifiers", "ctrl+s")
+    _x11_input("key", "--clearmodifiers", "ctrl+s")
 
     insertion = f"**{WRITING_INSERTION}**\n\n"
     expected = WRITING_SOURCE.replace(WRITING_ANCHOR, insertion + WRITING_ANCHOR).encode()
@@ -220,19 +222,18 @@ def _writing_journey(wait_for: Any, click: Any, output: Path) -> None:
     print(json.dumps({"writing_expected_return_line": line, "writing_return_highlight_painted": True}), flush=True)
 
 
-def _scene_journey(wait_for: Any, click: Any, verify_witness: Any) -> None:
+def _scene_journey(wait_for: Any, click: Any, click_at_bounds: Any, verify_witness: Any) -> None:
     wait_for("scene-analysis-off", "Analysis", button=True, pressed=False)
     click(wait_for("scene-overview", "Analysis overview", exact=True))
     click(wait_for("scene-compare", "Compare chapters", exact=True))
     click(wait_for("scene-matrix", "Chapter matrix", exact=True))
     click(wait_for("scene-revisions", "Revisions", exact=True))
 
-    # The fixture has three changed chapters. The second contains the split.
+    # WebKit's menu items exist before the GTK popup. Wait for its separate, visible rows.
     click(wait_for("scene-chapter", "Chapter changes", exact=True, role_name="combo box"))
-    _keyboard("key", "--clearmodifiers", "Home", "Down", "Return")
-    # The first comparison level covers the whole chapter. The split is the second.
+    click_at_bounds(wait_for("scene-chapter-option", "25 · Station 23 ·", prefix=True, role_name="table cell"))
     click(wait_for("scene-scope", "Compare by", exact=True, role_name="combo box"))
-    _keyboard("key", "--clearmodifiers", "Home", "Down", "Return")
+    click_at_bounds(wait_for("scene-scope-option", SCENE_SPLIT, exact=True, role_name="table cell"))
     click(wait_for("scene-second-witness", SCENE_DESTINATION, button=True, bring_into_view=True))
     navigator = wait_for("scene-reader-position", f"{SCENE_SPLIT} · 2 / 2", exact=True, role_name="article")
     toggle = wait_for("scene-reader-analysis-off", "Analysis", button=True, pressed=False)
@@ -332,7 +333,7 @@ def _dossier_journey(wait_for: Any, click: Any, output: Path, project: Path) -> 
         trigger.queryComponent().grabFocus()
         wait_for(f"dossier-{name}-trigger-focused", withdraw, button=True, focused=True, scope=frame)
         require_foreground()
-        _keyboard("key", "--clearmodifiers", "Return")
+        _x11_input("key", "--clearmodifiers", "Return")
         return wait_for(f"dossier-{name}-prompt", question, exact=True, role_name="dialog", scope=frame)
 
     click_current(wait_for("dossier-research", "Research", exact=True, role_name="page tab", scope=frame))
@@ -558,7 +559,12 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         _writing_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), output)
         return
     if stage == "scene":
-        _scene_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), verify_scene_witness)
+        _scene_journey(
+            wait_for_visible,
+            lambda node: _click(node, pyatspi.DESKTOP_COORDS),
+            lambda node: _click_at_bounds(node, pyatspi.DESKTOP_COORDS),
+            verify_scene_witness,
+        )
         return
     if stage == "dossier":
         _dossier_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), output, sample.parent)
