@@ -5,8 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
-- Remove an outdated reading from the review queue after confirming which
-  saved decision to discard. Preserve other readings and dossier entries.
+- Remove an outdated reading from the review queue after an explicit
+  confirmation in the browser or desktop app. Preserve other readings and
+  dossier entries.
 - Keep the selected passage visible when WebKit lays out skipped chapters
   during a jump from analysis to the manuscript.
 - Keep the dossier transfer button clear of the focused selection's help and

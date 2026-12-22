@@ -492,26 +492,88 @@ with LoopbackServer(handler) as server:
     const oldChoice = revisedQueue.locator('article[data-review-state="changed"]');
     const newChoice = revisedQueue.locator('article[data-review-state="current"]').filter({hasText:"nach Holz"});
     await newChoice.locator("summary").filter({hasText:"Bewusst beibehalten"}).waitFor();
-    const discard = oldChoice.getByRole("button",{name:"Alte Entscheidung entfernen"});
-    assert.equal(await newChoice.getByRole("button",{name:"Alte Entscheidung entfernen"}).count(),0);
-    await discard.focus();
+    const discardName = "Alte Entscheidung entfernen";
+    const discard = oldChoice.getByRole("button",{name:discardName,exact:true});
+    assert.equal(await newChoice.getByRole("button",{name:discardName,exact:true}).count(),0);
+    const discardDialog = p.getByRole("dialog",{name:"Diese Entscheidung aus der Prüfliste entfernen?",exact:true});
+    const cancelDiscard = discardDialog.getByRole("button",{name:"Abbrechen",exact:true});
+    const confirmDiscard = discardDialog.getByRole("button",{name:discardName,exact:true});
+    const isDiscard = request => request.url().endsWith("/api/analysis-review") &&
+      request.method() === "POST" && request.postDataJSON()?.literary_traces === "discard";
+    const discardRequests = [];
+    p.on("request",request => {
+      if (isDiscard(request)) discardRequests.push(request.postDataJSON().discard);
+    });
     const beforeDiscard = fs.readFileSync(reviewFile);
     const researchHead = path.join(dir,"research","HEAD.json");
     const beforeResearch = fs.readFileSync(researchHead);
-    p.once("dialog", dialog => dialog.dismiss());
-    await discard.press("Enter");
-    assert.deepEqual(fs.readFileSync(reviewFile),beforeDiscard);
-    await p.route(route, req => req.fulfill({status:409,json:{ok:false}}), {times:1});
-    p.once("dialog", dialog => dialog.accept());
-    await discard.press("Enter");
+
+    async function openDiscard() {
+      await discard.press("Enter");
+      await discardDialog.waitFor();
+      assert(await discardDialog.evaluate(el=>el.matches("dialog[open]:modal")));
+      await cancelDiscard.and(p.locator(":focus")).waitFor();
+    }
+
+    async function assertCancelledDiscard() {
+      await discardDialog.waitFor({state:"hidden"});
+      await discard.and(p.locator(":focus")).waitFor();
+      await oldChoice.waitFor();
+      assert.equal(discardRequests.length,0);
+      assert.deepEqual(fs.readFileSync(reviewFile),beforeDiscard);
+    }
+
+    await openDiscard();
+    await cancelDiscard.click();
+    await assertCancelledDiscard();
+    await openDiscard();
+    await p.keyboard.press("Escape");
+    await assertCancelledDiscard();
+
+    const context = await p.evaluate(() => ({
+      api:document.body.dataset.api || "",
+      token:document.body.dataset.manuscriptProjectToken
+    }));
+    const reviewUrl = new URL(context.api + "/analysis-review",p.url());
+    const postReview = payload => p.request.post(reviewUrl.href,{
+      headers:{Origin:reviewUrl.origin},data:{project_token:context.token,...payload}
+    });
+    await openDiscard();
+    const loaded = await postReview({literary_traces:"read"});
+    assert.equal(loaded.status(),200);
+    const fresh = await loaded.json();
+    const motif = fresh.motifs.find(group=>group.name === "Boot" && group.configured);
+    const [index,start,end] = motif.hits.at(-1);
+    const competing = await postReview({
+      literary_traces:"save",choice:{
+        schema_version:"lixity-trace-choice/2",source:fresh.source_sha256,analysis:fresh.reviews.analysis,
+        revision:fresh.reviews.revision,paragraph:fresh.reviews.evidence[index][0],
+        scope:JSON.stringify(["motifs",null,null,motif.name,true]),
+        index,start,end,role:"review",status:"reviewed"
+      }
+    });
+    assert.equal(competing.status(),200,await competing.text());
+    const competingRevision = (await competing.json()).revision;
+    const afterCompetingSave = fs.readFileSync(reviewFile);
+    assert.notDeepEqual(afterCompetingSave,beforeDiscard);
+    const staleDiscard = p.waitForResponse(response=>isDiscard(response.request()));
+    await confirmDiscard.click();
+    assert.equal((await staleDiscard).status(),409);
     await revisedQueue.getByText(/Prüfstand neu geladen/).waitFor();
-    assert.deepEqual(fs.readFileSync(reviewFile),beforeDiscard);
-    p.once("dialog", dialog => dialog.accept());
-    await discard.press("Enter");
+    await discardDialog.waitFor({state:"hidden"});
+    assert.equal(discardRequests[0].revision,fresh.reviews.revision);
+    assert.deepEqual(fs.readFileSync(reviewFile),afterCompetingSave);
+    await oldChoice.waitFor();
+
+    await openDiscard();
+    const acceptedDiscard = p.waitForResponse(response=>isDiscard(response.request()));
+    await confirmDiscard.click();
+    assert.equal((await acceptedDiscard).status(),200);
     const discardNotice = revisedQueue.getByText("Alte Entscheidung entfernt.",{exact:true});
-    await discardNotice.waitFor();
+    await discardNotice.and(p.locator(":focus")).waitFor();
     await oldChoice.waitFor({state:"detached"});
-    assert(await discardNotice.evaluate(el=>el === document.activeElement));
+    assert.equal(discardRequests.length,2);
+    assert.equal(discardRequests[1].revision,competingRevision);
     assert.equal(fs.readFileSync(file,"utf8"),revised);
     assert.deepEqual(fs.readFileSync(researchHead),beforeResearch);
     await p.reload();

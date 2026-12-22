@@ -699,6 +699,28 @@
     draw();
   }
 
+  function confirmDiscard() {
+    const dialog = add(document.body, "dialog", null, "lixity-modal");
+    const form = add(dialog, "form", null, "modal-card");
+    form.method = "dialog";
+    const header = add(form, "div", null, "modal-header");
+    const heading = add(header, "h2", label("queue_discard_confirm"));
+    heading.id = "trace-discard-heading";
+    dialog.setAttribute("aria-labelledby", heading.id);
+    const actions = add(form, "div", null, "modal-footer");
+    const cancel = add(actions, "button", uiLabel("modal_cancel"), "ctl");
+    cancel.value = "cancel";
+    cancel.autofocus = true;
+    add(actions, "button", label("queue_discard"), "ctl primary").value = "discard";
+    return new Promise(resolve => {
+      dialog.addEventListener("close", () => {
+        dialog.remove();
+        resolve(dialog.returnValue === "discard");
+      }, {once:true});
+      dialog.showModal();
+    });
+  }
+
   function reviewQueueRow(status, feedback, entry) {
     const {item, state, hit} = entry;
     const row = document.createElement("article");
@@ -721,11 +743,11 @@
       const remove = button(row,label("queue_discard"),async () => {
         const index = data.reviews.queue.indexOf(entry);
         if (saving || !current() || !data.reviews.available || index < 0) return;
-        if (!window.confirm(label("queue_discard_confirm"))) return;
+        const discard = {source:digest,analysis:data.reviews.analysis,revision:data.reviews.revision,entry:index};
         const focused = document.activeElement === remove;
+        if (!await confirmDiscard() || saving || !current() || !remove.isConnected) return;
         remove.disabled = true;
         try {
-          const discard = {source:digest,analysis:data.reviews.analysis,revision:data.reviews.revision,entry:index};
           await writeReview({literary_traces:"discard",discard},feedback,"queue_discarded");
         } finally {
           remove.disabled = false;
