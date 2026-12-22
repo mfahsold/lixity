@@ -171,6 +171,11 @@ def _dossier_edit_action(args: argparse.Namespace, record_id: str | None) -> dic
 
     if not any(value is not None for value in (args.export_edit, args.edit_file, args.output)):
         return None
+    fields = ("title", "file", "body", "tags", "evidence", "geography", "language", "section")
+    if any(getattr(args, field, None) is not None for field in fields) or args.summary or args.omit_citations:
+        raise ResearchError(
+            "Edit documents cannot be combined with ordinary dossier fields or bounded reads"
+        )
     edit_files = (
         args.edit_file
         if isinstance(args.edit_file, list)
@@ -182,6 +187,11 @@ def _dossier_edit_action(args: argparse.Namespace, record_id: str | None) -> dic
         if not args.prepare:
             raise ResearchError(
                 "Multi-file dossier reconciliation requires --prepare --edit-file PATH ..."
+            )
+        if record_id or args.base_revision is not None or args.resolve:
+            raise ResearchError(
+                "Multi-file dossier preparation reads each ID and base revision from its file; "
+                "use --resolve with a single selected dossier"
             )
         if any(
             (
@@ -196,6 +206,8 @@ def _dossier_edit_action(args: argparse.Namespace, record_id: str | None) -> dic
             raise ResearchError(
                 "Multi-file dossier edit preparation requires --prepare without other revision modes"
             )
+        if args.output is not None and (not args.change_kind or not args.reason):
+            raise ResearchError("A reviewed output packet requires --change-kind and --reason")
         batch_preview = prepare_dossier_edits(
             args.project,
             edit_files,
@@ -204,8 +216,6 @@ def _dossier_edit_action(args: argparse.Namespace, record_id: str | None) -> dic
             actor=args.actor,
         )
         if args.output is not None:
-            if not args.change_kind or not args.reason:
-                raise ResearchError("A reviewed output packet requires --change-kind and --reason")
             packet = batch_preview.get("batch_packet")
             if not isinstance(packet, dict) or not batch_preview["ready"]:
                 raise ResearchError(
@@ -221,15 +231,6 @@ def _dossier_edit_action(args: argparse.Namespace, record_id: str | None) -> dic
 
     if not record_id:
         raise ResearchError("A selected dossier ID is required for edit export or preparation")
-    fields = ("title", "file", "body", "tags", "evidence", "geography", "language", "section")
-    if (
-        any(getattr(args, field, None) is not None for field in fields)
-        or args.summary
-        or args.omit_citations
-    ):
-        raise ResearchError(
-            "Edit documents cannot be combined with ordinary dossier fields or bounded reads"
-        )
     if args.export_edit is not None:
         if any(
             (
@@ -582,6 +583,10 @@ def _revision_action(args: argparse.Namespace) -> dict[str, Any] | None:
     if bounded_dossier:
         # The ordinary dossier branch owns bounded details for every selector.
         return None
+    if kind == "dossier" and args.revision is None:
+        from .dossier_metrics import DossierMetricsSource
+
+        return api.get_record(args.project, kind, record_id, metrics_source=DossierMetricsSource())
     return api.get_record(args.project, kind, record_id, revision=args.revision)
 
 

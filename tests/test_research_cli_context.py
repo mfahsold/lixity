@@ -64,6 +64,48 @@ def test_explicit_project_is_authoritative_even_with_another_valid_cwd(project, 
     assert files(tmp_path) == before
 
 
+@pytest.mark.parametrize("explicit_project", [False, True])
+@pytest.mark.parametrize("explicit_manuscript", [False, True])
+def test_review_verifies_passage_records_once(project, evidence, monkeypatch, explicit_project, explicit_manuscript):
+    _source, _source_id, passage, _claim = evidence
+    (project / "lixity.toml").write_text('manuscript = "draft.md"\n', encoding="utf-8")
+    (project / "draft.md").write_text("# Chapter\n\nThe reading room had one door.\n", encoding="utf-8")
+    repository = Repository(project)
+    entry = next(entry for entry in repository.snapshot().manifest.entries if entry.ref.id == passage)
+    passage_path = repository.record_path(entry)
+    read_bytes = Repository._read_bytes
+    passage_reads = []
+
+    def track_read(repo, path, **kwargs):
+        if str(path) == str(passage_path):
+            passage_reads.append(path)
+        return read_bytes(repo, path, **kwargs)
+
+    monkeypatch.setattr(Repository, "_read_bytes", track_read)
+    monkeypatch.chdir(project)
+    project_flag = ("--project", str(project)) if explicit_project else ()
+    manuscript = ("draft.md",) if explicit_manuscript else ()
+    status, output, errors = run_cli("review-manuscript", *manuscript, *project_flag)
+    assert status == 0 and not errors
+    assert json.loads(output)["source_path"] == "draft.md"
+    assert len(passage_reads) == 1
+
+
+def test_review_still_rejects_bad_archive_records(project, evidence, monkeypatch):
+    _source, _source_id, passage, _claim = evidence
+    (project / "lixity.toml").write_text('manuscript = "draft.md"\n', encoding="utf-8")
+    (project / "draft.md").write_text("# Chapter\n\nThe reading room had one door.\n", encoding="utf-8")
+    repository = Repository(project)
+    entry = next(entry for entry in repository.snapshot().manifest.entries if entry.ref.id == passage)
+    repository.record_path(entry).write_text("{}\n", encoding="utf-8")
+    monkeypatch.chdir(project)
+    before = files(project)
+    status, output, errors = run_cli("review-manuscript")
+    assert status == 1 and not output
+    assert "checksum mismatch" in errors
+    assert files(project) == before
+
+
 @pytest.mark.parametrize("context", ["empty", "nested", "partial", "corrupt", "symlink"])
 def test_missing_or_invalid_cwd_is_not_discovered_or_initialized(project, tmp_path, monkeypatch, context):
     cwd = project / "nested" if context == "nested" else tmp_path / context

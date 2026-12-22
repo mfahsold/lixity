@@ -53,25 +53,23 @@ def test_feed_links_index_and_self(feed: ET.ElementTree) -> None:
 
 
 def test_feed_contains_every_blog_article_once(feed: ET.ElementTree) -> None:
-    expected = {page.name for page in BLOG_DIR.glob("*.html") if page.name != "index.html"}
-    canonical_to_page: dict[str, str] = {}
+    expected: set[str] = set()
     for page in BLOG_DIR.glob("*.html"):
         if page.name == "index.html":
             continue
-        text = page.read_text(encoding="utf-8")
-        for line in text.splitlines():
-            if 'rel="canonical"' in line:
-                canonical_to_page[_extract_href(line)] = page.name
-                break
+        parser = build_blog_feed._EntryParser()
+        parser.feed(page.read_text(encoding="utf-8"))
+        if not parser.redirect:
+            expected.add(f"{build_blog_feed.SELF_URL}blog/{page.name}")
     seen: set[str] = set()
     for entry in _entries(feed):
         entry_id = entry.find(f"{ATOM}id")
         assert entry_id is not None and entry_id.text, "every entry needs an <id>"
         href = entry_id.text.strip()
-        assert href in canonical_to_page, f"{href} is not the canonical of any blog page"
+        assert href in expected, f"{href} is not the URL of an active article"
         assert href not in seen, f"duplicate entry for {href}"
         seen.add(href)
-    missing = expected - {canonical_to_page[href] for href in seen}
+    missing = expected - seen
     assert not missing, f"feed omits these pages: {sorted(missing)}"
 
 
@@ -171,10 +169,6 @@ def test_feed_rejects_canonical_urls_that_do_not_match_the_expected_article_url(
     )
     with pytest.raises(SystemExit, match="unexpected canonical URL"):
         build_blog_feed._parse_entries(blog)
-
-
-def _extract_href(line: str) -> str:
-    return line.split('href="', 1)[1].split('"', 1)[0]
 
 
 def _parse_datetime(text: str) -> datetime:

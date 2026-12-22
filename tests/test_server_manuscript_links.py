@@ -188,15 +188,24 @@ def test_special_node_replacement_returns_unreadable_and_releases_workspace_lock
     assert Repository(project).snapshot().digest == before
 
 
-def test_reanchor_route_repins_unique_moved_anchor(workspace):
+def test_review_route_follows_shifted_anchor_and_repins_edited_paragraph(workspace):
     _project, manuscript, _, body, request = workspace
     status, created = request("/api/research-manuscript-link", body)
     assert status == 200
     text = manuscript.read_text(encoding="utf-8")
     manuscript.write_text(text.replace("## Morning\n\n", "## Morning\n\nA new note.\n\n"), encoding="utf-8")
     status, reviewed = request(review_route(body))
+    assert status == 200 and reviewed["review_needed_count"] == 0
+    row, = reviewed["links"]
+    assert row["anchor_state"] == "resolved" and row["resolved_start_line"] == 7
+    assert row["anchor"]["start_line"] == 5
+    assert reviewed["passage_context"]["paragraphs"][0]["start_line"] == 7
+    assert reviewed["snapshot"] == created["snapshot"]
+    manuscript.write_text(manuscript.read_text(encoding="utf-8").replace("the gate.", "the window."), encoding="utf-8")
+    status, reviewed = request(review_route(body))
+    assert status == 200 and reviewed["review_needed_count"] == 1
     row = reviewed["links"][0]
-    assert row["anchor_state"] == "moved" and row["candidate_lines"] == [7]
+    assert row["anchor_state"] == "adjusted" and row["candidate_lines"] == [7]
     payload = {"project_id": body["project_id"], "research_token": body["research_token"],
                "project_token": body["project_token"], "link_id": created["link_id"],
                "expected_snapshot": reviewed["snapshot"], "expected_revision": row["revision"],

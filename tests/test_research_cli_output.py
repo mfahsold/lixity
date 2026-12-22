@@ -25,6 +25,7 @@ class TestResearchCliOutput(unittest.TestCase):
         groups = {command["group"] for command in cli.command_metadata()}
         for group in groups:
             self.assertIn(group + ":", help_text)
+        self.assertLess(help_text.index('search "reading room"'), help_text.index("Sources and captures:"))
         dossier = next(command for command in cli.command_metadata() if command["name"] == "dossier")
         self.assertEqual(dossier["aliases"], ["dossiers"])
         commands = next(action for action in parser._actions if isinstance(action, argparse._SubParsersAction))
@@ -77,6 +78,91 @@ class TestResearchCliOutput(unittest.TestCase):
             status, _, errors = self.capture("claim", "list", "--project", str(root), "--statement", "x")
             self.assertEqual(status, 1)
             self.assertIn("list verb", errors)
+
+    def test_positional_update_preserves_revision_guards_and_dry_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            api.init(root, title="Synthetic revision")
+            identifier = api.create_dossier(root, "Dossier", "Original note.")["dossier_id"]
+            before = api.audit(root)["snapshot"]
+            args = ("dossiers", "update", identifier.removeprefix("urn:uuid:"),
+                    "--project", str(root), "--body", "Revised note.")
+            status, _, error = self.capture(*args)
+            self.assertEqual(status, 1)
+            self.assertIn("Updates require --expected-revision", error)
+            self.assertEqual(api.audit(root)["snapshot"], before)
+            flags = ("--expected-revision", "1", "--change-kind", "correction", "--reason", "Reviewed note")
+            status, output, error = self.capture(*args, *flags, "--dry-run")
+            self.assertEqual((status, error), (0, ""))
+            self.assertEqual(json.loads(output)["schema_version"], "research-revision-write-preview-local/1")
+            self.assertEqual(api.audit(root)["snapshot"], before)
+            status, _, error = self.capture(*args, *flags)
+            self.assertEqual((status, error), (0, ""))
+            self.assertEqual(api.get_record(root, "dossier", identifier)["record"]["body"], "Revised note.")
+            after = api.audit(root)["snapshot"]
+            status, _, error = self.capture(*args, *flags)
+            self.assertEqual(status, 1)
+            self.assertIn("--prepare --base-revision 1", error)
+            self.assertEqual(api.audit(root)["snapshot"], after)
+
+    def test_terminal_defaults_are_readable_but_explicit_and_redirected_json_stay_json(self):
+        from lixity.cli import main
+
+        def terminal(*args):
+            output, error = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error), \
+                    patch.object(output, "isatty", return_value=True):
+                self.assertEqual(main(["research", *args]), 0, error.getvalue())
+            return output.getvalue()
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            api.init(root, title="Synthetic terminal reads")
+            api.create_dossier(root, "Dossier", "Original note.")
+            draft = root / "draft.md"
+            draft.write_text("# At the gate\n\nMara turned the key.\n", encoding="utf-8")
+            claim = api.create_claim(root, title="At the gate", statement="Mara had a key.")
+            anchor = api.resolve_manuscript_anchor(root, draft, query="Mara turned the key.")
+            fields = ("start_line", "end_line", "paragraph_sha256", "start", "end", "quote")
+            link = api.link_manuscript_claim(
+                root, draft, claim["claim_id"], claim_revision=1,
+                selection={key: anchor[key] for key in fields},
+                expected_project_id=anchor["project_id"], expected_snapshot=anchor["snapshot"],
+                expected_source_sha256=api.review_manuscript_links(root, draft)["current_source_sha256"],
+                allow_retention=True,
+            )
+            for args, human_text in (
+                (("dossiers", "list", "--project", str(root)), "1 dossier(s)."),
+                (("review-manuscript", draft.name, "--project", str(root)), "Manuscript"),
+            ):
+                with self.subTest(command=args[0]):
+                    self.assertIn(human_text, terminal(*args))
+                    self.assertEqual(json.loads(terminal(*args, "--json")), json.loads(self.capture(*args)[1]))
+                    self.assertEqual(json.loads(terminal(*args, "--format", "json")), json.loads(self.capture(*args)[1]))
+            review = ("review-manuscript", draft.name, "--project", str(root))
+            self.assertIn("0 to review, 1 linked", terminal(*review))
+            self.assertNotIn(link["link_id"], terminal(*review))
+            self.assertIn(link["link_id"], terminal(*review, "--format", "table"))
+            created = json.loads(terminal("dossier", "--project", str(root), "--title", "New dossier", "--body", "Body."))
+            self.assertIn("dossier_id", created)
+
+    def test_dossier_text_uses_display_body_only_in_the_current_full_view(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            api.init(root, title="Synthetic projection")
+            raw = "## Notes\n\nOriginal text."
+            identifier = api.create_dossier(root, "Dossier", raw)["dossier_id"]
+            args = ("dossier", identifier, "--project", str(root))
+            with patch("lixity.research.revisions.dossier_display_body", return_value="Rendered dossier text."):
+                _, human, _ = self.capture(*args, "--format", "text")
+                self.assertIn("Rendered dossier text.", human)
+                self.assertNotIn("Original text.", human)
+                _, pinned, _ = self.capture(*args, "--format", "text", "--revision", "1")
+                self.assertIn("Original text.", pinned)
+                _, body_only, _ = self.capture(*args, "--format", "text", "--body-only")
+                self.assertEqual(body_only, raw)
+                _, machine, _ = self.capture(*args, "--json")
+                self.assertEqual(json.loads(machine)["record"]["body"], raw)
 
     def test_record_lists_render_tables_and_sources_accepts_list(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -472,6 +558,20 @@ class TestResearchCliOutput(unittest.TestCase):
                     status, machine, errors = self.capture(*search, "--scope", scope)
                     self.assertEqual((status, errors), (0, ""))
                     self.assertEqual(json.loads(machine), api.search(root, "inspector", scope=scope))
+                    positional = self.capture("search", "inspector", "--project", str(root), "--scope", scope)
+                    self.assertEqual(positional, (status, machine, errors))
+
+    def test_search_query_validation_points_to_the_specific_command_help(self):
+        from lixity.cli import main
+
+        for flags, problem in (((), "is required"), (("first", "--query", "second"), "not allowed")):
+            with self.subTest(flags=flags), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                with self.assertRaises(SystemExit) as error:
+                    main(["research", "search", *flags])
+                self.assertEqual(error.exception.code, 2)
+                self.assertIn(problem, stderr.getvalue())
+                self.assertIn("lixity research search --help", stderr.getvalue())
+                self.assertEqual(len(stderr.getvalue().splitlines()), 2)
 
     def test_hostile_titles_tags_and_controls_remain_inert(self):
         listing = self.listing()

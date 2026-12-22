@@ -169,6 +169,19 @@ def manuscript_links_data(
     }
 
 
+def _exact_anchor_candidates(
+    paragraphs_with_same_hash: Sequence[ParagraphProfile | ParagraphText],
+    anchor: ManuscriptAnchor,
+    source_sha256: str | None,
+) -> list[ParagraphProfile | ParagraphText]:
+    candidates = [p for p in paragraphs_with_same_hash if p.text[anchor.start:anchor.end] == anchor.quote]
+    if len(candidates) > 1 and source_sha256 == anchor.source_sha256:
+        # Only the original bytes can disambiguate identical copies by the
+        # old line span. A different draft could put another copy there.
+        return [p for p in candidates if (p.start_line, p.end_line) == (anchor.start_line, anchor.end_line)]
+    return candidates
+
+
 def manuscript_review_data(
     snapshot: Snapshot,
     *,
@@ -178,7 +191,7 @@ def manuscript_review_data(
     source_state: str = "available",
     include_context: bool = False,
 ) -> dict[str, Any]:
-    """Derive review flags only; resolving happens in an explicit re-pin."""
+    """Resolve live evidence and derive review flags without changing the saved pin."""
     by_hash: dict[str, list[ParagraphProfile | ParagraphText]] = {}
     for paragraph in paragraphs:
         by_hash.setdefault(paragraph_identity(paragraph)["paragraph_sha256"], []).append(paragraph)
@@ -205,29 +218,15 @@ def manuscript_review_data(
         else:
             if source_sha256 != anchor.source_sha256:
                 flags.append(ManuscriptFlag.SOURCE_CHANGED)
-            candidates = [
-                p
-                for p in by_hash.get(anchor.paragraph_sha256, ())
-                if p.text[anchor.start : anchor.end] == anchor.quote
-            ]
-            exact = [
-                p
-                for p in candidates
-                if p.start_line == anchor.start_line and p.end_line == anchor.end_line
-            ]
-            if len(exact) == 1:
-                resolved, state = exact[0], ManuscriptState.RESOLVED
+            candidates = _exact_anchor_candidates(by_hash.get(anchor.paragraph_sha256, ()), anchor, source_sha256)
+            if len(candidates) == 1:
+                resolved, state = candidates[0], ManuscriptState.RESOLVED
                 resolved_start, resolved_end = anchor.start, anchor.end
                 candidate_lines = [resolved.start_line]
             elif len(candidates) > 1:
                 state = ManuscriptState.AMBIGUOUS
                 flags.append(ManuscriptFlag.ANCHOR_AMBIGUOUS)
                 candidate_lines = [p.start_line for p in candidates]
-            elif candidates:
-                resolved, state = candidates[0], ManuscriptState.MOVED
-                flags.append(ManuscriptFlag.ANCHOR_MOVED)
-                resolved_start, resolved_end = anchor.start, anchor.end
-                candidate_lines = [resolved.start_line]
             else:
                 # The pinned paragraph was edited. The recorded quote is the
                 # contract: exactly one remaining occurrence keeps the anchor
@@ -250,7 +249,7 @@ def manuscript_review_data(
                     state = ManuscriptState.CHANGED
                     flags.append(ManuscriptFlag.ANCHOR_CHANGED)
         # The file-level digest is informational: an edit elsewhere must not
-        # re-open associations whose paragraph, line span and quote still match.
+        # re-open associations whose paragraph and quote still match uniquely.
         review_blocking = [flag for flag in flags if flag != ManuscriptFlag.SOURCE_CHANGED]
         row.update(
             source_path=source_path,
@@ -522,12 +521,26 @@ def dossier_manuscript_evidence(
 
     Never creates archive revisions, mutates authored body, or replaces accepted pins.
     """
-    from ..terms import derive_manuscript_term_occurrences, parse_terms
-
     repository = Repository(project)
     snapshot = repository.snapshot()
     if expected_project_id is not None and snapshot.project.id != expected_project_id:
         raise ResearchConflictError("Research project changed; reopen the intended project")
+    return read_dossier_manuscript_evidence(
+        repository, snapshot, dossier_id, manuscript=manuscript, language=language, project_config=project_config,
+    )
+
+
+def read_dossier_manuscript_evidence(
+    repository: Repository,
+    snapshot: Snapshot,
+    dossier_id: str,
+    *,
+    manuscript: str | Path | None = None,
+    language: str | None = None,
+    project_config: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Derive dossier evidence against the caller's verified archive snapshot."""
+    from ..terms import derive_manuscript_term_occurrences, parse_terms
 
     try:
         dossier = snapshot.latest(dossier_id, Dossier)
@@ -798,7 +811,7 @@ def _advance_link_claim(
 
 def _resolve_anchor_quote(
     paragraphs: Sequence[ParagraphText], anchor: ManuscriptAnchor, new_quote: str | None,
-    line: int | None, *, line_option: str,
+    line: int | None, *, source_sha256: str, line_option: str,
 ) -> tuple[ParagraphProfile | ParagraphText, int, str]:
     if new_quote is not None:
         if not isinstance(new_quote, str) or not new_quote.strip():
@@ -818,6 +831,14 @@ def _resolve_anchor_quote(
         quote_to_pin = new_quote
     else:
         occurrences = _quote_occurrences(paragraphs, anchor.quote)
+        exact = _exact_anchor_candidates(
+            [p for p, start in occurrences if start == anchor.start
+             and paragraph_identity(p)["paragraph_sha256"] == anchor.paragraph_sha256],
+            anchor,
+            source_sha256,
+        )
+        if len(exact) == 1:
+            return exact[0], anchor.start, anchor.quote
         if len(occurrences) != 1:
             raise ResearchError(
                 "Only a uniquely resolvable anchor can be re-pinned; review the manuscript first"
@@ -851,17 +872,32 @@ def _validated_anchor(
         raise ResearchError("Invalid replacement quote or anchor bounds") from None
 
 
-def _anchor_change_reason(
-    anchor_unchanged: bool, source_bytes_changed: bool, quote_changed: bool, unchanged_identity: bool,
-) -> str:
-    if anchor_unchanged:
-        if source_bytes_changed:
-            return "Re-anchor to current manuscript version (quote and lines confirmed)"
-        return "Accept current claim revision"
+def _anchor_matches_without_repin(
+    previous: ManuscriptAnchor, current: ManuscriptAnchor, *,
+    explicit_selection: Sequence[ParagraphText] | None = None,
+) -> bool:
+    """Keep the original pin when the current passage still identifies it."""
+    same_quote = (
+        previous.paragraph_sha256 == current.paragraph_sha256
+        and (previous.start, previous.end, previous.quote) == (current.start, current.end, current.quote)
+    )
+    if not same_quote or explicit_selection is None:
+        return same_quote
+    if previous == current:
+        return True
+    copies = (
+        p for p in explicit_selection
+        if p.text[previous.start:previous.end] == previous.quote
+        and paragraph_identity(p)["paragraph_sha256"] == previous.paragraph_sha256
+    )
+    return sum(1 for _ in copies) == 1
+
+
+def _anchor_change_reason(quote_changed: bool, unchanged_identity: bool) -> str:
     if quote_changed:
         return "Update quote to the revised manuscript text"
     if unchanged_identity:
-        return "Re-anchor to the uniquely moved paragraph"
+        return "Re-anchor the quote to the selected occurrence"
     return "Re-anchor to the adjusted paragraph (quote unchanged)"
 
 
@@ -904,28 +940,21 @@ def _prepare_reanchored_link(
     if paragraphs is None:
         raise ResearchError("Manuscript paragraphs are required to re-pin an anchor")
     target, start, quote_to_pin = _resolve_anchor_quote(
-        paragraphs, record.anchor, new_quote, line, line_option="--line",
+        paragraphs, record.anchor, new_quote, line, source_sha256=source_sha256, line_option="--line",
     )
     updated_anchor = _validated_anchor(record.anchor, relative, source_sha256, target, start, quote_to_pin)
+    if _anchor_matches_without_repin(
+        record.anchor, updated_anchor, explicit_selection=paragraphs if new_quote is not None else None,
+    ):
+        if claim is not None:
+            return _advance_link_claim(record, claim, actor, reason), claim
+        raise ResearchError("The anchor still resolves at its current lines; nothing to re-pin")
     unchanged_identity = updated_anchor.paragraph_sha256 == record.anchor.paragraph_sha256
     quote_changed = quote_to_pin != record.anchor.quote
-    anchor_unchanged = (
-        not quote_changed
-        and unchanged_identity
-        and target.start_line == record.anchor.start_line
-        and target.end_line == record.anchor.end_line
-        and start == record.anchor.start
-        and updated_anchor.end == record.anchor.end
-    )
-    source_bytes_changed = record.anchor.source_sha256 != source_sha256
-    if anchor_unchanged and claim is None and not (source_bytes_changed and accept_moved):
-        raise ResearchError("The anchor still resolves at its recorded lines; nothing to re-pin")
     change_kind: Literal["correction", "supersession"] = (
         "supersession" if quote_changed else "correction"
     )
-    default_reason = _anchor_change_reason(
-        anchor_unchanged, source_bytes_changed, quote_changed, unchanged_identity,
-    )
+    default_reason = _anchor_change_reason(quote_changed, unchanged_identity)
     revision_reason = (
         reason.strip() if isinstance(reason, str) and reason.strip() else default_reason
     )
@@ -967,10 +996,9 @@ def reanchor_manuscript_link(
 ) -> dict[str, Any]:
     """Re-pin one uniquely resolvable anchor; the earlier position stays in history.
 
-    Moved paragraphs keep their recorded quote; adjusted paragraphs were edited
-    outside the quote, so the re-pin also refreshes hash and offsets. When
-    ``new_quote`` is supplied explicitly, a ``changed`` anchor is re-pinned to
-    the revised displayed-text quote while the earlier quote remains in history.
+    An adjusted paragraph was edited outside the quote, so the re-pin refreshes
+    its hash and offsets. An unchanged paragraph is located dynamically. An
+    explicit ``new_quote`` pins the selected wording and preserves earlier quotes.
     ``new_claim_revision`` explicitly accepts the current claim revision in the
     same association revision as the anchor update.
     """
@@ -1074,9 +1102,8 @@ def reconcile_manuscript_links(
                 raise ResearchConflictError(
                     "Manuscript source bytes changed; review the current text before saving"
                 )
-            move_this = bool(
-                (accept_all_moved and row.get("anchor_state") in ("resolved", "moved", "adjusted"))
-                or (accept_moved and row.get("anchor_state") in ("moved", "adjusted"))
+            move_this = (
+                (accept_moved or accept_all_moved) and row.get("anchor_state") in ("moved", "adjusted")
             )
             claim_revision = (
                 row["claim_current_revision"]
@@ -1336,12 +1363,12 @@ def link_manuscript_claim(
         )
     except ValidationError:
         raise ResearchError("Invalid manuscript selection fields or quote bounds") from None
-    identity = {k: selection[k] for k in ("start_line", "end_line", "paragraph_sha256")}
-    matches = [
+    matching_paragraphs = [
         p
         for p in _paragraphs(text, repository, language, project_config)
-        if paragraph_identity(p) == identity
+        if paragraph_identity(p)["paragraph_sha256"] == anchor.paragraph_sha256
     ]
+    matches = [p for p in matching_paragraphs if (p.start_line, p.end_line) == (anchor.start_line, anchor.end_line)]
     if len(matches) != 1 or matches[0].text[anchor.start : anchor.end] != anchor.quote:
         raise ResearchError(
             "Selection does not match one current displayed manuscript paragraph; "
@@ -1355,11 +1382,14 @@ def link_manuscript_claim(
             and existing.state == "active"
             and existing.claim_ref.id == claim.id
             and existing.anchor.source_path == relative
-            and existing.anchor.start_line == anchor.start_line
-            and existing.anchor.end_line == anchor.end_line
             and existing.anchor.paragraph_sha256 == anchor.paragraph_sha256
             and existing.anchor.start == anchor.start
             and existing.anchor.end == anchor.end
+            and existing.anchor.quote == anchor.quote
+            and (
+                (existing.anchor.start_line, existing.anchor.end_line) == (anchor.start_line, anchor.end_line)
+                or _exact_anchor_candidates(matching_paragraphs, existing.anchor, source_sha256) == matches
+            )
         ):
             raise ManuscriptLinkExistsError(existing.id)
     from .api import envelope

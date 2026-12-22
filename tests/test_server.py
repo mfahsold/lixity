@@ -695,6 +695,7 @@ class TestLixityServer(unittest.TestCase):
                 self.assertTrue(json.loads(body)["ok"])
                 get_record.assert_called_once_with(
                     root, "dossier", "urn:uuid:dossier", revision=1, include_character_binding=False,
+                    metrics_source=None,
                 )
                 status, body, _ = self.make_request(
                     "/api/research/history?kind=dossier&id=urn%3Auuid%3Adossier"

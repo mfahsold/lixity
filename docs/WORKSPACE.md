@@ -1314,6 +1314,10 @@ explicitly for the latest revision. The
 [research workflow](research/USAGE.md#reading-and-cli-workflows) owns
 selection, evidence and retention semantics.
 
+For a style dossier, add [live manuscript metrics](research/USAGE.md#live-manuscript-metrics-in-a-dossier)
+to the saved notes. Open the dossier again after an edit to see the current
+word counts and chapter table for the selected manuscript.
+
 For a saved generated character dossier, choose **Preview manuscript analysis**
 in the companion panel. Review the proposed dossier text, then select
 **Apply reviewed update** to publish an exact guarded archive revision. A
@@ -1346,9 +1350,9 @@ reading surface. Passage controls still open the related saved records and offer
 a return to the manuscript; expanding review never inserts a list above the prose.
 
 A recorded association retains the exact claim and dossier versions used for it.
-Claim and dossier views can open their manuscript
-associations in Review. Only an exactly resolved current passage offers a direct
-jump; moved, changed, ambiguous and unavailable anchors retain their review state.
+Claim and dossier views can open their manuscript associations in Review.
+An unchanged paragraph offers a direct jump to its current position after
+edits elsewhere. Changed, ambiguous and unavailable anchors need review.
 
 Choose **Paragraph details → Research for this
 passage**, its association count or a marked quotation to read the linked

@@ -115,7 +115,9 @@ def term_ambiguity_summary(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def manuscript_report(command: str, result: dict[str, Any], *, table: bool) -> str:
+def manuscript_report(
+    command: str, result: dict[str, Any], *, table: bool, review_summary: bool = False,
+) -> str:
     """Render manuscript operations with the same safe terminal text boundary."""
     headers: tuple[str, ...]
     rows: list[list[Any]]
@@ -198,7 +200,12 @@ def manuscript_report(command: str, result: dict[str, Any], *, table: bool) -> s
         else:
             links = result["links"]
         if command == "review-manuscript":
-            heading = f"Manuscript comparison: {result['source_path']} ({result['review_needed_count']} candidates)"
+            heading = (
+                f"Manuscript comparison: {result['source_path']} "
+                f"({result['review_needed_count']} to review, {len(links)} linked)"
+            )
+            if review_summary:
+                links = [link for link in links if link["review_needed"]]
         else:
             heading = "Manuscript associations"
         headers = ("Link ID", "Revision", "Line", "State", "Review", "Flags", "Claim", "Quote")
@@ -229,7 +236,10 @@ def manuscript_report(command: str, result: dict[str, Any], *, table: bool) -> s
     else:
         lines.extend("- " + "; ".join(f"{header}: {value}" for header, value in zip(headers, row, strict=True))
                      for row in cells)
-    lines.append(f"{len(rows)} item(s).")
+    if review_summary:
+        lines.append("Use --format table to see all links.")
+    else:
+        lines.append(f"{len(rows)} item(s).")
     return "\n".join(lines).rstrip() + "\n"
 
 

@@ -7,7 +7,7 @@ import pytest
 
 from lixity.research import api
 from lixity.research.models import Dossier
-from lixity.research.repository import Repository, ResearchError
+from lixity.research.repository import Repository, ResearchConflictError, ResearchError
 
 
 @pytest.fixture
@@ -251,37 +251,69 @@ def test_edit_export_parent_replacement_cannot_redirect_into_archive(project, tm
     assert retained_files(project) == before
 
 
-def test_prepare_dossier_edits_multi_file_and_atomic_batch(project, tmp_path):
+def test_prepare_dossier_edits_multi_file_and_atomic_batch(project, tmp_path, monkeypatch):
     from lixity.research.dossier_edit import prepare_dossier_edits, write_dossier_edit
+    from tests.research_support import retained_files
 
     id1 = api.create_dossier(project, "Dossier 1", "Body 1.")["dossier_id"]
     id2 = api.create_dossier(project, "Dossier 2", "Body 2.")["dossier_id"]
+    unchanged_id = api.create_dossier(project, "Dossier 3", "Body 3.")["dossier_id"]
 
     draft1 = tmp_path / "draft1.md"
     draft2 = tmp_path / "draft2.md"
+    unchanged = tmp_path / "unchanged.md"
     write_dossier_edit(project, id1, draft1)
     write_dossier_edit(project, id2, draft2)
+    write_dossier_edit(project, unchanged_id, unchanged)
 
     # Edit both files
     draft1.write_text(draft1.read_text(encoding="utf-8").replace("Body 1.", "Updated 1."), encoding="utf-8")
     draft2.write_text(draft2.read_text(encoding="utf-8").replace("Body 2.", "Updated 2."), encoding="utf-8")
 
-    batch_preview = prepare_dossier_edits(
-        project,
-        [draft1, draft2],
-        change_kind="correction",
-        reason="Atomic batch update",
-    )
+    before = retained_files(project)
+    drafts = [draft1, unchanged, draft2]
+    original_drafts = [draft.read_bytes() for draft in drafts]
+    original_snapshot = Repository.snapshot
+    original_prepare = Repository.prepare_commit
+    snapshots = []
+    validations = []
+
+    def observe_snapshot(repository):
+        snapshot = original_snapshot(repository)
+        snapshots.append(snapshot.digest)
+        return snapshot
+
+    def observe_validation(repository, records, snapshot):
+        validations.append(snapshot.digest)
+        return original_prepare(repository, records, snapshot)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Repository, "snapshot", observe_snapshot)
+        patch.setattr(Repository, "prepare_commit", observe_validation)
+        batch_preview = prepare_dossier_edits(
+            project,
+            drafts,
+            change_kind="correction",
+            reason="Atomic batch update",
+        )
     assert batch_preview["ready"] is True
-    assert batch_preview["total_files"] == 2
+    assert batch_preview["total_files"] == 3
     assert batch_preview["changed_files"] == 2
-    assert batch_preview["batch_packet"] is not None
+    assert snapshots == validations == [batch_preview["snapshot"]]
+    assert retained_files(project) == before
+    assert [draft.read_bytes() for draft in drafts] == original_drafts
+    assert [(item["record_id"], item["has_changes"]) for item in batch_preview["items"]] == [
+        (id1, True), (unchanged_id, False), (id2, True),
+    ]
+    packet = batch_preview["batch_packet"]
+    assert packet["snapshot"] == batch_preview["snapshot"]
+    assert [operation["id"] for operation in packet["operations"]] == [id1, id2]
 
     # Apply the batch packet
     result = api.apply_record_revisions(
         project,
-        batch_preview["batch_packet"],
-        expected_snapshot=batch_preview["batch_packet"]["snapshot"],
+        packet,
+        expected_snapshot=packet["snapshot"],
     )
     assert len(result["records"]) == 2
 
@@ -292,6 +324,50 @@ def test_prepare_dossier_edits_multi_file_and_atomic_batch(project, tmp_path):
     assert doc1["body"] == "Updated 1."
     assert doc2["revision"] == 2
     assert doc2["body"] == "Updated 2."
+    assert api.get_dossier(project, unchanged_id)["revision"] == 1
+    after_apply = retained_files(project)
+    unchanged_preview = prepare_dossier_edits(project, [unchanged])
+    assert unchanged_preview["ready"]
+    assert unchanged_preview["changed_files"] == 0
+    assert unchanged_preview["batch_packet"] is None
+    assert retained_files(project) == after_apply
+
+
+def test_batch_prepare_uses_one_snapshot_during_concurrent_update(project, tmp_path, monkeypatch):
+    from lixity.research import dossier_edit
+    from tests.research_support import retained_files
+
+    drafts = []
+    identifiers = []
+    for index in range(2):
+        identifier = api.create_dossier(project, f"Notes {index}", "Original.")["dossier_id"]
+        draft = tmp_path / f"draft-{index}.md"
+        dossier_edit.write_dossier_edit(project, identifier, draft)
+        draft.write_bytes(draft.read_bytes().replace(b"Original.", b"Updated."))
+        drafts.append(draft)
+        identifiers.append(identifier)
+
+    digest = Repository(project).snapshot().digest
+    read_draft = dossier_edit.read_dossier_edit
+
+    def update_during_read(path):
+        if path == drafts[-1]:
+            api.create_dossier(project, "Concurrent addition", "Independent notes.")
+        return read_draft(path)
+
+    monkeypatch.setattr(dossier_edit, "read_dossier_edit", update_during_read)
+    preview = dossier_edit.prepare_dossier_edits(project, drafts)
+    packet = preview["batch_packet"]
+    current = Repository(project).snapshot().digest
+    assert current != digest
+    assert preview["snapshot"] == packet["snapshot"] == digest
+    before_apply = retained_files(project)
+    with pytest.raises(ResearchConflictError, match="Research snapshot changed"):
+        api.apply_record_revisions(project, packet, expected_snapshot=digest)
+    with pytest.raises(ResearchConflictError, match="Reviewed batch snapshot changed"):
+        api.apply_record_revisions(project, packet, expected_snapshot=current)
+    assert retained_files(project) == before_apply
+    assert [api.get_dossier(project, identifier)["revision"] for identifier in identifiers] == [1, 1]
 
 
 def test_batch_prepare_accepts_crlf_draft_and_preserves_body(project, tmp_path):

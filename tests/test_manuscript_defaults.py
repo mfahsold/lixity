@@ -629,7 +629,10 @@ def test_configured_defaults_keep_retention_and_reconciliation_guards(tmp_path, 
     status, output, errors = run_cli(*link, "--allow-retention")
     assert status == 0 and not errors
     link_id = json.loads(output)["link_id"]
-    selected.write_text("## One\n\nA new synthetic paragraph.\n\nA synthetic observer waits.\n", encoding="utf-8")
+    selected.write_text(
+        "## One\n\nA new synthetic paragraph.\n\nA synthetic observer waits. The corridor darkens.\n",
+        encoding="utf-8",
+    )
     before = files(tmp_path)
     snapshot = Repository(tmp_path).snapshot()
     strict_cases = [

@@ -20444,7 +20444,7 @@ window.LixityManuscriptLinks = {
       return Number.isInteger(row.resolved_chapter_num) && row.resolved_chapter_num > 0 ? row.resolved_chapter_num : Infinity;
     }
     function needsAttention(row) {
-      return row.anchor_state !== "resolved" || Boolean(row.flags && row.flags.length);
+      return row.anchor_state !== "resolved" || (row.flags || []).some(function(flag) { return flag !== "source_changed"; });
     }
     rows = rows.slice().sort(function(a, b) {
       return chapterNumber(a) - chapterNumber(b) || Number(needsAttention(b)) - Number(needsAttention(a)) ||
@@ -20486,7 +20486,9 @@ window.LixityManuscriptLinks = {
         var state = ["resolved", "moved", "adjusted", "ambiguous", "changed"].includes(row.anchor_state) ? row.anchor_state : "unavailable_anchor";
         var flags = [label("manuscript_link_" + state)];
         (row.flags || []).forEach(function(flag) {
-          if (["source_changed", "claim_changed", "claim_withdrawn"].includes(flag)) flags.push(label("manuscript_link_" + flag));
+          if (["claim_changed", "claim_withdrawn"].includes(flag) || (flag === "source_changed" && state !== "resolved")) {
+            flags.push(label("manuscript_link_" + flag));
+          }
         });
         item.appendChild(element("p", flags.join(" · "), "ctl-note"));
         if (row.anchor) item.appendChild(element("blockquote", row.anchor.quote));
@@ -20954,7 +20956,7 @@ window.LixityManuscriptLinks = {
           claim.versions.forEach(function(version) {
             var warnings = new Set();
             version.associations.forEach(function(row) { row.flags.forEach(function(flag) {
-              if (["source_changed", "claim_withdrawn"].includes(flag)) warnings.add(label("manuscript_link_" + flag));
+              if (flag === "claim_withdrawn") warnings.add(label("manuscript_link_" + flag));
             }); });
             if (warnings.size) claimItem.appendChild(element("p", Array.from(warnings).join(" · "), "ctl-note"));
             var associationTitle = countLabel("passage_research_link_details_count", version.associations.length);

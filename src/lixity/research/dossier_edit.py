@@ -16,7 +16,12 @@ from ..config import load_strict_json
 from .limits import MAX_DOSSIER_BODY_CHARS, MAX_RESEARCH_OBJECT_BYTES
 from .models import Dossier, Identifier, StrictModel
 from .repository import Repository, ResearchError, sync_directory
-from .revisions import _record, prepare_record_revision
+from .revisions import (
+    _prepare_record_revision,
+    _prepare_record_revisions,
+    _record,
+    prepare_record_revision,
+)
 
 _PREFIX = "<!-- lixity-dossier-edit/1\n"
 _END = "\n-->\n"
@@ -151,8 +156,7 @@ def prepare_dossier_edits(
 
     for p in paths:
         path_obj = Path(p).expanduser().resolve()
-        doc = read_dossier_edit(path_obj)
-        draft = decode_dossier_edit(doc)
+        draft = decode_dossier_edit(read_dossier_edit(path_obj))
         rec_id = draft["record_id"]
         if rec_id in seen_ids:
             raise ResearchError(f"Duplicate dossier edit draft for record {rec_id}")
@@ -160,7 +164,10 @@ def prepare_dossier_edits(
         if draft["project_id"] != snapshot.project.id:
             raise ResearchError(f"Dossier edit file {path_obj.name} belongs to a different project")
 
-        preview = prepare_dossier_edit(project, rec_id, doc)
+        preview = _prepare_record_revision(
+            repository, snapshot, "dossier", rec_id, base_revision=draft["base_revision"],
+            changes={**draft["fields"], "body": draft["body"]}, resolutions={}, validate_commit=False,
+        )
         current = preview["current"]
         is_ready = bool(preview["ready"])
         has_changes = bool(preview["has_changes"])
@@ -196,11 +203,7 @@ def prepare_dossier_edits(
                 "reason": op_reason,
             })
 
-    packet: dict[str, Any] | None = None
-    if all_ready and operations:
-        from .revisions import prepare_record_revisions
-
-        packet = prepare_record_revisions(project, operations, actor=actor)
+    packet = _prepare_record_revisions(repository, snapshot, operations, actor=actor) if all_ready and operations else None
 
     return {
         "schema_version": "research-dossier-batch-preview-local/1",
@@ -212,7 +215,6 @@ def prepare_dossier_edits(
         "items": items,
         "batch_packet": packet,
     }
-
 
 
 def read_dossier_edit(path: str | Path) -> str:
@@ -358,7 +360,7 @@ def write_research_draft_file(project: str | Path, path: str | Path, document: s
                 os.close(directory)
 
 
-def check_dossier_files(project: str | Path, collection: str, pairs: Sequence[Sequence[str]],
+def check_dossier_files(project: str | Path, collection: str | None, pairs: Sequence[Sequence[str]],
                         drafts: Sequence[str]) -> dict[str, Any]:
     """Compare explicit file assignments against one immutable archive snapshot."""
     from ..config import read_explicit_project_config
@@ -366,18 +368,25 @@ def check_dossier_files(project: str | Path, collection: str, pairs: Sequence[Se
 
     repository = Repository(project)
     snapshot = repository.snapshot(kinds=frozenset({"dossier"}))
-    settings = read_explicit_project_config(repository.root, maximum_bytes=65536)
-    selected = parse_dossier_collections(settings.get("dossier_collections")).get(collection)
-    if selected is None:
-        raise ResearchError(f"Unknown dossier collection: {collection}")
-    rows: dict[str, dict[str, Any]] = {}
-    for did in selected.dossier_ids:
+    if collection is None and not (pairs or drafts):
+        raise ResearchError("Choose --pair, --draft or --collection to check")
+    selected_ids: tuple[str, ...] = ()
+    if collection is not None:
+        settings = read_explicit_project_config(repository.root, maximum_bytes=65536)
+        selected = parse_dossier_collections(settings.get("dossier_collections")).get(collection)
+        if selected is None:
+            raise ResearchError(f"Unknown dossier collection: {collection}")
+        selected_ids = tuple(selected.dossier_ids)
+
+    def row_for(did: str) -> dict[str, Any]:
         record = snapshot.records.get(did)
         active = isinstance(record, Dossier) and not any(
             (operation, "dossier", did) in snapshot.lifecycle for operation in ("withdraw", "purge"))
-        rows[did] = {"dossier_id": did, "title": getattr(record, "title", None),
-                     "revision": getattr(record, "revision", None),
-                     "status": "unassigned" if active else "unavailable"}
+        return {"dossier_id": did, "title": getattr(record, "title", None),
+                "revision": getattr(record, "revision", None),
+                "status": "unassigned" if active else "unavailable"}
+
+    rows = {did: row_for(did) for did in selected_ids}
     extra = []
     ok = True
     assignments: list[tuple[str | None, str]] = [(did, path) for did, path in pairs]
@@ -393,6 +402,10 @@ def check_dossier_files(project: str | Path, collection: str, pairs: Sequence[Se
                     raise ResearchError("Exported draft belongs to another project")
                 identity, body = draft["record_id"], draft["body"]
                 row["base_revision"] = draft["base_revision"]
+            if collection is None and identity is not None and identity not in rows:
+                if not isinstance(snapshot.records.get(identity), Dossier):
+                    raise ResearchError(f"Unknown dossier: {identity}")
+                rows[identity] = row_for(identity)
             if identity is None or identity not in rows:
                 row["status"] = "outside_collection"
                 extra.append(row)

@@ -1384,8 +1384,8 @@ Stored `ManuscriptClaimLink` uses kind `manuscript_claim_link` and
 `state: active|retracted` and optional `note`. Generic inspection/history,
 revision preparation and atomic batches support this kind. Revision changes
 accept `claim_id`, `claim_revision`, `state`, `note`; unchanged claim IDs retain
-pins. A uniquely resolvable anchor (moved, or adjusted after an edit outside
-the quote) is re-pinned explicitly: `lixity research reconcile-manuscript
+pins. A uniquely adjusted anchor after an edit outside the quote is re-pinned
+explicitly: `lixity research reconcile-manuscript
 --accept-moved` (or `POST /api/research-manuscript-reanchor`) writes a new link
 revision with the resolved line span, refreshed paragraph hash and offsets for
 adjusted paragraphs, and the current file digest; the earlier anchor stays in
@@ -1394,9 +1394,9 @@ reviewed, uniquely resolvable replacement through `--new-quote`.
 `--accept-claim-updates` explicitly accepts newer current claim revisions while
 preserving anchors. Combined with `--accept-moved`, both changes share one
 association revision when the quote resolves uniquely. Multi-association CLI
-reconciliation commits each eligible association separately, reporting
-`accepted`/`skipped`; earlier commits remain if a later operation fails. Claim
-acceptance can leave an unresolved anchor, so review again after writing.
+reconciliation publishes eligible updates atomically and reports
+`accepted`/`skipped`. Claim acceptance can leave an unresolved anchor, so
+review again after writing.
 
 The research **Review** tab lists the saved associations with anchor state,
 flags and pinned quote. It loads when the tab is opened, with the shared review
@@ -1410,8 +1410,11 @@ unresolved).
 States are `resolved|moved|adjusted|ambiguous|changed|unavailable`; flags include
 `source_changed`, `source_missing`, `source_unreadable`, `claim_changed`,
 `claim_withdrawn`, `anchor_moved`, `anchor_adjusted`, `anchor_ambiguous`,
-`anchor_changed`. An intact paragraph identity and quote resolve exactly; a
-still-unique quote in an edited paragraph stays resolvable as `adjusted`.
+`anchor_changed`. An intact paragraph hash and quote at the saved offsets
+resolve at their current coordinates, even when the line range changed. A
+changed file digest or line range alone produces no new archive revision. If the source changed and
+identical paragraphs match, the saved line span cannot disambiguate them.
+A still-unique quote in an edited paragraph stays resolvable as `adjusted`.
 Ambiguous or changed anchors stay unresolved and pins stay unchanged until an
 explicit re-pin. Flags indicate structural review, never
 semantic contradiction or factual proof. `source_changed` is informational (a different source-file digest) and never sets `review_needed` by itself; review follows the paragraph-level anchor state. Shared-pipeline integrations can use
@@ -1634,6 +1637,15 @@ media is refused to preserve text lineage. Receipts use
 `get_dossier(..., preamble=True)` returns the source prefix in `content`;
 `revise_record(..., changes={"preamble": text})` uses ordinary guarded revision
 semantics. It cannot combine with a body/section replacement.
+
+For the latest dossier, a standalone
+`<!-- lixity:metrics corpus_summary -->` or `<!-- lixity:metrics chapter_table -->`
+can populate the existing optional `display_body` field. Native current-record
+reads use the selected manuscript. The full dossier CLI/API read accepts an
+explicit manuscript or uses the project-local default. The projection preserves
+`body`, `section_map`, revision and snapshot. Explicitly pinned reads and static
+publication payloads retain the authored content.
+[Live metric blocks](research/USAGE.md#live-manuscript-metrics-in-a-dossier).
 
 
 <a id="website-export-preflight"></a>

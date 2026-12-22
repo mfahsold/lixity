@@ -78,7 +78,7 @@ maintained procedure for each task; UI and CLI use the same project archive.
 | Import several files or resume an interruption | [Batch ingestion](#batch-ingestion-and-non-interactive-progress), [checkpoints](#continue-an-interrupted-source-import) |
 | Search notes or choose a source quotation | [Current-record search](#search-current-authored-records), [citation selection](#choose-citations-by-keywords) |
 | Read dossiers beside the manuscript or inspect history | [Reading workflow](#reading-and-cli-workflows), [entries and earlier versions](#read-entries-and-earlier-versions-without-losing-context) |
-| Draft dossiers from manuscript metrics | [Manuscript-driven dossier drafts](#manuscript-driven-dossier-drafts) |
+| Read current manuscript measurements in a dossier | [Live metric blocks](#live-manuscript-metrics-in-a-dossier) · [Manuscript-driven dossier drafts](#manuscript-driven-dossier-drafts) |
 | Record an assertion, its evidence and an author decision | [Create the linked records](#record-a-claim-evidence-and-an-author-decision) |
 | Associate a manuscript quotation with a claim | [Exact selection, retention and review](#associate-a-manuscript-quote-with-a-claim) |
 | Review claim dates or cause/effect links | [Claim chronology](#claim-chronology-and-causeeffect-links) |
@@ -118,7 +118,7 @@ the latter is dossier content, not a second source capture.
 lixity research init --project ./novel --title "Novel research" --language en
 lixity research ingest --project ./novel --file ./notes.txt --allow-retention --dry-run
 lixity research ingest --project ./novel --file ./notes.txt --allow-retention
-lixity research search --project ./novel --query "reading room"
+lixity research search --project ./novel "reading room"
 lixity research cite --project ./novel --passage PASSAGE_ID
 lixity research dossier --project ./novel --title "Reading room" --file ./notes.md --evidence PASSAGE_ID
 lixity research audit --project ./novel
@@ -385,28 +385,31 @@ optimistic guard does not lock an external editor.
 replacement semantics and `--link-id` requirement. Original flags remain valid.
 Saving an already active link for the same claim and exact manuscript occurrence
 is rejected without a write. The check includes the project-relative source path,
-paragraph hash, line range and codepoint offsets; identical wording at another
-position or in another manuscript remains independently linkable. A changed
+paragraph hash, codepoint offsets and the exact quote. It follows an unchanged
+paragraph across line shifts. Identical wording in a different paragraph or in
+another manuscript remains independently linkable. A changed
 whole-file digest alone does not authorize a duplicate. The existing link ID is
 reported for review or revision; native HTTP returns `duplicate-link`, separately
 from a stale archive. No existing duplicates are merged or retracted automatically.
 
 Saved quotes mark only exact resolved anchors in the shared reader, in the same canonical manuscript DOM. Displaying analysis or an overview preserves
-the same text and anchor model. Manuscript search still checks complete text. Review reports
-changed source bytes, newer/withdrawn claims, unique moved paragraphs, adjusted
-paragraphs whose quote is unchanged, and ambiguous matches. Moved or adjusted
-candidates have resolved coordinates but remain pending review until an explicit
-re-pin. Ambiguous quotes are not re-pinned; an edited quote requires an explicitly
-reviewed, uniquely resolvable replacement through `--new-quote`. These flags
-request a human review, not a semantic contradiction check or factual verdict.
+the same text and anchor model. Manuscript search still checks complete text.
+Review resolves an unchanged paragraph by its hash and exact quote at the saved
+character offsets. If it moved down because text was inserted earlier, the
+current line range appears immediately without an archive revision. Review
+still reports newer or withdrawn claims, adjusted paragraphs and ambiguous
+matches. An adjusted quotation needs an explicit re-pin. An edited quote
+requires an explicitly reviewed replacement through `--new-quote`.
 
 Manuscript associations are grouped by their current chapter
 in the review view, also when opened from a dossier's quotation count. The CLI
 `review-manuscript --format text` or `--format table` shows the same current
 chapter; JSON adds `resolved_chapter_num` and `resolved_chapter_title` to each
-review row. These fields describe the uniquely located current passage. Moved
-and adjusted candidates still require review; ambiguous, missing or changed
-quotations have null chapter fields. Refreshing this view does not write dossier
+review row. These fields describe the uniquely located current passage.
+Existing anchors do not store the original chapter heading. If a changed file
+contains identical copies of the entire paragraph, the original line alone
+cannot choose between them. Ambiguous, missing or changed quotations have
+null chapter fields. Refreshing this view does not write dossier
 revisions, change accepted links or detect all mentions of an entity. It is an
 index of retained quotations, not a character-presence or scene matrix.
 
@@ -432,7 +435,7 @@ details neither upgrades a link nor reconstructs its historical decision set.
 
 Use guarded record revisions for retraction and changes to notes or claims.
 `lixity research reconcile-manuscript --accept-moved` explicitly re-pins a
-unique anchor, preserving its history. See the [fields and HTTP equivalent](../AGENTS.md#manual-manuscript-associations).
+uniquely adjusted anchor, preserving its history. See the [fields and HTTP equivalent](../AGENTS.md#manual-manuscript-associations).
 
 For a book with several language versions, keep the manuscript files in the
 same project. Each version can link its own wording to the same claim revision
@@ -523,9 +526,9 @@ Use each command's `--help` for flags and formats.
 | Task | Command or flag | Writes? |
 | --- | --- | --- |
 | Check current locations and claim versions | `review-manuscript` | No |
-| Preview moved/adjusted links | `reconcile-manuscript` | No |
-| Accept unique moved/adjusted passages | `reconcile-manuscript --accept-moved` | Yes |
-| Batch-accept all uniquely resolved links to current text | `reconcile-manuscript --accept-all-moved` | Yes; updates source hash and line anchors |
+| Preview links needing re-pinning | `reconcile-manuscript` | No |
+| Accept an adjusted passage after checking its context | `reconcile-manuscript --accept-moved` | Yes, for a changed anchor |
+| Batch-accept all uniquely adjusted passages | `reconcile-manuscript --accept-all-moved` | Yes, when there are anchors to update |
 | Accept newer claim versions | `reconcile-manuscript --accept-claim-updates` | Yes; text anchors stay unchanged |
 | Limit the operation to one association | Add `--link-id ID` | Follows the chosen operation |
 
@@ -553,8 +556,9 @@ quotations have no candidate action. This inspects an existing association; it
 does not discover new entities or detect factual contradictions in prose.
 
 A changed source-file digest (`source_changed`, for example after an edit in an
-unrelated chapter) is informational and does not mark an association for review
-while its paragraph hash, line span and quote still match exactly. An edit inside
+unrelated chapter) is informational while the paragraph hash, offsets and quote
+still identify a unique passage. File digest and line changes alone create no
+revision. An edit inside
 the paragraph but outside the quote reports `anchor_adjusted` and can be accepted
 with one command or click. Editing the quote itself reports `anchor_changed`;
 the CLI can explicitly re-pin a uniquely resolvable replacement with
@@ -1226,6 +1230,12 @@ A changed archive fails a guarded continuation, so start a fresh read before
 combining pages.
 
 Human reports bound long lists/findings; request JSON for the complete payload.
+`dossier`, `dossiers` and `review-manuscript` use text for interactive reads
+when stdout is a terminal and you have not selected a format. Scripts using
+redirected output keep the JSON default. Use `--json` to request it explicitly
+in any environment. Mutation and preparation keep their existing formats.
+The terminal default for manuscript review shows the total number of links and
+lists only those that need attention. Use `--format table` to inspect every link.
 `audit --format text` provides a human integrity report with scope, record totals
 and bounded findings; audit remains read-only.
 
@@ -1593,11 +1603,13 @@ complete bare UUIDv4 or its canonical `urn:uuid:` form. Edit exports carry
 their original project, record ID and base revision and can be supplied directly:
 
 ```sh
-lixity research check-dossiers --project ./novel --collection notes \
+lixity research check-dossiers --project ./novel \
   --pair DOSSIER_ID ./reading-copy.md --draft ./exported-edit.md --format json
 ```
 
-The report identifies one archive snapshot, the current compared revisions and
+Add `--collection notes` to check membership and include unassigned members.
+Without a collection, the report covers only the supplied files and returns
+a null `collection`. The report identifies one archive snapshot, the current compared revisions and
 each draft's exported base revision. Ordinary files are literal UTF-8 including
 line endings. Differences are a completed check (exit 0). A file read or draft
 error returns a partial report (exit 1). Use the existing single-file comparison
@@ -1645,12 +1657,20 @@ the destination directory. Leave unrelated temporary files in place.
 `dossier show ID --export-edit draft.md` and the direct ID form
 are equivalent. Explicit incompatible inspection/editing modes still fail.
 
-For several related edits in one dossier, change all affected sections in this
-single exported draft, then prepare and apply it once. The result is one dossier
-revision, guarded against its base and the reviewed snapshot. For several
-dossiers, prepare one operation per dossier and use the existing atomic change
-set. Do not queue the same dossier ID repeatedly: duplicate IDs are rejected;
-a dedicated multi-section patch format is not implemented.
+For several related edits in one dossier, change all affected sections in a
+single exported draft. For several dossiers, pass the draft paths together in
+one command. You can also repeat `--edit-file` for each path.
+
+```sh
+lixity research dossier --project ./novel --prepare --edit-file voice.md structure.md \
+  --output reviewed.json --change-kind correction --reason "Reviewed drafts"
+```
+
+Preparation checks the drafts against one snapshot. Unchanged drafts create
+no operation, and one conflict prevents the packet from being written.
+Apply the reviewed packet once, with its expected snapshot. Each affected
+dossier receives at most one revision. For a single direct update,
+`research dossier update ID` uses the same guards as `dossier ID --update`.
 This whole-body draft detects concurrent body edits as a conflict; it does not
 automatically merge independently changed sections. Resolve the preview explicitly.
 
@@ -1662,6 +1682,54 @@ explicit resolution. Unchanged or conflicting previews create no packet; inspect
 `has_changes` and `ready` in the result. This is an explicit round trip, with no
 new-record import, file watcher, deletion synchronization or automatic repinning.
 `ingest` retains source evidence; it does not import authored dossier drafts.
+
+### Live manuscript metrics in a dossier
+
+Place either marker on its own line in the Markdown body outside fenced or
+indented code. Keep the notes where you want them to appear.
+
+```markdown
+## Style notes
+
+The opening speeds up after the watchman speaks.
+
+<!-- lixity:metrics corpus_summary -->
+
+## Chapters
+
+<!-- lixity:metrics chapter_table -->
+```
+
+The latest dossier view reads the saved manuscript and shares one measurement
+across both blocks. Reopening a dossier can reuse that measurement when the
+saved bytes and effective analysis settings still match. The summary shows
+words, sentences, mean sentence length, quoted-word
+share and LIX. The table shows counts, mean sentence length and quoted-word
+share by chapter number. These are the same corpus measurements as in
+[`lixity analyze`](../USAGE.md#lixity-analyze). A dash is an unavailable rate.
+
+The workspace uses its selected manuscript and analysis language. The CLI
+uses the manuscript in the explicit project's settings unless you pass
+`--manuscript PATH`. The current dossier's `display_body` contains the live
+view, while `body` and editable exports retain the authored Markdown. Reading
+the view does not revise the dossier. Historical views and static reader/PDF
+exports do not expand these markers from a current manuscript. Replace a
+manually maintained table by selecting that text yourself and saving the
+marker once.
+
+### Read manuscript changes in Git
+
+From your writing project, limit Git history to the manuscript paths when
+reviewing prose. For an individual file, use `--follow` to include renames.
+
+```sh
+git log --follow -p -- manuscript.md
+git diff BEFORE AFTER -- manuscript.md translations/en.md
+```
+
+Use the native dossier revision history for archived notes and evidence.
+Keep the research archive together when backing up or restoring the project,
+including its manifest history and pinned records. [Project backup and restore](../PROJECT_BACKUP.md).
 
 ### Keep a visual reference in a dossier
 

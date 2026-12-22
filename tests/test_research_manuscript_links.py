@@ -12,7 +12,7 @@ import pytest
 
 from lixity.pipeline import profile_document, resolve_document_config
 from lixity.research import api, cli
-from lixity.research.manuscript import manuscript_links_data
+from lixity.research.manuscript import ManuscriptLinkExistsError, manuscript_links_data
 from lixity.research.models import Head, Manifest, Reference, Tombstone
 from lixity.research.repository import (
     Repository,
@@ -60,6 +60,11 @@ def save_link(archive, **overrides):
 def accepted_bytes(project):
     return {path.relative_to(project).as_posix(): path.read_bytes()
             for path in (project / "research").rglob("*") if path.is_file()}
+
+
+def shift_and_edit_paragraph(manuscript):
+    text = manuscript.read_text(encoding="utf-8").replace("was open.", "was open until dawn.")
+    manuscript.write_text("Extra paragraph.\n\n" + text, encoding="utf-8")
 
 
 def test_language_variants_share_claim_and_dossier_but_review_each_anchor(manuscript_archive):
@@ -114,7 +119,7 @@ def test_passage_context_groups_current_records_and_preserves_each_historical_pi
     assert accepted_bytes(project) == before
 
 
-def test_passage_context_bounds_links_and_never_accepts_moved_anchors(manuscript_archive):
+def test_passage_context_bounds_links_and_follows_exact_passage(manuscript_archive):
     project, manuscript, claim, _dossier = manuscript_archive
     for quote in ("The", "reading", "room", "was", "open", "🦉", "visitor"):
         save_link(manuscript_archive, selection=selection(quote))
@@ -125,9 +130,10 @@ def test_passage_context_bounds_links_and_never_accepts_moved_anchors(manuscript
     assert len(group["claims"]) == 1 and group["claims"][0]["versions"][0]["pinned"]["id"] == claim
     assert len(group["claims"][0]["versions"][0]["associations"]) == 5
     manuscript.write_bytes(b"\n\n" + manuscript.read_bytes())
-    moved = api.review_manuscript_links(project, manuscript, include_context=True)
-    assert moved["links"] and all(row["anchor_state"] == "moved" for row in moved["links"])
-    assert moved["passage_context"]["paragraphs"] == []
+    shifted = api.review_manuscript_links(project, manuscript, include_context=True)
+    assert shifted["links"] and all(row["anchor_state"] == "resolved" for row in shifted["links"])
+    live, = shifted["passage_context"]["paragraphs"]
+    assert (live["start_line"], live["total"], live["shown"]) == (5, 7, 5)
 
 
 def test_passage_context_is_opt_in_and_empty_or_missing_sources_are_explicit(manuscript_archive):
@@ -234,7 +240,7 @@ def test_review_derives_current_chapter_without_revising_the_archive(manuscript_
     manuscript.write_text("## Chapter One\n\nAn empty room.\n\n## Chapter Two\n\n"
                           "The **reading room** was open. 🦉 A visitor arrived.\n", encoding="utf-8")
     row = api.review_manuscript_links(project, manuscript)["links"][0]
-    assert row["anchor_state"] == "moved"
+    assert row["anchor_state"] == "resolved"
     assert (row["resolved_chapter_num"], row["resolved_chapter_title"]) == (2, "Chapter Two")
     manuscript.write_text(manuscript.read_text(encoding="utf-8") +
                           "\n## Chapter Three\n\nThe **reading room** was open. 🦉 A visitor arrived.\n",
@@ -412,32 +418,83 @@ def test_changed_source_and_paragraph_report_drift_without_silent_reanchor(manus
     assert accepted_bytes(project) == before
 
 
-def test_moved_duplicate_paragraph_is_ambiguous_and_never_highlighted(manuscript_archive):
+@pytest.mark.parametrize("introduction", ["", "A new introduction.\n\n"])
+def test_duplicate_edited_paragraph_needs_explicit_selection(manuscript_archive, introduction):
     project, manuscript, _, _ = manuscript_archive
-    save_link(manuscript_archive)
+    saved = save_link(manuscript_archive)
     before = accepted_bytes(project)
     paragraph = "The **reading room** was open. 🦉 A visitor arrived."
-    manuscript.write_text(f"## Chapter One\n\nA new introduction.\n\n{paragraph}\n\n{paragraph}\n", encoding="utf-8")
+    manuscript.write_text(f"## Chapter One\n\n{introduction}{paragraph}\n\n{paragraph}\n", encoding="utf-8")
     reviewed = api.review_manuscript_links(project, manuscript)["links"][0]
     assert reviewed["flags"] == ["source_changed", "anchor_ambiguous"]
     assert reviewed["anchor_state"] == "ambiguous"
     assert reviewed["resolved_start_line"] is None
-    assert reviewed["candidate_lines"] == [5, 7]
+    assert reviewed["candidate_lines"] == ([5, 7] if introduction else [3, 5])
     assert accepted_bytes(project) == before
+    target = reviewed["candidate_lines"][-1]
+    repinned = api.reanchor_manuscript_link(
+        project, manuscript, saved["link_id"], expected_project_id=saved["project_id"],
+        expected_snapshot=saved["snapshot"], expected_revision=1,
+        expected_source_sha256=reviewed["current_source_sha256"], new_quote=selection()["quote"], line=target,
+    )
+    assert repinned["record"]["revision"] == 2
+    updated, = api.review_manuscript_links(project, manuscript)["links"]
+    assert updated["anchor_state"] == "resolved" and updated["resolved_start_line"] == target
 
 
-def test_uniquely_moved_paragraph_is_only_a_review_candidate(manuscript_archive):
+def test_unchanged_paragraph_resolves_at_live_lines_without_a_revision(manuscript_archive):
     project, manuscript, _, _ = manuscript_archive
-    save_link(manuscript_archive)
+    saved = save_link(manuscript_archive)
     manuscript.write_text("## Chapter One\n\nAn introduction.\n\nThe **reading room** was open. 🦉 A visitor arrived.\n", encoding="utf-8")
     before = accepted_bytes(project)
-    reviewed = api.review_manuscript_links(project, manuscript)["links"][0]
-    assert reviewed["flags"] == ["source_changed", "anchor_moved"]
-    assert reviewed["anchor_state"] == "moved" and reviewed["candidate_lines"] == [5]
+    report = api.review_manuscript_links(project, manuscript, include_context=True)
+    reviewed = report["links"][0]
+    assert reviewed["flags"] == ["source_changed"]
+    assert reviewed["anchor_state"] == "resolved" and reviewed["candidate_lines"] == [5]
+    assert not reviewed["review_needed"] and report["review_needed_count"] == 0
     assert reviewed["resolved_start_line"] == 5 and reviewed["resolved_end_line"] == 5
     assert reviewed["resolved_start"] == selection()["start"]
     assert reviewed["resolved_end"] == selection()["end"]
     assert reviewed["anchor"]["start_line"] == 3
+    projected, = report["passage_context"]["paragraphs"]
+    assert projected["start_line"] == 5
+    reconciled = api.reconcile_manuscript_links(
+        project, manuscript, report["links"], accept_all_moved=True,
+        expected_source_sha256=report["current_source_sha256"], expected_snapshot=report["snapshot"],
+    )
+    assert reconciled["accepted"] == [] and reconciled["snapshot"] == report["snapshot"]
+    for changes in ({"accept_moved": True}, {"selection": {**selection(), "start_line": 5, "end_line": 5}}):
+        revised = api.apply_record_revisions(project, [{
+            "kind": "manuscript_claim_link", "id": saved["link_id"], "expected_revision": 1,
+            "changes": {**changes, "expected_source_sha256": report["current_source_sha256"]},
+            "change_kind": "correction", "reason": "Check the current location",
+        }], expected_snapshot=report["snapshot"])
+        assert revised["snapshot"] == report["snapshot"] and revised["records"][0]["revision"] == 1
+    assert accepted_bytes(project) == before
+
+
+def test_shifted_anchor_retains_pinned_occurrence_among_repeated_quotes(manuscript_archive):
+    from lixity.research.excerpt import manuscript_marks
+
+    project, manuscript, _, _ = manuscript_archive
+    paragraph = "A quiet bell. She listened for a quiet bell."
+    quote = "quiet bell"
+    start = paragraph.rindex(quote)
+    original = {
+        "quote": quote, "start": start, "end": start + len(quote),
+        "paragraph_sha256": digest(paragraph.encode()), "start_line": 3, "end_line": 3,
+    }
+    manuscript.write_text(f"## Chapter One\n\n{paragraph}\n\nA quiet bell rang again.\n", encoding="utf-8")
+    created = save_link(manuscript_archive, selection=original)
+    before = accepted_bytes(project)
+    manuscript.write_bytes(b"\n\n" + manuscript.read_bytes())
+    marks, reasons = manuscript_marks(project, manuscript)
+    (mark,) = marks
+    assert (mark["line"], mark["start"], mark["end"]) == (5, start, start + len(quote))
+    assert not reasons
+    with pytest.raises(ManuscriptLinkExistsError, match="already has an active association") as error:
+        save_link(manuscript_archive, selection={**original, "start_line": 5, "end_line": 5})
+    assert error.value.link_id == created["link_id"]
     assert accepted_bytes(project) == before
 
 
@@ -612,21 +669,20 @@ def test_cli_link_list_and_review_round_trip(manuscript_archive, capsys):
     listed = json.loads(capsys.readouterr().out)
     assert [row["link_id"] for row in listed["links"]] == [linked["link_id"]]
     review_args = parser.parse_args([
-        "review-manuscript", "--project", str(project), "--manuscript", "draft.md"])
+        "review-manuscript", "--project", str(project), "--manuscript", "draft.md", "--format", "json"])
     assert cli.run(review_args) == 0
     reviewed = json.loads(capsys.readouterr().out)
     assert reviewed["links"][0]["anchor_state"] == "resolved"
     assert reviewed["review_needed_count"] == 0
 
 
-def test_reanchor_accepts_unique_moved_anchor_and_keeps_history(manuscript_archive):
+def test_reanchor_accepts_unique_adjusted_anchor_and_keeps_history(manuscript_archive):
     project, manuscript, _, _ = manuscript_archive
     linked = save_link(manuscript_archive)
-    manuscript.write_bytes(
-        "## Chapter One\n\nA new note.\n\nThe **reading room** was open. \U0001F989 A visitor arrived.\n".encode("utf-8"))
+    shift_and_edit_paragraph(manuscript)
     report = api.review_manuscript_links(project, manuscript)
     row = report["links"][0]
-    assert row["anchor_state"] == "moved" and row["candidate_lines"] == [5]
+    assert row["anchor_state"] == "adjusted" and row["candidate_lines"] == [5]
     snapshot = Repository(project).snapshot()
     result = api.reanchor_manuscript_link(
         project, manuscript, linked["link_id"], expected_project_id=snapshot.project.id,
@@ -833,8 +889,8 @@ def test_edited_quote_still_requires_review(manuscript_archive):
 
 @pytest.mark.parametrize("anchor_state,content,line", [
     ("adjusted", "## Chapter One\n\nThe **reading room** was open until midnight. 🦉 A visitor arrived.\n", 3),
-    ("moved", "## Chapter One\n\nA new note.\n\nThe **reading room** was open. 🦉 A visitor arrived.\n", 5),
-], ids=["adjusted", "moved"])
+    ("adjusted", "## Chapter One\n\nA new note.\n\nThe **reading room** was open at dusk. 🦉 A visitor arrived.\n", 5),
+], ids=["same-lines", "shifted-lines"])
 def test_cli_reconcile_previews_then_accepts_unique_anchor(manuscript_archive, capsys, anchor_state, content, line):
     project, manuscript, _, _ = manuscript_archive
     saved = save_link(manuscript_archive)
@@ -1083,7 +1139,7 @@ def test_reconcile_system_failures_exit_nonzero(manuscript_archive, monkeypatch,
 
     project, manuscript, _, _ = manuscript_archive
     saved = save_link(manuscript_archive)
-    manuscript.write_text("Extra paragraph.\n\n" + manuscript.read_text(encoding="utf-8"), encoding="utf-8")
+    shift_and_edit_paragraph(manuscript)
     before = Repository(project).snapshot().digest
     if failure_point == "source_read":
         read = FileUtils.read_source_snapshot
@@ -1167,7 +1223,7 @@ def test_manuscript_revision_records_current_actor_and_timestamp(manuscript_arch
     project, manuscript, claim, _ = manuscript_archive
     saved = save_link(manuscript_archive)
     if operation == "reanchor":
-        manuscript.write_text("Extra paragraph.\n\n" + manuscript.read_text(encoding="utf-8"), encoding="utf-8")
+        shift_and_edit_paragraph(manuscript)
     elif operation == "claim_revision":
         revise(project, "claim", claim, {"statement": "The room was closed."})
     snapshot = Repository(project).snapshot()
@@ -1198,7 +1254,7 @@ def test_manuscript_revision_records_current_actor_and_timestamp(manuscript_arch
 def test_reconcile_explicit_snapshot_rejects_late_external_edit(manuscript_archive, monkeypatch, capsys, strict):
     project, manuscript, _, dossier = manuscript_archive
     saved = save_link(manuscript_archive)
-    manuscript.write_text("Extra paragraph.\n\n" + manuscript.read_text(encoding="utf-8"), encoding="utf-8")
+    shift_and_edit_paragraph(manuscript)
     expected = Repository(project).snapshot().digest
     review = api.review_manuscript_links
 
@@ -1225,7 +1281,7 @@ def test_reconcile_strict_snapshot_allows_own_prior_commits(manuscript_archive, 
     project, manuscript, _, _ = manuscript_archive
     first = save_link(manuscript_archive)
     second = save_link(manuscript_archive, selection=selection("reading room"))
-    manuscript.write_text("Extra paragraph.\n\n" + manuscript.read_text(encoding="utf-8"), encoding="utf-8")
+    shift_and_edit_paragraph(manuscript)
     expected = Repository(project).snapshot().digest
     parser = research_parser()
     args = parser.parse_args(["reconcile-manuscript", "--project", str(project), "draft.md",
@@ -1244,7 +1300,7 @@ def test_reconcile_batch_parses_once_and_publishes_single_manifest_generation(ma
     first = save_link(manuscript_archive)
     second = save_link(manuscript_archive, selection=selection("reading room"))
     revise(project, "claim", claim, {"statement": "The reading room was open until dusk."})
-    manuscript.write_text("Extra paragraph.\n\n" + manuscript.read_text(encoding="utf-8"), encoding="utf-8")
+    shift_and_edit_paragraph(manuscript)
     before = Repository(project).snapshot()
     parse = manuscript_module._paragraphs
     parse_calls = 0
@@ -1272,7 +1328,7 @@ def test_reconcile_batch_parses_once_and_publishes_single_manifest_generation(ma
         assert record.anchor.start_line == 5
 
 
-def test_dossier_manuscript_evidence_projection(manuscript_archive, capsys):
+def test_dossier_manuscript_evidence_projection(manuscript_archive, capsys, monkeypatch):
     project, manuscript, claim, _ = manuscript_archive
     dossier_id = api.create_dossier(project, "Coffee and Reading", "Author notes about coffee.")["dossier_id"]
     # Update claim to point to this dossier
@@ -1301,10 +1357,19 @@ aliases = ["coffee"]
     assert evidence["terms"][0]["term"] == "Kaffee"
     assert evidence["term_occurrences"][0]["matched_form"] == "coffee"
 
-    # Also check get_dossier integrates manuscript_evidence
-    dos = api.get_dossier(project, dossier_id, manuscript="draft.md")
-    assert "manuscript_evidence" in dos
-    assert dos["manuscript_evidence"]["summary"]["quote_link_count"] == 1
+    snapshot_reads = []
+    read_snapshot = Repository.snapshot
+
+    def observe_snapshot(repository, kinds=None):
+        snapshot_reads.append(kinds)
+        return read_snapshot(repository, kinds)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Repository, "snapshot", observe_snapshot)
+        dos = api.get_dossier(project, dossier_id, manuscript="draft.md")
+    assert snapshot_reads == [None]
+    assert dos["snapshot"] == evidence["snapshot"]
+    assert dos["manuscript_evidence"] == evidence
 
     # Check CLI integration
     parser = research_parser()
@@ -1316,11 +1381,12 @@ aliases = ["coffee"]
     assert cli_out["manuscript_evidence"]["dossier_id"] == dossier_id
 
 
-def test_reconcile_manuscript_accept_all_moved_updates_source_changed(manuscript_archive):
+def test_reconcile_manuscript_accept_all_moved_skips_unchanged_paragraphs(manuscript_archive, capsys):
     project, manuscript, _claim, _dossier = manuscript_archive
     save_link(manuscript_archive)
     review_before = api.review_manuscript_links(project, "draft.md")
     assert review_before["links"][0]["flags"] == []
+    before = accepted_bytes(project)
 
     # Modify manuscript elsewhere (adding another paragraph at the end)
     manuscript.write_text(manuscript.read_text(encoding="utf-8") + "\n\nA new unrelated paragraph.\n", encoding="utf-8")
@@ -1331,9 +1397,14 @@ def test_reconcile_manuscript_accept_all_moved_updates_source_changed(manuscript
     parser = research_parser()
     args = parser.parse_args(["reconcile-manuscript", "--project", str(project), "draft.md", "--accept-all-moved"])
     assert cli.run(args) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["accepted"] == [] and output["skipped"] == []
 
     review_reconciled = api.review_manuscript_links(project, "draft.md")
-    assert review_reconciled["links"][0]["flags"] == []
+    assert review_reconciled["links"][0]["flags"] == ["source_changed"]
+    assert not review_reconciled["links"][0]["review_needed"]
+    assert review_reconciled["snapshot"] == review_before["snapshot"]
+    assert accepted_bytes(project) == before
 
 
 def test_find_anchor_two_explicit_paths_reports_helpful_guidance():
@@ -1349,7 +1420,7 @@ def test_find_anchor_two_explicit_paths_reports_helpful_guidance():
 
 
 @pytest.mark.parametrize(("updated", "state"), [
-    ("\n\n## Chapter One\n\nThe **reading room** was open. 🦉 A visitor arrived.\n", "moved"),
+    ("\n\n## Chapter One\n\nThe **reading room** was open. 🦉 A visitor arrived.\n", "resolved"),
     ("## Chapter One\n\nThe **reading room** closed. 🦉 A visitor arrived.\n", "adjusted"),
     ("## Chapter One\n\nThe room closed.\n", "changed"),
     ("## Chapter One\n\n🦉 A visitor arrived.\n\n🦉 A visitor arrived.\n", "ambiguous"),
@@ -1366,7 +1437,7 @@ def test_editor_save_preserves_archive_and_exposes_review_state(manuscript_archi
     review = api.review_manuscript_links(project, manuscript, include_context=True)
     assert review["current_source_sha256"] == saved["revision"]
     assert review["links"][0]["anchor_state"] == state
-    assert review["review_needed_count"] == 1
+    assert review["review_needed_count"] == (0 if state == "resolved" else 1)
     assert accepted_bytes(project) == before
 
 

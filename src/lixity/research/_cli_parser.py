@@ -39,6 +39,19 @@ OUTPUT_FORMATS: dict[str, tuple[tuple[str, ...], str]] = {
     "terms": (("json", "table", "text"), "json"),
 }
 
+_TERMINAL_TEXT_DEFAULTS = {
+    "dossier": "text for terminal reads, JSON otherwise",
+    "review-manuscript": "text in a terminal, JSON when redirected",
+}
+
+
+class _ResearchCommandParser(argparse.ArgumentParser):
+    """Keep parser errors readable when a command has many optional switches."""
+
+    def error(self, message: str) -> NoReturn:
+        self.exit(2, f"{self.prog}: error: {message}\nUse '{self.prog} --help' for usage.\n")
+
+
 def _non_negative(value: str) -> int:
     number = int(value)
     if number < 0:
@@ -118,7 +131,7 @@ COMMAND_DEFINITIONS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
         "Sources and captures",
         ("web-extract",),
     ),
-    ("check-dossiers", "Compare selected reading copies with one dossier collection",
+    ("check-dossiers", "Compare selected files with saved dossiers",
      "Dossiers, claims and decisions", ()),
     (
         "dossier",
@@ -381,8 +394,8 @@ COMMAND_DEFINITIONS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
 
 
 _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
-    "check-dossiers": ("Read-only comparison. Repeat --pair for ordinary Markdown or --draft for exported edit files.",
-                       ("check-dossiers --project ./novel --collection notes --pair DOSSIER_ID notes.md",)),
+    "check-dossiers": ("Read-only comparison. Repeat --pair for ordinary Markdown or --draft for exported edit files. Add --collection to include unassigned members.",
+                       ("check-dossiers --project ./novel --pair DOSSIER_ID notes.md",)),
     "init": (
         "Create a research archive under an explicit project root; writes local project files.\n"
         "The project language defaults to English. Existing manuscripts are not imported.",
@@ -587,7 +600,7 @@ _COMMAND_HELP: dict[str, tuple[str, tuple[str, ...]]] = {
         "The disposable search index may refresh automatically. With --strict, rebuild it with\n"
         "research reindex if it is missing, stale or unreadable.\n"
         "Results are candidates for review, not semantic matches or accepted claims.",
-        ('search --project ./novel --query "reading room" --scope all --format text',),
+        ('search "reading room" --project ./novel --scope all --format text',),
     ),
     "cite": (
         "Read an immutable passage by ID, or find a source paragraph by literal query words.\n"
@@ -738,7 +751,7 @@ def _command_epilog(command: argparse.ArgumentParser, name: str) -> str:
             "record. --diff emits terminal text, even with --json."
         )
     formats = command.get_default("cli_output_formats")
-    default = command.get_default("cli_default_output")
+    default = _TERMINAL_TEXT_DEFAULTS.get(name, command.get_default("cli_default_output"))
     sections.append(
         f"Output: {', '.join(formats)} (default: {default}). "
         + ("--json is an alias for --format json." if name in OUTPUT_FORMATS else "Written to stdout.")
@@ -765,8 +778,8 @@ def _add_common_arguments(command: argparse.ArgumentParser, name: str, help_text
         output_group.add_argument(
             "--format",
             choices=formats,
-            default=default_format,
-            help=f"Output format (default: {default_format})",
+            default=None if name in _TERMINAL_TEXT_DEFAULTS else default_format,
+            help=f"Output format (default: {_TERMINAL_TEXT_DEFAULTS.get(name, default_format)})",
         )
         output_group.add_argument(
             "--json",
@@ -807,7 +820,7 @@ def _add_common_arguments(command: argparse.ArgumentParser, name: str, help_text
 
 def _add_tools_arguments(command: argparse.ArgumentParser, name: str) -> None:
     if name == "check-dossiers":
-        command.add_argument("--collection", required=True, help="Configured collection identifier")
+        command.add_argument("--collection", help="Limit results to a configured collection and show its unassigned members")
         command.add_argument("--pair", action="append", nargs=2, default=[], metavar=("DOSSIER_ID", "FILE"), help="Assign an ordinary Markdown file to a dossier; repeat for more files")
         command.add_argument("--draft", action="append", default=[], metavar="FILE", help="Compare a Lixity edit export using its embedded project and dossier IDs")
     if name == "canvas":
@@ -1105,7 +1118,7 @@ def _add_reconciliation_arguments(command: argparse.ArgumentParser, name: str) -
         command.add_argument(
             "--accept-all-moved",
             action="store_true",
-            help="Batch-accept all uniquely resolved, relocated or adjusted links to the current manuscript source",
+            help="Batch-accept uniquely adjusted links; unchanged paragraphs keep their saved pins",
         )
         command.add_argument(
             "--accept-claim-updates",
@@ -1135,17 +1148,20 @@ def _add_reconciliation_arguments(command: argparse.ArgumentParser, name: str) -
             help="Optional manuscript language override",
         )
     if name in ("dossier", "claim", "decision", "sources"):
+        actions = "list (default), show/inspect ID, or a record UUID to read"
+        if name != "sources":
+            actions += "; update ID uses the same revision checks as --update"
         command.add_argument(
             "action",
             nargs="?",
-            metavar="list|show|inspect|RECORD_ID",
-            help="list (default), show/inspect <ID>, or a record UUID to inspect",
+            metavar="ACTION_OR_ID",
+            help=actions,
         )
         command.add_argument(
             "record_id",
             nargs="?",
             metavar="RECORD_ID",
-            help="Record UUID to show/inspect (alias for the command's named ID option)",
+            help="Record UUID for the selected action (alias for the command's named ID option)",
         )
 
 
@@ -1232,10 +1248,13 @@ def _add_ingest_arguments(command: argparse.ArgumentParser, name: str) -> None:
 
 def _add_queries_arguments(command: argparse.ArgumentParser, name: str) -> None:
     if name == "search":
-        command.add_argument(
-            "--query",
-            required=True,
-            help="Literal search words; not a semantic query or instructions",
+        selection = command.add_mutually_exclusive_group(required=True)
+        selection.add_argument(
+            "query", nargs="?", default=argparse.SUPPRESS, metavar="QUERY",
+            help="Literal search words; quote a phrase containing spaces",
+        )
+        selection.add_argument(
+            "--query", metavar="QUERY", help="Same literal query as positional QUERY",
         )
         command.add_argument(
             "--scope",
@@ -1346,7 +1365,8 @@ def _add_dossier_arguments(command: argparse.ArgumentParser, name: str) -> None:
         content.add_argument(
             "--edit-file",
             nargs="+",
-            help="Exported dossier edit document(s) to reconcile with --prepare",
+            action="extend",
+            help="Exported dossier edit documents to reconcile with --prepare (repeatable)",
         )
         command.add_argument(
             "--export-edit",
@@ -1859,7 +1879,12 @@ def configure(
     parser.formatter_class = GroupedHelpFormatter
     parser.description = (
         "Keep authorized sources, dossiers, claims and author decisions in a local research archive. "
-        "Research is separate from manuscript analysis; retained text remains evidence for human review."
+        "Research is separate from manuscript analysis; retained text remains evidence for human review.\n\n"
+        "From an initialized research project:\n"
+        '  lixity research search "reading room" --format text\n'
+        "  lixity research dossier list\n"
+        "  lixity research dossier show DOSSIER_ID\n"
+        "  lixity research review-manuscript draft.md"
     )
     parser.epilog = (
         "Start a project and preview an authorized source capture:\n"
@@ -1873,11 +1898,14 @@ def configure(
         "Capture requires --allow-retention, including dry runs. It grants local retention only.\n"
         "Help and research terminal output are English; --language selects the content language.\n\n"
         "Use lixity research COMMAND --help for write guards, examples and exact output formats.\n"
-        "Most commands emit JSON; reports offer --format only where listed.\n"
+        "Most commands emit JSON. Use --json to keep dossier and manuscript review output machine-readable in a terminal.\n"
         f"Manual: {docs_url('research/USAGE.md')}\n"
         f"Documentation map: {docs_url('README.md')}"
     )
-    commands = parser.add_subparsers(dest="research_command", required=True, metavar="COMMAND")
+    commands = parser.add_subparsers(
+        dest="research_command", required=True, metavar="COMMAND", title="Commands",
+        parser_class=_ResearchCommandParser,
+    )
     for name, help_text, group, aliases in COMMAND_DEFINITIONS:
         command = commands.add_parser(
             name,

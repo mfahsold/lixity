@@ -17,10 +17,11 @@ from ..project_structure import MAX_CONFIG_BYTES
 from . import editorial
 from .character_evidence import character_dossier_text
 from .dossier_analysis import dossier_display_body, dossier_origin, prepare_character_analysis
+from .dossier_metrics import DossierMetricsSource, render_dossier_metrics
 from .geography import summarize_geography
 from .images import image_descriptions, resolve_dossier_images, resolve_dossier_media
 from .limits import MAX_DOSSIER_BODY_CHARS
-from .manuscript import dossier_manuscript_evidence, resolve_project_manuscript_path
+from .manuscript import read_dossier_manuscript_evidence, resolve_project_manuscript_path
 from .manuscript_drafts import DRAFT_KINDS, DraftKind, extract_manuscript_dossier_drafts
 from .models import LANGUAGES, Dossier, Language, Passage, Reference, Tombstone
 from .repository import Repository, ResearchConflictError, ResearchError, Snapshot, digest
@@ -494,6 +495,7 @@ def get_dossier(
     include_citations: bool = True,
     manuscript: str | Path | None = None,
     include_character_binding: bool = False,
+    metrics_source: DossierMetricsSource | None = None,
 ) -> dict[str, Any]:
     """Retrieve details of a specific dossier with optional section or summary bounding."""
     repository = Repository(project)
@@ -509,6 +511,7 @@ def get_dossier(
         include_citations=include_citations,
         manuscript=manuscript,
         include_character_binding=include_character_binding,
+        metrics_source=metrics_source or DossierMetricsSource(manuscript),
     )
 
 
@@ -627,6 +630,7 @@ def _get_dossier(
     preamble: bool = False,
     manuscript: str | Path | None = None,
     include_character_binding: bool = False,
+    metrics_source: DossierMetricsSource | None = None,
 ) -> dict[str, Any]:
     """Build native dossier detail against one accepted snapshot."""
     if revision is not None and (type(revision) is not int or revision < 1):
@@ -681,14 +685,18 @@ def _get_dossier(
             decision_reviews=decision_reviews,
         )
     if manuscript is not None:
-        res["manuscript_evidence"] = dossier_manuscript_evidence(
-            repository.root, dossier.id, manuscript=manuscript
+        res["manuscript_evidence"] = read_dossier_manuscript_evidence(
+            repository, snapshot, dossier.id, manuscript=manuscript
         )
     if preamble or section is not None or summary:
         return res
     if include_character_binding and revision is None and _generated_character_name(snapshot, dossier.id):
         res["character_analysis_available"] = True
     display_body = dossier_display_body(snapshot, dossier)
+    if revision is None and metrics_source is not None:
+        display_body = render_dossier_metrics(
+            repository, display_body, dossier.language, metrics_source,
+        )
     if display_body != dossier.body:
         res["display_body"] = display_body
     return res

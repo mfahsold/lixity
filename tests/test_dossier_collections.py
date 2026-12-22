@@ -314,6 +314,14 @@ def test_author_check_is_repeatable_without_project_writes(tmp_path, capsys):
         assert result["items"][1]["base_revision"] == result["items"][1]["revision"] == 1
     assert main([*args, "--pair", ids[2], str(tmp_path / "missing")]) == 1
     assert json.loads(capsys.readouterr().out)["items"][2]["status"] == "error"
+    explicit = ["research", "check-dossiers", "--project", str(tmp_path),
+                "--pair", ids[0], str(local), "--draft", str(draft)]
+    assert main(explicit) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["collection"] is None
+    assert [row["status"] for row in result["items"]] == ["different", "identical"]
+    assert main([*explicit, "--pair", ids[0], str(local)]) == 1
+    assert json.loads(capsys.readouterr().out)["items"][-1]["status"] == "error"
     assert file_bytes(tmp_path) == before
 
 

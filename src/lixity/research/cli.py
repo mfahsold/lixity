@@ -27,7 +27,7 @@ from ._cli_revisions import _dossier_list_options, _revision_action, _revision_d
 from .limits import MAX_IMAGE_BYTES, SOURCE_PAGE_SIZE
 
 
-def _resolve_manuscript_input(args: argparse.Namespace) -> None:
+def _resolve_manuscript_input(args: argparse.Namespace, *, project_selected: bool) -> None:
     """Read an omitted manuscript selection only from the explicit project root."""
     if args.research_command == "terms" and (
         getattr(args, "set_term", None) is not None
@@ -56,8 +56,12 @@ def _resolve_manuscript_input(args: argparse.Namespace) -> None:
     from .repository import Repository, ResearchError
 
     repository = Repository(args.project)
-    if args.research_command not in ("dossier-drafts", "passage-suggestions") or repository.data.is_dir():
-        repository.snapshot()
+    if not project_selected and (
+        args.research_command not in ("dossier-drafts", "passage-suggestions") or repository.data.is_dir()
+    ):
+        # Check the selected archive before consulting root-local configuration.
+        # The command itself verifies the records it uses.
+        repository.snapshot(kinds=frozenset())
     args.manuscript = configured_manuscript(repository.root)
     if args.manuscript is None:
         raise ResearchError(
@@ -66,12 +70,12 @@ def _resolve_manuscript_input(args: argparse.Namespace) -> None:
 
 
 def _current_project() -> str:
-    """Use only a verified initialized archive rooted in the current directory."""
+    """Select an initialized archive by checking only its project metadata."""
     from .repository import Repository, ResearchError
 
     try:
         root = Path.cwd()
-        Repository(root).snapshot()
+        Repository(root).snapshot(kinds=frozenset())
     except (OSError, ResearchError) as error:
         raise ResearchError(
             f"No valid initialized research project in the current directory: {error}. "
@@ -80,7 +84,9 @@ def _current_project() -> str:
     return str(root)
 
 
-def _record_text(result: dict[str, Any], *, kind: str | None = None) -> str:
+def _record_text(
+    result: dict[str, Any], *, kind: str | None = None, use_display_body: bool = False,
+) -> str:
     """Render a record, immutable version history, or an explicit diff preview."""
     from .presentation import geography_report, safe_text
 
@@ -126,16 +132,17 @@ def _record_text(result: dict[str, Any], *, kind: str | None = None) -> str:
             else f"Section: {safe_text(record['section'])} (implicit preamble)"
         )
         lines.extend(["", heading])
-    body = (
-        record["content"]
-        if "content" in record
-        else (
+    if "content" in record:
+        body = record["content"]
+    elif use_display_body and "display_body" in result:
+        body = result["display_body"]
+    else:
+        body = (
             record.get("body")
             or record.get("excerpt")
             or record.get("statement")
             or record.get("rationale")
         )
-    )
     if body:
         lines.extend(["", prose(body)])
     impact = record.get("impact_on_plot")
@@ -241,12 +248,13 @@ def _validate_selection(args: argparse.Namespace) -> None:
             raise ResearchError(
                 "The list verb does not create records; drop the list verb or the creation fields"
             )
-    if (
+    use_current_project = (
         command not in ("schema", "init", "restore", "zotero-restore", "ocr-status", "extract-article")
         and args.project is None
-    ):
+    )
+    if use_current_project:
         args.project = _current_project()
-    _resolve_manuscript_input(args)
+    _resolve_manuscript_input(args, project_selected=use_current_project)
 
 
 def _resolve_record_selector(args: argparse.Namespace) -> None:
@@ -273,6 +281,10 @@ def _resolve_record_selector(args: argparse.Namespace) -> None:
             # read; the selector verb must not add a conflicting flag.
             if command != "dossier" or (args.revision is None and args.export_edit is None):
                 args.inspect = True
+        elif action == "update" and command != "sources":
+            if rid is None and getattr(args, flag, None) is None:
+                raise ResearchError("update requires a record ID")
+            args.update = True
         elif action is not None and action != "list":
             if rid is not None:
                 raise ResearchError(
@@ -297,6 +309,28 @@ def _resolve_record_selector(args: argparse.Namespace) -> None:
             if getattr(args, flag, None) not in (None, rid):
                 raise ResearchError("Positional record ID conflicts with the named record ID")
             setattr(args, flag, rid)
+
+
+def _select_output_format(args: argparse.Namespace) -> None:
+    """Use readable terminal output for dossier reads and manuscript reviews."""
+    if getattr(args, "format", "json") is not None:
+        return
+    args.format = "json"
+    if not sys.stdout.isatty():
+        return
+    if args.research_command == "review-manuscript":
+        args.format = "text"
+        args.review_summary = True
+    elif (
+        args.research_command == "dossier" and not (
+            args.update or args.prepare or args.diff or args.dry_run or args.body_only
+            or any(value is not None for value in (
+                args.title, args.export_edit, args.edit_file, args.output,
+                args.set_collection, args.delete_collection,
+            ))
+        )
+    ):
+        args.format = "text"
 
 
 def _validate_operation(args: argparse.Namespace) -> int | None:
@@ -989,8 +1023,7 @@ def _run_reconcile_manuscript(args: argparse.Namespace) -> dict[str, Any] | int:
         candidates = [
             row
             for row in link_review["links"]
-            if (accept_all and row["anchor_state"] in ("resolved", "moved", "adjusted"))
-            or (args.accept_moved and row["anchor_state"] in ("moved", "adjusted"))
+            if ((accept_all or args.accept_moved) and row["anchor_state"] in ("moved", "adjusted"))
             or (args.accept_claim_updates and row["claim_changed"])
         ]
         batch_snapshot = (
@@ -1615,7 +1648,8 @@ def _print_result(args: argparse.Namespace, result: dict[str, Any]) -> int:
     ):
         from .presentation import manuscript_report
 
-        print(manuscript_report(command, result, table=args.format == "table"), end="")
+        print(manuscript_report(command, result, table=args.format == "table",
+                                review_summary=getattr(args, "review_summary", False)), end="")
         return 0
     if (
         command in ("decision-impact", "review")
@@ -1691,7 +1725,8 @@ def _print_record_result(args: argparse.Namespace, result: dict[str, Any]) -> in
             if table is not None:
                 print(table)
                 return 0
-        print(_record_text(result, kind=command))
+        display_body = command == "dossier" and args.revision is None and not (args.update or args.prepare)
+        print(_record_text(result, kind=command, use_display_body=display_body))
         return 0
     if (
         command in ("dossier", "claim", "decision")
@@ -1728,6 +1763,7 @@ def run(args: argparse.Namespace) -> int:
         _normalize_cli_identifiers(args)
         _validate_selection(args)
         _resolve_record_selector(args)
+        _select_output_format(args)
         dossier_tags = _dossier_list_options(args) if args.research_command == "dossier" else None
         error_code = _validate_operation(args)
         if error_code is not None:

@@ -28,6 +28,7 @@ from ..research.character_evidence import (
     character_evidence,
 )
 from ..research.dossier_analysis import prepare_character_analysis
+from ..research.dossier_metrics import DossierMetricsSource
 from ..research.dossiers import (
     DRAFT_CONFIRMATION_ERROR,
     generated_character_binding,
@@ -677,7 +678,11 @@ class ResearchRoutesMixin(ResponseMixin):
                 manuscript = query.get("manuscript", [None])[0]
                 data = research_api.get_dossier(root, dossier_id,
                     section=query.get("section", [None])[0], revision=revision,
-                    manuscript=manuscript, include_character_binding=bool(self.source_input))
+                    manuscript=manuscript, include_character_binding=bool(self.source_input),
+                    metrics_source=DossierMetricsSource(
+                        manuscript or self.source_input,
+                        self.language if manuscript is None and self.source_input else None,
+                    ))
                 if (self.source_input and revision is None and not data.get("section")
                         and not data.get("availability")):
                     try:
@@ -809,7 +814,10 @@ class ResearchRoutesMixin(ResponseMixin):
                 research_api.record_history(root, kind, record_id)
                 if history
                 else research_api.get_record(root, kind, record_id, revision=revision,
-                                             include_character_binding=revision is None and bool(self.source_input))
+                    include_character_binding=revision is None and bool(self.source_input),
+                    metrics_source=DossierMetricsSource(
+                        self.source_input, self.language if self.source_input else None,
+                    ) if kind == "dossier" and revision is None else None)
             )
             self._json({"ok": True, **result})
         except (ResearchError, OSError, ValueError) as exc:

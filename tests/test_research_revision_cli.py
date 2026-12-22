@@ -75,6 +75,66 @@ class TestResearchRevisionCli(unittest.TestCase):
                         self.assertFalse(target.exists())
                         self.assertEqual(retained_files(project), before)
 
+    def test_prepare_dossier_batch_groups_paths_and_rejects_an_explicit_selector(self):
+        from lixity.research.dossier_edit import write_dossier_edit
+        from tests.research_support import capture_research, retained_files, revise_record
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "project"
+            api.init(project, title="Synthetic batch preparation")
+            identifiers = []
+            paths = []
+            for index in range(2):
+                identifier = api.create_dossier(project, f"Notes {index}", "Original.")["dossier_id"]
+                draft = root / f"draft-{index}.md"
+                write_dossier_edit(project, identifier, draft)
+                draft.write_bytes(draft.read_bytes().replace(b"Original.", b"Updated."))
+                identifiers.append(identifier)
+                paths.append(str(draft))
+
+            before = retained_files(project)
+            command = ("dossier", "--project", str(project), "--prepare")
+            grouped = ("--edit-file", *paths)
+            repeated = ("--edit-file", paths[0], "--edit-file", paths[1])
+            status, output, errors = capture_research(*command, *grouped)
+            self.assertEqual((status, errors), (0, ""))
+            preview = json.loads(output)
+            self.assertEqual([item["record_id"] for item in preview["items"]], identifiers)
+            self.assertEqual(preview["changed_files"], 2)
+
+            target = root / "packet.json"
+            review = ("--change-kind", "correction", "--reason", "Review notes")
+            output_flags = ("--output", str(target), *review)
+            status, output, errors = capture_research(*command, "--dossier-id", identifiers[0], *repeated, *output_flags)
+            self.assertEqual((status, output), (1, ""))
+            self.assertIn("reads each ID and base revision", errors)
+            self.assertFalse(target.exists())
+
+            status, output, errors = capture_research(*command, *repeated, *output_flags)
+            self.assertEqual((status, errors), (0, ""))
+            packet = json.loads(output)
+            self.assertEqual(json.loads(target.read_text(encoding="utf-8")), packet)
+            self.assertEqual([operation["id"] for operation in packet["operations"]], identifiers)
+            self.assertEqual(packet["snapshot"], preview["snapshot"])
+            self.assertEqual(retained_files(project), before)
+
+            revise_record(project, "dossier", identifiers[-1], {"body": "Accepted outside this batch."})
+            before_conflict = retained_files(project)
+            status, output, errors = capture_research(*command, *repeated)
+            self.assertEqual((status, errors), (0, ""))
+            conflict = json.loads(output)
+            self.assertFalse(conflict["ready"])
+            self.assertTrue(conflict["items"][0]["ready"])
+            self.assertEqual(conflict["items"][1]["conflicting_fields"], ["body"])
+            self.assertIsNone(conflict["batch_packet"])
+            new_target = root / "conflicted.json"
+            status, output, errors = capture_research(
+                *command, *repeated, "--output", str(new_target), *review)
+            self.assertEqual((status, output), (1, ""))
+            self.assertIn("dossier drafts have conflicts", errors)
+            self.assertFalse(new_target.exists())
+            self.assertEqual(retained_files(project), before_conflict)
 
     def test_invalid_dossier_files_fail_before_each_operation_can_write(self):
         from lixity.research.repository import Repository

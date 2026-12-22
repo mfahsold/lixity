@@ -73,16 +73,21 @@ def test_research_help_examples_parse_and_aliases_keep_the_same_grammar():
 
 def test_research_help_options_and_output_choices_are_explained():
     _, commands = research_parser()
+    terminal_defaults = {
+        "dossier": "text for terminal reads, JSON otherwise",
+        "review-manuscript": "text in a terminal, JSON when redirected",
+    }
     for command in dict.fromkeys(commands.values()):
         for action in command._actions:
             assert action.help, (command.prog, action.dest)
         formats = command.get_default("cli_output_formats")
         default = command.get_default("cli_default_output")
-        assert f"Output: {', '.join(formats)} (default: {default})." in command.epilog
+        terminal_default = terminal_defaults.get(command.get_default("research_command"))
+        assert f"Output: {', '.join(formats)} (default: {terminal_default or default})." in command.epilog
         if "--format" in command._option_string_actions:
             action = command._option_string_actions["--format"]
             assert tuple(action.choices) == formats
-            assert action.default == default
+            assert action.default == (None if terminal_default else default)
 
 
 def test_storage_migration_appears_in_the_existing_archive_group():

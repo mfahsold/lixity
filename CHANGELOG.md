@@ -5,6 +5,20 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Resolve unchanged research anchors at their current lines after manuscript
+  edits. Line or file digest changes alone do not add link revisions. Exact duplicate
+  paragraphs still require a clear selection when the file changed.
+- Display live manuscript summaries and chapter tables in current dossiers
+  without rewriting authored Markdown or updating archive revisions.
+- Reuse verified dossier evidence and recent manuscript measurements in
+  Research. Project selection checks archive metadata before the command
+  loads the records it needs.
+- Prepare several dossier edit files against one snapshot and validate one
+  atomic packet. Check explicitly assigned Markdown files without first
+  creating a dossier collection.
+- Accept positional research search and update commands. Default to readable
+  dossier and manuscript review output in interactive terminals while
+  retaining the JSON default for redirected output.
 - Count opening the writing workshop separately from opening the second
   repetition draft and choosing a version in the public demo.
 - Use one exercise picker in the writing workshop. Shorten the repetition

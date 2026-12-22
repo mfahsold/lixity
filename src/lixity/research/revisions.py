@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from ..style_profile import ParagraphText
 from .acknowledgements import latest_acknowledgements
 from .dossier_analysis import dossier_display_body, dossier_origin
+from .dossier_metrics import DossierMetricsSource, render_dossier_metrics
 from .geography import summarize_geography
 from .models import (
     Claim,
@@ -267,12 +268,19 @@ def _view(repository: Repository, snapshot: Snapshot, record: Authored) -> dict[
 def get_record(
     project: str | Path, kind: str, record_id: str, *,
     revision: int | None = None, include_character_binding: bool = False,
+    metrics_source: DossierMetricsSource | None = None,
 ) -> dict[str, Any]:
     """Read the current record or an explicitly pinned historical revision."""
     repository = Repository(project)
     snapshot = repository.snapshot()
     record = _record(snapshot, kind, record_id, revision, include_withdrawn=revision is not None)
     result = _view(repository, snapshot, record)
+    if metrics_source is not None and revision is None and isinstance(record, Dossier):
+        display_body = render_dossier_metrics(
+            repository, result.get("display_body", record.body), record.language, metrics_source,
+        )
+        if display_body != record.body:
+            result["display_body"] = display_body
     if include_character_binding and revision is None and isinstance(record, Dossier):
         from .dossiers import _generated_character_name
 
@@ -653,7 +661,18 @@ def prepare_record_revision(
     if not isinstance(resolutions, Mapping) or any(value not in ("current", "mine") for value in resolutions.values()):
         raise ResearchError("Choose current or mine for each conflicting field")
     repository = Repository(project)
-    snapshot = repository.snapshot()
+    return _prepare_record_revision(
+        repository, repository.snapshot(), kind, record_id, base_revision=base_revision,
+        changes=changes, resolutions=resolutions, section=section,
+    )
+
+
+def _prepare_record_revision(
+    repository: Repository, snapshot: Snapshot, kind: str, record_id: str, *,
+    base_revision: int, changes: Mapping[str, Any], resolutions: Mapping[str, str],
+    section: str | None = None, validate_commit: bool = True,
+) -> dict[str, Any]:
+    """Reconcile validated draft inputs against an observed snapshot."""
     current = _record(snapshot, kind, record_id)
     base = _record(snapshot, kind, record_id, base_revision)
     draft = _apply_changes(snapshot, base, _section_changes(base, changes, section),
@@ -687,7 +706,8 @@ def prepare_record_revision(
     if not conflicts and merged:
         candidate = _apply_changes(snapshot, current, merged, change_kind="correction", reason="Preview only", actor="local-author")
         _validate_revision_links(snapshot, current, candidate)
-        repository.prepare_commit([candidate], snapshot)
+        if validate_commit:
+            repository.prepare_commit([candidate], snapshot)
     return {
         "schema_version": "research-revision-preview-local/1", "base_revision": base_revision,
         "current": _view(repository, snapshot, current), "changes": merged,
@@ -757,7 +777,7 @@ def _batch_anchor_from_text(
     relative: str, source_sha256: str,
 ) -> ManuscriptAnchor:
     from ..pipeline import paragraph_identity
-    from .manuscript import _resolve_anchor_quote, _validated_anchor
+    from .manuscript import _anchor_matches_without_repin, _resolve_anchor_quote, _validated_anchor
 
     selection = changes.get("selection")
     has_quote = "new_quote" in changes or "quote" in changes
@@ -789,6 +809,8 @@ def _batch_anchor_from_text(
             raise ResearchError(
                 "Selection does not match one current displayed manuscript paragraph"
             )
+        if _anchor_matches_without_repin(previous.anchor, updated_anchor, explicit_selection=paragraphs):
+            return previous.anchor
         return updated_anchor
 
     if "new_quote" in changes and "quote" in changes and changes["new_quote"] != changes["quote"]:
@@ -801,9 +823,14 @@ def _batch_anchor_from_text(
         if line is not None:
             raise ResearchError("line applies only to replacement quotes")
     target, start, quote_to_pin = _resolve_anchor_quote(
-        paragraphs, previous.anchor, new_quote, line, line_option="line",
+        paragraphs, previous.anchor, new_quote, line, source_sha256=source_sha256, line_option="line",
     )
-    return _validated_anchor(previous.anchor, relative, source_sha256, target, start, quote_to_pin)
+    updated = _validated_anchor(previous.anchor, relative, source_sha256, target, start, quote_to_pin)
+    if _anchor_matches_without_repin(
+        previous.anchor, updated, explicit_selection=paragraphs if new_quote is not None else None,
+    ):
+        return previous.anchor
+    return updated
 
 
 def _acknowledgement_records(
@@ -1044,7 +1071,13 @@ def prepare_record_revisions(
     explicitly calling ``apply_record_revisions``.
     """
     repository = Repository(project)
-    snapshot = repository.snapshot()
+    return _prepare_record_revisions(repository, repository.snapshot(), operations, actor=actor)
+
+
+def _prepare_record_revisions(
+    repository: Repository, snapshot: Snapshot, operations: list[Mapping[str, Any]] | Mapping[str, Any],
+    *, actor: str,
+) -> dict[str, Any]:
     records, prepared, _verified_sources = _revision_batch(
         repository, snapshot, _batch_operations(snapshot, operations), actor
     )
