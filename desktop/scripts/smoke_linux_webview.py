@@ -328,8 +328,30 @@ def _dossier_journey(wait_for: Any, click: Any, output: Path, project: Path) -> 
     seed = json.loads((project / "desktop-transition-receipt.json").read_bytes())["state"]
     before = json.loads((output / "dossier-before.json").read_bytes())
     title = before["history"]["title"]
+    window_title = f"{seed['title']} — Lixity"
     withdraw = "Withdraw dossier"
-    question = f"Withdraw “{title}” from the active list?"
+    question = f"Withdraw “{title}” from the active list? Its saved revisions, citations, and links remain in the archive."
+    if not (
+        title == "Harbour notes" and before["history"]["availability"] == "active"
+        and before["history"]["revision"] == seed["dossier_revision"]
+        and before["active_ids"] == [seed["dossier_id"]] and not before["tombstones"]
+        and before["evidence"]["link_id"] == seed["evidence_link_id"]
+        and before["evidence"]["anchor_state"] == "resolved" and before["audit_ok"]
+    ):
+        raise AssertionError("The seed must contain one active dossier with resolved manuscript evidence")
+    frame = wait_for("dossier-window", window_title, exact=True, role_name="frame")
+
+    def require_foreground() -> None:
+        active = subprocess.run(
+            ["/usr/bin/xdotool", "getactivewindow", "getwindowname"],
+            capture_output=True, text=True, timeout=5, check=True,
+        )
+        if active.stdout.strip() != window_title:
+            raise AssertionError("Native input requires the verified synthetic dossier window in the foreground")
+
+    def click_current(node: Any) -> None:
+        require_foreground()
+        click(node)
 
     def observe_state(name: str) -> dict[str, Any]:
         result = subprocess.run(  # noqa: S603 - checksum-verified bundled Python, synthetic fixture path
@@ -341,23 +363,26 @@ def _dossier_journey(wait_for: Any, click: Any, output: Path, project: Path) -> 
         return json.loads(result.stdout)
 
     def open_confirmation(name: str) -> Any:
-        trigger = wait_for(f"dossier-{name}-trigger", withdraw, button=True, bring_into_view=True)
+        trigger = wait_for(f"dossier-{name}-trigger", withdraw, button=True, bring_into_view=True,
+                           scope=frame, unique=True)
+        require_foreground()
         trigger.queryComponent().grabFocus()
-        wait_for(f"dossier-{name}-trigger-focused", withdraw, button=True, focused=True)
+        wait_for(f"dossier-{name}-trigger-focused", withdraw, button=True, focused=True, scope=frame)
+        require_foreground()
         _keyboard("key", "--clearmodifiers", "Return")
-        return wait_for(f"dossier-{name}-prompt", question, prefix=True, role_name="dialog")
+        return wait_for(f"dossier-{name}-prompt", question, exact=True, role_name="dialog", scope=frame)
 
-    click(wait_for("dossier-research", "Research", exact=True, role_name="page tab"))
-    click(wait_for("dossier-tab", "Dossiers", exact=True, role_name="page tab"))
-    wait_for("dossier-target", title, exact=True, bring_into_view=True)
-    click(wait_for("dossier-details", "View details", exact=True, bring_into_view=True))
+    click_current(wait_for("dossier-research", "Research", exact=True, role_name="page tab", scope=frame))
+    click_current(wait_for("dossier-tab", "Dossiers", exact=True, role_name="page tab", scope=frame))
+    click_current(wait_for("dossier-entry", "View entry", button=True, bring_into_view=True,
+                           scope=frame, unique=True))
 
     dialog = open_confirmation("first")
     cancel = wait_for("dossier-cancel-focused", "Cancel", button=True, focused=True, scope=dialog)
     if observe_state("held") != before:
         raise AssertionError("Opening the dossier confirmation changed the project")
-    click(cancel)
-    wait_for("dossier-cancel-return", withdraw, button=True, focused=True)
+    click_current(cancel)
+    wait_for("dossier-cancel-return", withdraw, button=True, focused=True, scope=frame)
     if observe_state("cancelled") != before:
         raise AssertionError("Cancelling dossier withdrawal changed the project")
 
@@ -365,17 +390,15 @@ def _dossier_journey(wait_for: Any, click: Any, output: Path, project: Path) -> 
     wait_for("dossier-confirm-default", "Cancel", button=True, focused=True, scope=dialog)
     if observe_state("held-again") != before:
         raise AssertionError("Reopening dossier confirmation changed the project")
-    click(wait_for("dossier-explicit-confirm", withdraw, button=True, scope=dialog))
-    wait_for("dossier-active-list", "No dossiers yet.")
+    click_current(wait_for("dossier-explicit-confirm", withdraw, button=True, scope=dialog, unique=True))
+    wait_for("dossier-active-list", "No dossiers yet.", scope=frame)
     after = observe_state("confirmed")
     expected_tombstone = {"id": seed["dossier_id"], "revision": seed["dossier_revision"],
                           "kind": "dossier", "operation": "withdraw"}
     head = "research/HEAD.json"
     immutable = {path: digest for path, digest in before["archive"].items() if path != head}
     if not (
-        before["active_ids"] == [seed["dossier_id"]] and not before["tombstones"]
-        and before["evidence"]["anchor_state"] == "resolved" and before["audit_ok"]
-        and after["snapshot"] != before["snapshot"] and after["tombstones"] == [expected_tombstone]
+        after["snapshot"] != before["snapshot"] and after["tombstones"] == [expected_tombstone]
         and after["archive"][head] != before["archive"][head]
         and all(after["archive"].get(path) == digest for path, digest in immutable.items())
         and after["protected"] == before["protected"] and after["records"] == before["records"]
@@ -441,7 +464,7 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
     def wait_for_visible(
         name: str, label: str, *, button: bool = False, exact: bool = False, prefix: bool = False,
         focused: bool = False, editor: bool = False, highlight: bool = False, pressed: bool | None = None,
-        role_name: str | None = None, bring_into_view: bool = False, scope: Any = None,
+        role_name: str | None = None, bring_into_view: bool = False, scope: Any = None, unique: bool = False,
     ) -> Any:
         # Icons can paint fewer pixels than the stock control's visibility test requires.
         check_pixels = highlight or stage in ("control", "lixity", "transition", "dossier")
@@ -450,6 +473,7 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         while time.monotonic() < deadline:
             root = pyatspi.Registry.getDesktop(0) if scope is None else scope
             rows = list(_descendants(root))
+            matching_nodes = []
             for _, role, accessible_text, node in rows:
                 text = accessible_text
                 if highlight:
@@ -495,11 +519,15 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                         tile = Gdk.pixbuf_get_from_window(window, x, y, w, h)
                         if tile is None or not (_has_returned_highlight(tile) if highlight else _has_painted_detail(tile)):
                             continue
-                    save_evidence(name, rows)
-                    print(json.dumps({"stage": name, "label": label, "paint_checked": check_pixels}), flush=True)
-                    return node
+                    matching_nodes.append(node)
+                    if not unique:
+                        break
                 except (LookupError, NotImplementedError, RuntimeError):
                     continue
+            if len(matching_nodes) == 1:
+                save_evidence(name, rows)
+                print(json.dumps({"stage": name, "label": label, "paint_checked": check_pixels}), flush=True)
+                return matching_nodes[0]
             time.sleep(0.25)
         save_evidence(name, rows)
         save_failure_details(name, rows, label)

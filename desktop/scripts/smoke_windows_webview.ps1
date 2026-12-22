@@ -344,20 +344,29 @@ function Open-DossierCatalogue {
     Invoke-Control 'research-tab-dossiers' 'Dossiers'
 }
 
+function Press-DossierControl($Control) {
+    $null = Wait-For 'the verified dossier window foreground' { Current-WindowIsForeground }
+    $Control.SetFocus()
+    $null = Wait-For 'the verified dossier button focus' {
+        (Current-WindowIsForeground) -and [System.Windows.Automation.Automation]::Compare(
+            $Control, [System.Windows.Automation.AutomationElement]::FocusedElement)
+    }
+    Send-Focused $Control '{ENTER}'
+}
+
 function Open-DossierConfirmation([string]$Action, [string]$Question) {
     $trigger = Wait-For 'the dossier withdrawal button' { Find-Control -Name $Action -Action -Button }
-    $trigger.SetFocus()
-    Send-Focused $trigger '{ENTER}'
+    Press-DossierControl $trigger
     return Wait-For 'the dossier confirmation dialog' { Find-Control -Name $Question -Dialog }
 }
 
 function Test-DossierConfirmation {
-    $script:windowTitle = "Lixity Synthetic Harbour $([char]0x2014) Lixity"
     $config = Join-Path $project 'lixity.toml'
     $withdraw = 'Withdraw dossier'
     $result.journey = 'dossier confirmation'
     $result.stage = 'seed dossier and linked evidence'
     $seed = Read-RetainedProject 'seed'
+    $script:windowTitle = "$($seed.state.title) $([char]0x2014) Lixity"
     Write-Evidence 'dossier-seed.json' $seed
     if ($seed.runtime.bundle_target -cne $target -or $seed.runtime.lixity_version -cne $candidate.version) {
         throw 'Unexpected installed runtime for the synthetic dossier.'
@@ -375,8 +384,12 @@ function Test-DossierConfirmation {
     $result.stage = 'open dossier in the installed WebView'
     $result.webview = Start-VerifiedDesktop $config $ExpectedRevision
     Open-DossierCatalogue
-    $null = Wait-For 'the synthetic dossier title' { Find-Control -Name $title }
-    Invoke-Control -Name 'View details' -Expand
+    $result.stage = 'open the seeded dossier entry'
+    $catalogue = Wait-For 'the dossier catalogue' { Find-Control -Id 'rtab-dossiers' }
+    $entry = Wait-For 'the seeded dossier entry button' {
+        Find-Control -Name 'View entry' -Action -Button -Container $catalogue
+    }
+    Press-DossierControl $entry
 
     foreach ($phase in @('cancel', 'confirm')) {
         $result.stage = "$phase dossier withdrawal"
@@ -401,8 +414,7 @@ function Test-DossierConfirmation {
             $confirm = Wait-For 'Withdraw dossier inside the confirmation' {
                 Find-Control -Name $withdraw -Container $dialog -Action -Button
             }
-            $confirm.SetFocus()
-            Send-Focused $confirm '{ENTER}'
+            Press-DossierControl $confirm
         }
     }
 
