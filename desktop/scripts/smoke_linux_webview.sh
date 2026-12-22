@@ -35,8 +35,6 @@ if [[ ${1:-} == --probe ]]; then
   export LANG=C.UTF-8 LC_ALL=C.UTF-8 XDG_SESSION_TYPE=x11 GTK_A11Y=1 NO_AT_BRIDGE=0
   export LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1
   unset APPIMAGE_EXTRACT_AND_RUN APPIMAGE_EXTRACT_AND_RUN_FALLBACK
-  openbox > "$LIXITY_QA_OUTPUT/$stage-window-manager.log" 2>&1 &
-  window_manager=$!
   if [[ $stage == control ]]; then
     command=(/usr/bin/python3 "$scripts/smoke_linux_webview.py" control)
   elif [[ $stage == writing ]]; then
@@ -60,13 +58,15 @@ if [[ ${1:-} == --probe ]]; then
   else
     command=("$LIXITY_QA_EXECUTABLE")
   fi
+  openbox > "$LIXITY_QA_OUTPUT/$stage-window-manager.log" 2>&1 &
+  window_manager=$!
   "${command[@]}" > "$LIXITY_QA_OUTPUT/$stage-app.log" 2>&1 &
   application=$!
   trap 'kill "$application" "$window_manager" 2>/dev/null || true' EXIT
   if [[ $stage != control && $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then
     verify_appimage_mount "$application" "$stage"
   fi
-  timeout 135 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$stage" "$LIXITY_QA_OUTPUT" \
+  timeout --kill-after=5s 135 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$stage" "$LIXITY_QA_OUTPUT" \
     "$scripts/../../samples/first-look.md"
   exit
 fi
@@ -80,7 +80,7 @@ if [[ ${1:-} == --isolated ]]; then
     local result=0
     HOME="$profile" XDG_RUNTIME_DIR="$profile/run" XDG_CONFIG_HOME="$profile/config" \
       XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" XDG_DATA_HOME="$profile/data" \
-      timeout 150 xvfb-run -a -s '-screen 0 1440x950x24 -nolisten tcp' dbus-run-session -- \
+      timeout --kill-after=10s 150 xvfb-run -a -s '-screen 0 1440x950x24 -nolisten tcp' dbus-run-session -- \
       bash "$scripts/smoke_linux_webview.sh" --probe "$stage" \
       > "$LIXITY_QA_OUTPUT/$stage-session.log" 2>&1 || result=$?
     local sidecar="$profile/state/lixity/service/desktop-sidecar.log"
