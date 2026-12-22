@@ -185,12 +185,14 @@ async function checkHeroImage(page, theme, language = 'en') {
           const sideB = dialog.locator('.workshop-switch [aria-controls="workshop-b"]');
           const keepA = dialog.locator('#workshop-a button[aria-pressed]');
           const keepB = dialog.locator('#workshop-b button[aria-pressed]');
+          const desktop = dialog.locator('#workshop-desktop-link');
           const marks = dialog.locator('.workshop-marks input');
           await expect(picker).toBeVisible();
           await expect(picker).toHaveAccessibleName(/\S/);
           await expect(picker.locator('option')).toHaveCount(17);
           await expect(picker).toHaveValue('repetition');
           await expect(picker).toBeFocused();
+          await expect(desktop).toBeHidden();
           if (width === 320) {
             await expect(picker).toBeInViewport({ratio: 1});
             await expect(sideA).toBeInViewport({ratio: 1});
@@ -272,6 +274,27 @@ async function checkHeroImage(page, theme, language = 'en') {
           await keepB.click();
           await expect(keepA).toHaveAttribute('aria-pressed', 'false');
           await expect(keepB).toHaveAttribute('aria-pressed', 'true');
+          const edition = catalog.editions[language];
+          const guideUrl = origin + '/lixity/guides/' + edition.install + '#desktop';
+          await expect(desktop).toHaveAccessibleName(edition.desktop_handoff);
+          await expect(desktop).toHaveAttribute('hreflang', edition.guide_language);
+          assert.equal(await desktop.evaluate(link => link.href), guideUrl);
+          await expect(desktop).toBeInViewport({ratio: 1});
+          assert.ok(await desktop.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+          await keepB.click();
+          await expect(desktop).toBeHidden();
+          await keepB.click();
+          if (language === 'en' || language === 'de') {
+            const [guide] = await Promise.all([page.waitForEvent('popup'), desktop.press('Enter')]);
+            await expect(guide).toHaveURL(guideUrl);
+            await expect(guide.locator('#desktop .desktop-download-actions a').first()).toBeVisible();
+            assert.equal(await guide.evaluate(() => window.opener), null);
+            await guide.close();
+            await expect(dialog).toBeVisible();
+            await expect(keepB).toHaveAttribute('aria-pressed', 'true');
+            await expect(a).toHaveValue('Private A.');
+            await expect(b).toHaveValue('Private B. Again.');
+          }
           const own = lessons.find(lesson => lesson.id === 'own');
           const compare = dialog.locator('.workshop-main').getByRole('button', {name: own.title, exact: true});
           await compare.click();
@@ -422,6 +445,7 @@ async function checkHeroImage(page, theme, language = 'en') {
       state = await open({route, saved, languages});
       const {page} = state;
       await expect(page.locator('html')).toHaveAttribute('lang', expected);
+      await expect(page.locator('#workshop-desktop-link')).toHaveCount(0);
       const passage = await page.locator('#input').inputValue();
       const words = await page.locator('#k-words').textContent();
       if (route.includes('preset=effi-briest')) assert.match(passage, /Pfarr-/);
@@ -588,15 +612,20 @@ async function checkHeroImage(page, theme, language = 'en') {
     }));
     state = await open({route: 'blog/index.html', width: 768, height: 1024});
     await state.page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-    const featuredArticle = state.page.locator('.blog-featured');
-    await expect(featuredArticle).toBeVisible();
-    const blogOverflow = await featuredArticle.evaluate(article => {
-      const card = article.getBoundingClientRect();
-      const grid = article.parentElement.getBoundingClientRect();
-      return Math.max(document.documentElement.scrollWidth - innerWidth,
-        grid.left - card.left, card.right - grid.right, article.scrollWidth - article.clientWidth);
+    const workflowCards = state.page.locator('.blog-grid > article').filter({
+      has: state.page.locator('#start, #sources, #finish'),
     });
-    assert.ok(blogOverflow <= 1, `Blog cards fit 768px at 200% text size (${blogOverflow}px overflow)`);
+    await expect(workflowCards).toHaveCount(3);
+    for (const article of await workflowCards.all()) {
+      await expect(article).toBeVisible();
+      const blogOverflow = await article.evaluate(element => {
+        const card = element.getBoundingClientRect();
+        const grid = element.parentElement.getBoundingClientRect();
+        return Math.max(document.documentElement.scrollWidth - innerWidth,
+          grid.left - card.left, card.right - grid.right, element.scrollWidth - element.clientWidth);
+      });
+      assert.ok(blogOverflow <= 1, `Blog cards fit 768px at 200% text size (${blogOverflow}px overflow)`);
+    }
     assert.deepEqual(state.errors, []);
     await state.context.close();
     for (const route of [

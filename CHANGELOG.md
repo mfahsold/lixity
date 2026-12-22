@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Offer the desktop installation guide after keeping a version in the public
+  writing workshop. Link the first-look guides directly to manuscript import
+  instructions and add desktop and browser demo links to package metadata.
 - Stream decoded desktop blobs to the atomic export writer with bounded memory.
 - Confirm the accepted archive snapshot before returning an unchanged source
   import or recording a completed checkpoint item.

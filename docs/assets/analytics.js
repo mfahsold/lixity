@@ -156,7 +156,10 @@
         else if (destination.origin === 'https://pypi.org' && destination.pathname.startsWith('/project/lixity')) name = 'pypi-open';
         else if (destination.origin === 'https://mastodon.social' && destination.pathname.startsWith('/@lixity')) name = 'mastodon-open';
         else if (destination.origin === 'https://bsky.app' && destination.pathname.startsWith('/profile/lixity.bsky.social')) name = 'bluesky-open';
-        if (echoStudy && name === 'install-open' && document.querySelector('#echo-study, #writing-workshop[data-compared], #writing-workshop[data-decided]')) count('echo-install', 'Open installation from reading exercise', '', true);
+        if (echoStudy && name === 'install-open' && (anchor.id === 'workshop-desktop-link' ||
+            document.querySelector('#echo-study, #writing-workshop[data-compared], #writing-workshop[data-decided]'))) {
+          count('echo-install', 'Open installation from reading exercise', '', true);
+        }
         if (pilot && name === 'sandbox-open') count('passage-start-' + source, 'Open campaign exercise', '', true);
         if (name) count(name, labels[name], '', true);
       });

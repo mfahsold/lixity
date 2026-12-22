@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lixity"
 dynamic = ["version"]
-description = "Find repeated phrases, compare manuscript drafts and trace passages to their sources with one offline analysis engine."
+description = "Write and revise novels locally. Compare drafts, find repeated phrases and trace passages to their sources."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
@@ -70,6 +70,8 @@ dev = [
 [project.urls]
 Homepage = "https://lixity.de/"
 Repository = "https://github.com/mfahsold/lixity"
+Desktop = "https://lixity.de/guides/installation.html#desktop"
+Demo = "https://lixity.de/demo/report.html"
 Documentation = "https://github.com/mfahsold/lixity/blob/main/docs/README.md"
 Changelog = "https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md"
 Issues = "https://github.com/mfahsold/lixity/issues"

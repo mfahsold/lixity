@@ -181,6 +181,7 @@ async function checkWelcomeTasks(browser, directory) {
       const practice = page.locator('#welcome-hero [data-open-workshop]');
       await practice.click();
       await expect(page.locator('#writing-workshop')).toBeVisible();
+      await expect(page.locator('#workshop-desktop-link')).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(page.locator('#writing-workshop')).toBeHidden();
       await expect(practice).toBeFocused();

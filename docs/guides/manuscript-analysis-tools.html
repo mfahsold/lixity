@@ -47,7 +47,7 @@
     "name": "Lixity",
     "url": "https://lixity.de/"
   },
-  "dateModified": "2026-12-16",
+  "dateModified": "2026-12-22",
   "license": "https://github.com/mfahsold/lixity/blob/main/LICENSE",
   "mainEntityOfPage": "https://lixity.de/guides/manuscript-analysis-tools.html",
   "image": {
@@ -137,10 +137,10 @@
 <h1>Offline manuscript analysis: compare four tools on the same passage</h1>
 <p>“She stopped in the hall. Something scraped beyond the door.”</p>
 <p>You already know where Mara is. Cut “in the hall” and read the lines aloud. The sound comes sooner. Does that sharpen the suspense, or do you miss the moment when Mara hesitates?</p>
-<p><a href="word-echo-en.html">Compare both versions of the scene</a> without signing up or installing anything.</p>
+<p><a href="word-echo-en.html#repetition">Compare both versions of the scene</a> without signing up or installing anything.</p>
 <p>Then try getting back to the passage from a flagged repetition in each tool. In Lixity you can also compare chapters and saved drafts.</p>
 <p><a href="manuskriptanalyse-werkzeuge.html" lang="de" hreflang="de">Werkzeugvergleich auf Deutsch</a></p>
-<p class="updated">Updated <time datetime="2026-12-16">16 December 2026</time></p>
+<p class="updated">Updated <time datetime="2026-12-22">22 December 2026</time></p>
 
 <h2 id="same-passage">Try the same passage in four tools</h2>
 <p>We ran the passage exercise in Lixity and novelWriter. For ProWritingAid and AutoCrit, the steps below come from the vendors’ documentation. The edition table is a separate documentation review.</p>
@@ -155,7 +155,7 @@
 <figure class="frame"><a href="../assets/comparison/novelwriter-search.png"><img src="../assets/comparison/novelwriter-search.png" width="1500" height="410" loading="lazy" decoding="async" alt="Three occurrences of hall in novelWriter project search"/></a><figcaption>novelWriter project search gives a context snippet for each match.</figcaption></figure>
 
 <h2 id="compare-revisions">Lixity, ProWritingAid or AutoCrit for a revision?</h2>
-<p>Try Echoes in ProWritingAid or Repeated Words in AutoCrit. How close together are the repetitions? Then try cutting one in Lixity. In the browser exercise, “hall” drops off the list when two mentions remain. Read the passage again. Do you miss the pause?</p>
+<p>Try Echoes in ProWritingAid or Repeated Words in AutoCrit to see how close the repetitions are. In the <a href="word-echo-en.html#repetition">Lixity workshop</a>, read the two versions aloud and listen for the pause before the scrape. In the linked word-count exercise, “hall” drops off the list after the cut. It still appears twice in the text.</p>
 <p>If you want to keep the line, try a different edit. <a href="word-echo-en.html#rhythm">Change only the punctuation</a> or <a href="word-echo-en.html#dialogue">give Mara a different answer</a>. Which version would you carry into the next chapter?</p>
 <h2 id="open-source">Open-source tools for a book project</h2>
 <ul>
@@ -172,8 +172,8 @@
 <tr>
 <th scope="col">Tool</th>
 <th scope="col">Offline / local-first</th>
-<th scope="col">Chapter-vs-manuscript drift</th>
-<th scope="col">Source &amp; claim dossiers</th>
+<th scope="col">Manuscript analysis</th>
+<th scope="col">Research or story planning</th>
 <th scope="col">License &amp; pricing (verified Dec 2026)</th>
 <th scope="col">Complementary use with Lixity</th>
 </tr>
@@ -182,8 +182,8 @@
 <tr>
 <td><strong>Lixity</strong></td>
 <td>Yes (local engine, files and exports; optional external speech service only if configured)</td>
-<td>Yes (self-calibrating chapter corridor + saved-version diffs linked to passages)</td>
-<td>Yes (retained source revisions, claims, decisions and dossier PDFs)</td>
+<td>Compare chapters or saved drafts and open the passages behind the results.</td>
+<td>Keep source revisions, claims and decisions in dossiers and export them as PDFs.</td>
 <td>Open source (<code>AGPL-3.0-or-later</code>), free for writing, research and self-publishing; commercial license available</td>
 <td>Primary local revision and research workspace, or companion via Markdown / <code>.docx</code> chapter import.</td>
 </tr>
@@ -198,10 +198,10 @@
 <tr>
 <td><strong><a href="https://prowritingaid.com/pricing">ProWritingAid</a></strong></td>
 <td>No (cloud analysis requires internet access)</td>
-<td>25+ grammar, style and echoes reports; optional AI chapter/manuscript critiques</td>
-<td>No (focused on line editing and critiques)</td>
+<td><a href="https://prowritingaid.com/features/writing-reports">25+ writing reports</a>, including Echoes. AI feedback through <a href="https://help.prowritingaid.com/article/271-how-do-i-use-chapter-critique">Chapter Critique</a> or <a href="https://help.prowritingaid.com/article/318-what-is-manuscript-analysis">Manuscript Analysis</a>.</td>
+<td>Guided questions about characters, plot and setting, with optional idea feedback in <a href="https://help.prowritingaid.com/article/381-how-to-use-story-canvas">Story Canvas</a>.</td>
 <td>Free tier. Euro price list: Premium €30/month, €120/year or €399 one-time; Premium Pro €36/month, €144/year or €699 one-time.</td>
-<td>Use for English grammar/spelling and line-level rephrasing; use Lixity locally for chapter comparisons and retained evidence.</td>
+<td>Get feedback on an idea, a chapter or a draft. Use Lixity to compare revisions and revisit linked sources locally.</td>
 </tr>
 <tr>
 <td><strong><a href="https://www.autocrit.com/pricing/">AutoCrit</a></strong></td>
@@ -260,7 +260,9 @@
 <figure class="frame"><a href="../screenshots/dashboard-measurement-focus.webp"><img src="../screenshots/dashboard-measurement-focus.webp" width="738" height="1596" loading="lazy" alt="Lixity marks A board moved. and shows a three-word sentence count."/></a><figcaption>Warehouse 4 shows three words in “A board moved.” Open the passage and read what happens just before it.</figcaption></figure>
 <p>Draft or revise a scene in Lixity’s Markdown editor, then open the words behind a measurement such as sentence length, quoted words or a repeated phrase. Compare chapters using the same manuscript as a reference, or compare an edit with the saved version under the same settings. Use what you notice to decide where to read next. <a href="interpretation.html">Methods and limits</a></p>
 <p>When the background matters, open the dossier beside the passage and revisit the retained source revision behind a saved quotation. Then choose what to share in a dossier PDF or a reading copy. In <strong>Story rehearsal</strong>, you can also write a beat such as a delayed answer and try a different order for your cards. <a href="research-pdf.html">Research and exports</a> · <a href="https://github.com/mfahsold/lixity/blob/main/docs/WORKSPACE.md#compare-scene-evidence-and-rehearse-an-intent">Story rehearsal</a></p>
-<p>Start with <a href="first-look.html#receipt">the blank signature in Warehouse 4</a>. The walkthrough takes you from a sentence about the receipt into the linked research. You can inspect the same material in the <a href="../demo/report.html">read-only demo</a> without installing Lixity. To feel the difference with one paragraph and simpler rules, <a href="../sandbox/index.html?lang=en">try the browser exercise</a>. If you draft in Scrivener, keep it: export chapters and compare versions in Lixity instead of moving your draft. For an example on a public-domain novel, read the <a href="../blog/effi-briest-case-study.html">Fontane case study</a>.</p>
+<p>In <em>The Crate at Warehouse 4</em>, a long description of the harbour gives way to short bursts of action. In the chapter walkthrough, choose <strong>Inspect chapter 2</strong> under <strong>Try the draft examples</strong>. Open the counted sentence, then use <strong>Compare chapters 1 and 2</strong> to see where the rhythm changes. Would you keep the short sentences for the moment the crate tips?</p>
+<p class="site-actions"><a class="ctl primary" href="first-look.html#contrast">Compare two chapters in Warehouse 4</a> <a class="ctl" href="installation.html#desktop">Get the desktop preview</a></p>
+<p>Follow <a href="first-look.html#receipt">the receipt with the blank signature</a> into the linked research, or explore the whole <a href="../demo/report.html">read-only demo</a>. To try the workflow on your own book in the desktop app, import a Markdown or Word copy from your current editor. For a one-paragraph test, <a href="../sandbox/index.html?lang=en">try the browser exercise</a>. See the <a href="../blog/effi-briest-case-study.html">Fontane case study</a> for a public-domain novel.</p>
 
 <p>What would you do with a highlighted sentence? Start by looking at the words behind the measurement. Then <a href="../blog/tense-switches.html">check whether a shift in tense belongs to the narrator or to a character</a>.</p>
 <h2 id="limits">Where Lixity does not fit</h2>

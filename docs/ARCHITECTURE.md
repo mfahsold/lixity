@@ -845,6 +845,7 @@ user exports operate outside this measurement path.
 | `install-open` | Open the installation guide or reference, or select the download section of a supported homepage |
 | `download-click` | Activate a desktop installer download on the installation guide (guide open and installer click stay separate) |
 | `demo-open`, `blog-open` | Open the author-workspace demo or an individual blog article |
+| `echo-install` | Open installation from the repetition guide or after an exercise in the public demo. The desktop link shown after keeping a version can count this event for any workshop exercise. The same click also counts as `install-open`. |
 | `passage-arrival-{bluesky,mastodon}`, `passage-start-{bluesky,mastodon}` | Count a tagged first-look guide arrival and an exercise link activation on that guide for the December passage pilot. Only fixed event names leave the browser. |
 | `exercise-completion` | After viewing both preset versions, the reader may explicitly confirm and return to the guide. The guide consumes a tab-session flag once. The sandbox sends no measurement request. Completion totals include untagged readers. |
 | `sandbox-open` | Follow a link to the browser exercise |

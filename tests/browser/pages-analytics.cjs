@@ -199,6 +199,20 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       const eventCount = name => pixels.filter(pixel => pixel.url.searchParams.get('p') === name).length;
       const workshop = page.locator('#writing-workshop');
       assert.equal(eventCount('workshop-open'), 0, 'An unopened workshop does not count as an arrival');
+      await page.evaluate(() => { location.hash = 'workshop-rhythm'; });
+      await expect(workshop).toHaveAttribute('open', '');
+      await expect.poll(() => eventCount('workshop-open')).toBe(1);
+      const desktop = workshop.locator('#workshop-desktop-link');
+      await expect(desktop).toBeHidden();
+      await workshop.locator('#workshop-a .workshop-actions button').first().click();
+      assert.equal(eventCount('echo-decision'), 0, 'The repetition decision counter keeps its existing scope');
+      await page.evaluate(() => document.getElementById('workshop-desktop-link').addEventListener('click', event => {
+        event.preventDefault();
+      }, {once: true}));
+      await desktop.click();
+      await expect.poll(() => [eventCount('install-open'), eventCount('echo-install')]).toEqual([1, 1]);
+      await page.keyboard.press('Escape');
+      await expect(workshop).not.toHaveAttribute('open');
       await page.evaluate(() => { location.hash = 'workshop-repetition'; });
       await expect(workshop).toHaveAttribute('open', '');
       await expect.poll(() => eventCount('workshop-open')).toBe(1);
@@ -230,7 +244,7 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       await page.locator('#example-context > summary').click();
       await page.locator('#example-context a[href="../guides/installation.html"]').click();
       await page.waitForURL(site + '/guides/installation.html');
-      await expect.poll(() => pixels.filter(pixel => pixel.url.searchParams.get('p') === 'install-open').length).toBe(1);
+      await expect.poll(() => eventCount('install-open')).toBe(2);
       await expect.poll(() => pixels.filter(pixel => pixel.url.searchParams.get('p') === mount + '/guides/installation.html').length,
         {message: 'The destination finishes loading its analytics configuration before the next navigation'}).toBe(1);
       assert.equal(pixels.filter(pixel => pixel.url.searchParams.get('p') === mount + '/demo/report.html').length, 1);
@@ -238,7 +252,7 @@ runInNewContext(runtime, {location: {origin: 'http://lixity.de', pathname: '/dem
       await expect.poll(() => pixels.filter(pixel => pixel.url.searchParams.get('p') === mount + '/').length).toBe(1);
       await page.locator('.site-header a[href="#installation"]').click();
       await expect.poll(() => pixels.filter(pixel => pixel.url.searchParams.get('p') === 'install-open').length,
-        {message: 'The current landing-page Install section link records one installation event'}).toBe(2);
+        {message: 'The current landing-page Install section link records one installation event'}).toBe(3);
       await expect(page.locator('#installation')).toBeInViewport();
       await page.screenshot({path: path.join(artifacts, `landing-install-${new URL(origin).hostname}-${width}.png`), fullPage: false});
       payloads({pixels});

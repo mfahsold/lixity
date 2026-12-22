@@ -98,7 +98,7 @@ $tour_sources
 </div>
 <figcaption>
 <div class="tour-actions site-actions"><button type="button" class="ctl tour-toggle" data-play="$tour_play" data-pause="$tour_pause" hidden>$tour_play</button><a class="ctl tour-explore" href="$tour_example_path" hreflang="$lang">$demo_start_label <span aria-hidden="true">→</span></a><p id="tour-note">$tour_note</p></div>
-<p class="tour-error" role="status" hidden>$tour_error <a href="$demo_path" hreflang="$demo_language">$demo</a></p>
+<p class="tour-error" role="status" hidden><span data-nosnippet>$tour_error</span> <a href="$demo_path" hreflang="$demo_language">$demo</a></p>
 <details id="tour-transcript"><summary>$tour_transcript</summary><ol>
 $tour_cues
 </ol></details>

@@ -45,7 +45,7 @@
     "name": "Lixity",
     "url": "https://lixity.de/"
   },
-  "dateModified": "2026-12-16",
+  "dateModified": "2026-12-22",
   "license": "https://github.com/mfahsold/lixity/blob/main/LICENSE",
   "mainEntityOfPage": "https://lixity.de/guides/manuskriptanalyse-werkzeuge.html",
   "image": {
@@ -109,9 +109,10 @@
 <h1>Manuskriptanalyse für Romane: vier Werkzeuge im Textvergleich</h1>
 <p>„Sie blieb im Flur stehen. Hinter der Tür scharrte etwas.“</p>
 <p>Du weißt schon, wo Mara steht. Streich „im Flur“ und lies die Stelle laut. Das Scharren kommt früher. Wird die Szene dadurch spannender oder fehlt dir der Moment, in dem Mara zögert?</p>
-<p><a href="word-echo-de.html">Beide Fassungen der Szene vergleichen</a> · Ohne Anmeldung und Installation.</p>
+<p><a href="word-echo-de.html#repetition">Beide Fassungen der Szene vergleichen</a> · Ohne Anmeldung und Installation.</p>
 <p>Teste anschließend, wie dich jedes Werkzeug von einer markierten Wiederholung zurück zur Textstelle führt. In Lixity kannst du auch Kapitel und gespeicherte Fassungen vergleichen.</p>
 <p><a href="manuscript-analysis-tools.html" lang="en" hreflang="en">Read the English guide</a></p>
+<p class="updated">Aktualisiert am <time datetime="2026-12-22">22. Dezember 2026</time></p>
 <p>Wenn du eine Alternative zur Stilanalyse in Papyrus Autor suchst, probiere zuerst den <a href="../sandbox/index.html?lang=de&amp;preset=effi-briest">deutschen Ausschnitt aus <em>Effi Briest</em></a>. Öffne die markierte Stelle und entscheide, ob die Satzlänge zur Szene passt. Für die Übung unten gibt es einen englischen Absatz als gemeinsame Vorlage.</p>
 <h2 id="same-passage">Dieselbe Textstelle in vier Werkzeugen ausprobieren</h2>
 <p>Wir haben die Übung mit Lixity und novelWriter durchgeführt. Die Schritte für ProWritingAid und AutoCrit stammen aus der jeweiligen Dokumentation. Die Tabelle zu den verfügbaren Ausgaben beruht auf einer separaten Sichtung der Anbieterangaben.</p>
@@ -126,7 +127,7 @@
 <figure class="frame"><a href="../assets/comparison/novelwriter-search.png"><img src="../assets/comparison/novelwriter-search.png" width="1500" height="410" loading="lazy" decoding="async" alt="Drei Vorkommen von hall in der novelWriter-Projektsuche"/></a><figcaption>Die Projektsuche von novelWriter zeigt jede Fundstelle mit ihrem Umfeld.</figcaption></figure>
 
 <h2 id="compare-revisions">Lixity, ProWritingAid oder AutoCrit für die Überarbeitung?</h2>
-<p>Öffne in ProWritingAid den Bericht „Echoes“ oder in AutoCrit „Repeated Words“. Wie nah stehen die Wiederholungen beieinander? Prüfe dann in Lixity, was passiert, wenn du eine davon streichst. Im Browserbeispiel verschwindet „Flur“ mit zwei Treffern aus der Liste. Lies die Stelle noch einmal. Fehlt dir jetzt die Pause?</p>
+<p>In „Echoes“ bei ProWritingAid und in „Repeated Words“ bei AutoCrit siehst du, wie nah die Wiederholungen beieinanderstehen. Lies in der <a href="word-echo-de.html#repetition">Lixity-Schreibwerkstatt</a> beide Fassungen laut und achte auf die Pause vor dem Scharren. In der verlinkten Wortzählung verschwindet „Flur“ nach der Kürzung aus der Liste. Im Text steht es noch zweimal.</p>
 <p>Wenn du den Satz behalten möchtest, probiere eine andere Änderung. <a href="word-echo-de.html#rhythm">Verändere nur den Satzrhythmus</a> oder <a href="word-echo-de.html#dialogue">lass Mara anders antworten</a>. Welche Fassung würdest du ins nächste Kapitel mitnehmen?</p>
 <h2 id="opensource">Open-Source-Werkzeuge für ein Buchprojekt</h2>
 <ul>
@@ -142,8 +143,8 @@
 <tr>
 <th scope="col">Werkzeug</th>
 <th scope="col">Offline / lokal</th>
-<th scope="col">Kapitel-gegen-Manuskript-Abweichung</th>
-<th scope="col">Quellen- &amp; Beleg-Dossiers</th>
+<th scope="col">Manuskriptanalyse</th>
+<th scope="col">Recherche oder Romanplanung</th>
 <th scope="col">Lizenz &amp; Preis (Stand Dez. 2026)</th>
 <th scope="col">Zusammenspiel mit Lixity</th>
 </tr>
@@ -152,8 +153,8 @@
 <tr>
 <td><strong>Lixity</strong></td>
 <td>Ja (Analyse, Projektstand und PDF-/Web-Exporte laufen lokal; optionaler Sprachdienst nur bei Einrichtung)</td>
-<td>Ja (selbstkalibrierender Kapitelkorridor + Fassungsvergleich mit Sprung zur Textstelle)</td>
-<td>Ja (gespeicherte Quellenstände, Aussagen, Entscheidungen und Dossier-PDFs)</td>
+<td>Kapitel oder gespeicherte Fassungen vergleichen und die zugehörigen Textstellen öffnen.</td>
+<td>Quellenstände, Aussagen und Entscheidungen in Dossiers festhalten und als PDF ausgeben.</td>
 <td>Open Source (<code>AGPL-3.0-or-later</code>), kostenlos für Schreiben, Recherche und Selfpublishing; kommerzielle Lizenz verfügbar</td>
 <td>Direkter lokaler Überarbeitungs- und Recherche-Arbeitsraum oder Ergänzung per Markdown-/<code>.docx</code>-Import.</td>
 </tr>
@@ -168,10 +169,10 @@
 <tr>
 <td><strong><a href="https://prowritingaid.com/pricing">ProWritingAid</a></strong></td>
 <td>Nein (Cloud-Analyse erfordert Internetverbindung)</td>
-<td>Über 25 Grammatik-, Stil- und Echo-Berichte; optionale KI-Kapitelkritiken</td>
-<td>Nein (Fokus auf Satzkorrektur und Stilberichte)</td>
+<td><a href="https://prowritingaid.com/features/writing-reports">Über 25 Berichte zur Textüberarbeitung</a>, darunter Echoes. KI-Feedback mit <a href="https://help.prowritingaid.com/article/271-how-do-i-use-chapter-critique">Chapter Critique</a> oder <a href="https://help.prowritingaid.com/article/318-what-is-manuscript-analysis">Manuscript Analysis</a>.</td>
+<td>Fragen zu Figuren, Handlung und Schauplätzen mit optionalem Feedback zur Romanidee in <a href="https://help.prowritingaid.com/article/381-how-to-use-story-canvas">Story Canvas</a>.</td>
 <td>Kostenlose Basisstufe. Euro-Preisliste: Premium 30 €/Monat, 120 €/Jahr oder einmalig 399 €. Premium Pro 36 €/Monat, 144 €/Jahr oder einmalig 699 €.</td>
-<td>Stark für englische Grammatik und Satzumformulierungen; Lixity ergänzt lokale Kapitelvergleiche und gespeicherte Belege.</td>
+<td>Feedback zur Idee, zu einem Kapitel oder zum Entwurf einholen. Mit Lixity Fassungen vergleichen und verknüpfte Quellen lokal nachlesen.</td>
 </tr>
 <tr>
 <td><strong><a href="https://www.autocrit.com/pricing/">AutoCrit</a></strong></td>
@@ -207,9 +208,9 @@
 </div>
 <h2 id="beispiel">Eine konkrete Textstelle prüfen</h2>
 <figure class="frame"><a href="../screenshots/dashboard-measurement-focus-de.webp"><img src="../screenshots/dashboard-measurement-focus-de.webp" width="738" height="1556" loading="lazy" alt="Die Satzlängenkarte zählt vier Wörter in ‚Ein Brett gab nach.‘"/></a><figcaption>In <em>Die Kiste an Schuppen 4</em> beginnt das zweite Kapitel mit einem Satz aus vier Wörtern.</figcaption></figure>
-<p>Auf die ausführliche Hafenbeschreibung folgen zwei knappe Sätze. „Ein Brett gab nach. Mara fuhr herum.“ Im <a href="first-look-de.html#vergleichen">Rundgang zum Kapitelvergleich</a> stehen die Schritte zur Kapitelmatrix und zur Zählung im Absatz. Beim Lesen lässt sich prüfen, ob der kürzere Rhythmus zur Handlung passt.</p>
-<p>Im installierten Projekt kannst du danach im Editor weiterschreiben und die Fassung mit dem gespeicherten Entwurf vergleichen. Wer in Scrivener entwirft, bleibt dort: Kapitel exportieren und in Lixity Fassungen vergleichen, statt den Entwurf umzuziehen. Mit einem Absatz und einfacheren Regeln geht das auch <a href="../sandbox/index.html?lang=de">direkt im Browser</a>. Der <a href="research-pdf.html">Recherche- und PDF-Leitfaden auf Englisch</a> zeigt, wie du Quellenbelege festhältst und ein Dossier exportierst.</p>
-<p><a class="ctl primary" href="../demo/de/report.html">Manuskriptbeispiel ohne Installation öffnen</a></p>
+<p>In <em>Die Kiste an Schuppen 4</em> wechselt der Rhythmus von einer ausführlichen Hafenbeschreibung zu knappen Handlungssätzen. Lies den Anfang von <strong>Das lose Brett</strong> und öffne am Absatz die Erklärung zur Satzlänge. Wähle dann unter <strong>Im Entwurf stöbern</strong> den Punkt <strong>Kapitel vergleichen</strong>. Würdest du die kurzen Sätze in dem Moment beibehalten, in dem die Kiste kippt?</p>
+<p class="site-actions"><a class="ctl primary" href="first-look-de.html#vergleichen">Zwei Kapitel in Schuppen 4 vergleichen</a> <a class="ctl" href="installation-de.html#desktop">Desktop-Vorschau herunterladen</a></p>
+<p><a href="../demo/de/report.html">Öffne das Manuskriptbeispiel ohne Installation</a> oder importiere in der Desktop-App eine Markdown- oder Word-Kopie aus deinem bisherigen Editor. Einen einzelnen Absatz kannst du <a href="../sandbox/index.html?lang=de">direkt im Browser</a> prüfen. Der <a href="research-pdf.html" hreflang="en">Recherche- und PDF-Leitfaden auf Englisch</a> zeigt, wie du Quellenbelege festhältst und ein Dossier exportierst.</p>
 <p>Was verrät der Wechsel von langen zu kurzen Sätzen über den Text? Lies nach, <a href="metrics/de.html">wo die Aussagekraft von Stilmetriken endet</a>, und <a href="../blog/romankapitel-pruefen-de.html">prüfe den Rhythmus im ganzen Kapitel</a>.</p>
 <h2 id="lokal">Welche Daten bleiben lokal?</h2>
 <p>Die installierte Anwendung analysiert das Manuskript, speichert den Projektstand und erzeugt PDFs auf deinem Gerät. Ein optional eingerichteter Sprachdienst erhält den Text der angeforderten Vertonung. Für gemeinsame Kommentare und gleichzeitiges Schreiben brauchst du einen dafür vorgesehenen Editor. Beim Schlusslektorat helfen dir Stilhinweise und Messwerte, Stellen für die eigene Prüfung auszuwählen.</p>

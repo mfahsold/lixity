@@ -31,7 +31,7 @@ from lixity.ui.asset_bundle import (
     WORKSPACE_STYLES,
     bundle_assets,
 )
-from lixity.ui.components import FAVICON_DATA_URI, script_json
+from lixity.ui.components import FAVICON_DATA_URI, modal_footer, script_json
 from scripts.build_demo_audio import read_reviewed_recording
 from scripts.build_public_site import home_path, home_share_card_alt, home_share_card_path
 from scripts.example_project import (
@@ -344,6 +344,23 @@ def _publication_navigation(document: str, title: str, demo: PublicDemo, current
     )
 
 
+def _workshop_desktop_link(document: str, demo: PublicDemo) -> str:
+    """Offer the desktop handoff only in reviewed public workshop reports."""
+    edition = WORKSHOP["editions"][demo.language]
+    prefix = "../" * len(PurePosixPath(demo.directory).parts)
+    href = f'{prefix}guides/{edition["install"]}#desktop'
+    link = (f'<a class="ctl" id="workshop-desktop-link" href="{html.escape(href, quote=True)}" '
+            f'hreflang="{edition["guide_language"]}" target="_blank" rel="noopener">'
+            f'{html.escape(edition["desktop_handoff"])}</a>')
+    body = '<div class="modal-body" id="workshop-content"></div>'
+    document = _replace_once(document, body, body + modal_footer(link, footer_id="workshop-desktop-footer"),
+                             "public workshop body")
+    style = ('<style>#workshop-desktop-footer {display:none} '
+             '#writing-workshop:has(.workshop-draft.chosen) #workshop-desktop-footer {display:flex} '
+             '#workshop-desktop-link {white-space:normal; text-align:center; min-block-size:44px}</style>')
+    return document.replace("</head>", style + "</head>", 1)
+
+
 def _review_report(
     root: Path, demo: PublicDemo, bundle: SiteBundle, *, title: str, description: str,
     entry_hint: str, preview_image: tuple[str, str],
@@ -351,6 +368,7 @@ def _review_report(
     """Apply the shared entry, language metadata and public measurement policy."""
     document = _demo_entry(bundle.files["index.html"].decode("utf-8"))
     document = _demo_home(document, demo)
+    document = _workshop_desktop_link(document, demo)
     document, shared_assets = _externalize_report_assets(document, demo)
     document = _replace_title(document, title)
     language_name = html.escape(demo.language_name)
