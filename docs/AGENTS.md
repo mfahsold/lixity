@@ -1788,4 +1788,10 @@ fields as a save receipt. A stale digest returns 409. Discarding removes
 the selected decision without rebinding a passage or changing the manuscript
 or a dossier. The request has no `choice` or `base`.
 
+The dossier reader requests the rendered `view` and `batch` from
+`GET /api/paragraph-evidence` before opening a passage. The optional
+`source_sha256` binds the response to the displayed manuscript bytes. A
+changed or unavailable source returns 409. This check is read-only and
+leaves the saved dossier reference pinned to its original revision.
+
 Treat responses as private manuscript data.

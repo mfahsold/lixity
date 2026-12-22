@@ -19961,39 +19961,92 @@ window.LixityManuscriptLinks = {
       });
     });
   }
+  function literaryReferenceNavigation(view, digest, currentView) {
+    let jumpSerial = 0;
+    const readingChapter = () => window.LixityReader?.capture()?.panel.closest(".chapter");
+    const unavailable = () => message(bridge.label("evidence_unavailable"), "err");
+    return async (jump, hash, locate) => {
+      if (!currentView()) return;
+      const found = locate();
+      if (!found) {
+        unavailable();
+        return;
+      }
+      const serial = ++jumpSerial, chapter = readingChapter();
+      const focused = document.activeElement === jump;
+      jump.disabled = true;
+      const query = new URLSearchParams({view,batch:found.batch,source_sha256:digest});
+      const result = await LixityComponents.jsonApi(window.LixitySite.endpoint("paragraph-evidence",query));
+      if (!currentView() || !jump.isConnected) return;
+      jump.disabled = false;
+      if (serial !== jumpSerial || chapter !== readingChapter()) return;
+      const verified = locate();
+      const evidence = result.paragraphs?.[found.panel.id];
+      const range = verified?.range;
+      if (!result.ok || result.schema_version !== "lixity-paragraph-evidence-batch/1" ||
+          evidence?.paragraph_sha256 !== hash || verified?.panel !== found.panel || !range ||
+          !window.LixityReadRanges(range[3],[range],0,jump)) {
+        unavailable();
+        if (focused && document.activeElement === document.body) jump.focus({preventScroll:true});
+      }
+    };
+  }
   function addLiteraryReferences(text, archive, isCurrent) {
     if (!window.LixityReadRanges || typeof text !== "string" || typeof paragraphContent !== "object") return;
     const reference = /^Lixity\/2 · (urn:uuid:[a-f0-9-]{36}) · ([a-f0-9]{64}) · ([a-f0-9]{64}) · ([a-f0-9]{64}) · L(\d+) · ¶ (\d+) · (\d+)–(\d+)$/gm;
     const legacy = /^Lixity · [a-f0-9]{64} · ¶ (\d+) · \d+–\d+$/gm;
-    function link(ordinal, locate) {
+    const dataset = document.body.dataset;
+    const {literarySource, manuscriptSourceSha256:digest, paragraphEvidenceView:view} = dataset;
+    const currentView = () => isCurrent() && dataset.literarySource === literarySource &&
+      dataset.manuscriptSourceSha256 === digest && dataset.paragraphEvidenceView === view;
+    const navigate = literaryReferenceNavigation(view,digest,currentView);
+    let exactParagraphs;
+    function exactParagraph(hash) {
+      if (!exactParagraphs) {
+        exactParagraphs = new Map();
+        for (const panel of document.querySelectorAll("#chapters .ptext[data-paragraph-sha256]")) {
+          const key = panel.dataset.paragraphSha256;
+          exactParagraphs.set(key, exactParagraphs.has(key) ? null : panel);
+        }
+      }
+      const panel = exactParagraphs.get(hash);
+      return panel?.dataset.paragraphSha256 === hash ? panel : null;
+    }
+    function passage(panel, a, b) {
+      if (!panel?.isConnected || !/^p-\d+$/.test(panel.id) || !Number.isSafeInteger(a) ||
+          !Number.isSafeInteger(b) || a < 0 || a >= b) return null;
+      const entry = paragraphContent[panel.id];
+      if (typeof entry?.[0] !== "string" || typeof entry?.[4]?.batch !== "string") return null;
+      const chars = Array.from(entry[0]);
+      return b <= chars.length ? {panel,batch:entry[4].batch,range:[Number(panel.id.slice(2)),a,b,chars.slice(a,b).join("")]} : null;
+    }
+    function link(title, hash, locate) {
       const jump = document.createElement("button");
       jump.type = "button";
       jump.className = "ctl ctl-sm";
-      jump.textContent = bridge.label("triage_read") + " · ¶ " + ordinal;
-      jump.disabled = !locate();
+      jump.textContent = title;
+      jump.disabled = !view || !locate();
       if (jump.disabled) jump.textContent += " · " + bridge.label("trace_recheck");
-      jump.onclick = () => {
-        if (!isCurrent()) return;
-        const range = locate();
-        if (!range || !window.LixityReadRanges(range[3],[range],0,jump))
-          message(bridge.label("evidence_unavailable"), "err");
-      };
+      jump.onclick = () => navigate(jump,hash,locate);
       body.appendChild(jump);
     }
     for (const [,project,edition,source,paragraph,line,ordinal,start,end] of text.matchAll(reference)) {
-      link(ordinal, () => {
-        const i = Number(ordinal) - 1, a = Number(start), b = Number(end);
-        const panel = document.getElementById("p-"+i);
-        if (archive !== project || edition !== document.body.dataset.literarySource ||
-            source !== document.body.dataset.manuscriptSourceSha256 ||
-            panel?.dataset.paragraphSha256 !== paragraph || panel.dataset.start !== line ||
-            !Number.isSafeInteger(b) || a < 0 || a >= b) return null;
-        const chars = Array.from(paragraphContent["p-"+i]?.[0] || "");
-        return b <= chars.length ? [i,a,b,chars.slice(a,b).join("")] : null;
+      const sameEdition = archive === project && edition === literarySource;
+      const a = Number(start), b = Number(end);
+      const pinned = bridge.label("triage_read") + " · ¶ " + ordinal;
+      link(pinned, paragraph, () => {
+        if (!sameEdition || source !== digest) return null;
+        const panel = document.getElementById("p-" + (Number(ordinal) - 1));
+        return panel?.dataset.paragraphSha256 === paragraph && panel.dataset.start === line ? passage(panel,a,b) : null;
       });
+      if (sameEdition && source !== digest && view) {
+        const locate = () => passage(exactParagraph(paragraph),a,b);
+        const match = locate();
+        if (match) link(bridge.label("trace_current_exact") + " · ¶ " + (match.range[0]+1),paragraph,locate);
+      }
     }
     // Older links lack the edition and paragraph identity needed to verify a jump.
-    for (const [,ordinal] of text.matchAll(legacy)) link(ordinal, () => null);
+    for (const [,ordinal] of text.matchAll(legacy)) link(bridge.label("triage_read") + " · ¶ " + ordinal, null, () => null);
   }
   async function loadDossier(id, restoreFocus, compactSelection) {
     var serial = ++requestSerial;
@@ -25023,8 +25076,37 @@ window.LixityManuscriptLinks = {
     progress.textContent = Array.from(totals,([state,n])=>decisionLabel(state)+" "+n).join(" · ");
   }
 
+  function catalogueResults(tab, query, variants) {
+    const folded = text => text.toLocaleLowerCase(locale);
+    const search = folded(query);
+    function describe(group) {
+      const category = group.kind ? " · " + label(group.context) + " · " + label(group.kind) : "";
+      return group.name + " × " + group.count + category;
+    }
+    const groups = data[tab].filter(group => folded(describe(group)).includes(search));
+    if (!variants) return groups.map(group => ({group, title:describe(group)}));
+    if (query) {
+      const projectMatch = groups.findIndex(group => group.configured && folded(group.name) === search);
+      if (projectMatch > 0) groups.unshift(groups.splice(projectMatch,1)[0]);
+      const extra = literal(query,tab);
+      if (extra) groups.splice(projectMatch < 0 ? 0 : 1,0,extra);
+    }
+    const nameCounts = new Map();
+    for (const group of groups) {
+      const key = folded(group.name);
+      nameCounts.set(key,(nameCounts.get(key) || 0) + 1);
+    }
+    return groups.map(group => {
+      let title = describe(group);
+      if (nameCounts.get(folded(group.name)) > 1) {
+        const category = group.configured ? "project_motif" : group.literal ? "literal_search" : "automatic_match";
+        title += " · " + label(category);
+      }
+      return {group,title};
+    });
+  }
+
   function catalogue(body, tab, status) {
-    const source = data[tab];
     const variants = tab === "motifs" || tab === "ending";
     if (variants) add(body,"small",label("forms"));
     const tools = add(body, "div", null, "lt-row");
@@ -25037,20 +25119,12 @@ window.LixityManuscriptLinks = {
     input.setAttribute("aria-label",input.placeholder);
     queueShortcut(tools);
     const host = add(body, "div");
-    function describe(g) {
-      const category = g.kind ? " · " + label(g.context) + " · " + label(g.kind) : "";
-      return g.name + " × " + g.count + category;
-    }
     function filter() {
       host.replaceChildren();
-      const rows = source.filter(g => describe(g).toLocaleLowerCase(locale).includes(input.value.toLocaleLowerCase(locale)));
-      if (variants && input.value.trim()) {
-        const extra = literal(input.value.trim(), tab);
-        if (extra) rows.unshift(extra);
-      }
+      const rows = catalogueResults(tab,input.value.trim(),variants);
       if (!rows.length) return add(host,"p",label("empty"));
       const navigation = add(host, "div", null, "lt-row");
-      const picker = select(navigation, label("select"), rows.map((g,i) => [i,describe(g)]), show);
+      const picker = select(navigation, label("select"), rows.map(({title},i) => [i,title]), show);
       const steps = add(navigation, "div", null, "lt-steps");
       steps.hidden = rows.length === 1;
       function step(direction, glyph, key) {
@@ -25069,7 +25143,7 @@ window.LixityManuscriptLinks = {
       const next = step(1, "→", "evidence_next");
       const detail = add(host, "div");
       function show() {
-        const group = rows[picker.selectedIndex];
+        const {group} = rows[picker.selectedIndex];
         detail.replaceChildren();
         previous.disabled = picker.selectedIndex === 0;
         next.disabled = picker.selectedIndex === rows.length - 1;

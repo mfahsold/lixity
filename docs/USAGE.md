@@ -2122,7 +2122,9 @@ and refresh the analysis first. No upload or language model is required.
 - **Motifs** includes configured terms, aliases and motif patterns. A term with
   a dossier link can open that dossier beside the manuscript in a research
   workspace. Type literal variants separated by `|` to explore a connection,
-  for example `brass key | spare key`.
+  for example `brass key | spare key`. Searching for a project motif by
+  name selects that motif first so its nearby words and dossier stay available.
+  The selector identifies results with the same name by how they were found.
 - **Ending echoes** finds phrases and words that return in the final chapter.
   Use the chapter buttons to focus examples. Read both contexts before
   deciding whether a detail has changed meaning or a question is resolved.

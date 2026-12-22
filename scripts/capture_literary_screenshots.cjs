@@ -20,6 +20,7 @@ const examples = {
     body: 'Mara sees the lantern by the broken lock in the first chapter. Its position matters for what she can see.',
     observation: 'At the far quay the lantern becomes a signal for the ferry.',
     transfer: 'Add to dossier',
+    current: 'Exact match in current manuscript',
   },
   de: {
     title: 'Die Laterne am Speicher 4',
@@ -34,6 +35,7 @@ const examples = {
     body: 'Im ersten Kapitel sieht Mara die Laterne am kaputten Schloss. Ihr Standort bestimmt, was sie erkennen kann.',
     observation: 'Am fernen Kai wird die Laterne zum Signal für die Fähre.',
     transfer: 'Ins Dossier übernehmen',
+    current: 'Exakte Fundstelle im aktuellen Manuskript',
   },
 };
 
@@ -168,11 +170,20 @@ async function capture(browser, directory, language, targets) {
       await draft.fill(body.replace(copy.body, copy.body + '\n\n' + copy.observation));
       await page.locator('#research-revision-save').click();
       await draft.waitFor({state: 'hidden'});
+
+      const source = server.fixture.source;
+      const prior = fs.readFileSync(source, 'utf8');
+      const revised = prior.replace(copy.opening + '\n\n' + copy.edit, copy.edit + '\n\n' + copy.opening);
+      assert.notEqual(revised, prior);
+      fs.writeFileSync(source, revised);
+      await page.reload();
+      await enterAnalysis();
+      await openTrace(page, 'motifs');
       await dossier.click();
       const reader = page.locator('#workspace-reader-body');
       const observation = reader.getByText(copy.observation, {exact: true});
       await observation.waitFor();
-      const evidence = reader.getByRole('button', {name: /¶ \d+$/});
+      const evidence = reader.getByRole('button', {name: copy.current});
       await evidence.waitFor();
       assert.equal(await evidence.isEnabled(), true);
       await page.locator('#workspace-reader-picker').evaluate(details => { details.open = false; });

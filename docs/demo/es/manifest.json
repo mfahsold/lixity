@@ -42,8 +42,8 @@
       "sha256": "0a4dc484066c6b0e4b4f45dff925683391e9c95cee029258354b9aaaeba8693c"
     },
     "assets/report.js": {
-      "byte_length": 1577250,
-      "sha256": "2941a99c2db89e1a6d48f9b6d18d77d5bfea12edbd63240691aefc29eb1fa433"
+      "byte_length": 1581012,
+      "sha256": "11456a3e9bec7c2cc8b3bbebad2005df477e8118e62de7b9c8121088f15319e0"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1033717,
-      "sha256": "c0690866ed0c9b459d4d0bd432cb4a64fba072b08ceb92a6c5e3e9295b50781f"
+      "byte_length": 1034009,
+      "sha256": "ae5ed01b2af3f55bcdd5e0e6f1f37a6aa5322fde3dbfcb5887a3001361a7efaf"
     }
   },
   "manuscript": {

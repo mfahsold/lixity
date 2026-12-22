@@ -613,6 +613,24 @@ def test_deferred_evidence_matches_full_projection_without_reading_source(tmp_pa
     assert found == json.loads(json.dumps({f"p-{i}": item for i, item in full.evidence.items()}))
 
 
+def test_guarded_paragraph_evidence_rejects_an_edit_after_render(tmp_path: Path) -> None:
+    manuscript = tmp_path / "draft.md"
+    original = "## Chapter\n\nThe boat reaches the shore.\n"
+    manuscript.write_text(original, encoding="utf-8")
+    handler = make_handler(tmp_path, source_input=manuscript)
+    handler.refresh()
+    info = handler.dashboard_info
+    batch = next(iter(info["paragraph_evidence_batches"]))
+    path = f'/api/paragraph-evidence?view={info["paragraph_evidence_view"]}&batch={batch}'
+    guarded = f'{path}&source_sha256={info["manuscript_source_sha256"]}'
+    with LoopbackServer(handler) as server:
+        published = server.request(path)
+        assert published.status == 200 and server.request(guarded).body == published.body
+        manuscript.write_text(original + "\nSomeone closed the gate.\n", encoding="utf-8")
+        assert server.request(guarded).status == 409
+        assert server.request(path).body == published.body
+
+
 def test_deferred_evidence_identity_binds_schema_and_measured_model(tmp_path, monkeypatch):
     from lixity import grammatical_tense
     from lixity.server import views

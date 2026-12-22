@@ -363,6 +363,12 @@ for the sampling and scene correspondence rules.
 When you edit only the review status, your saved reading stays current even if
 you changed it in another view while the status was still a draft.
 
+After editing the manuscript, reopen the dossier beside it. **Exact match in
+current manuscript** opens the same passage if its complete paragraph still
+occurs once in the same edition. The dossier keeps the reference to the version
+in which you saved the observation. If the paragraph changed or occurs more
+than once, review the reference in context.
+
 ## Dashboard workflow
 
 Follow the arrow on a measurement to inspect its evidence. Counts open the

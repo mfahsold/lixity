@@ -114,7 +114,7 @@ NATIVE_AUDIO_SCRIPTS = (
 REPORT_SCRIPTS = tuple(name for name in WORKSPACE_SCRIPTS if name not in (
     "manuscript-reader.js", "reader-trends.js", "quotation-review.js", "literary-traces.js", "optional-bundles.js", "speech-presentation.js",
     "audio-take.js", "register-settings.js", "site-publication-settings.js", "research-collections.js", "research-tools.js", "analysis-navigation.js",
-    "research-dossier-drafts.js", "research-revisions.js", "project-overview.js",
+    "research-dossier-drafts.js", "research-revisions.js", "project-overview.js", "workspace-reader.js",
     "dossier-geography.js", "excerpt.js", "workshop.js", "manuscript-selection.js",
     PASSAGE_NAVIGATION_SCRIPT, _DOSSIER_CHARACTER_SCRIPT, "vendor/jsdiff-9.0.0.min.js",
 ))

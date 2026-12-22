@@ -11,6 +11,7 @@ import logging
 import time
 import traceback
 from collections.abc import Callable
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from secrets import token_hex
@@ -42,6 +43,7 @@ from ._state import RefreshOutcome
 from .constants import (
     AUDIO_CAPTURE_ROUTE,
     MAX_ARTIFACT_BYTES,
+    MAX_DASHBOARD_SOURCE_BYTES,
     MAX_IMAGE_PAYLOAD_BYTES,
     MAX_MEDIA_PAYLOAD_BYTES,
     MAX_PAYLOAD_BYTES,
@@ -391,23 +393,41 @@ class LixityServerHandler(
 
     def _handle_paragraph_evidence(self) -> None:
         query = self._parse_query(
-            required=("view", "batch"), non_empty=("view", "batch"),
+            required=("view", "batch"), optional=("source_sha256",),
+            non_empty=("view", "batch", "source_sha256"),
             error_message="Choose one rendered manuscript view and evidence batch",
         )
         if query is None:
             return
+        stale = "The manuscript view changed; reopen it to load paragraph evidence"
         with self._workspace_lock:
             info = self.dashboard_info
             current = info.get("paragraph_evidence_view")
             batches = info.get("paragraph_evidence_batches")
+            source = self.source_input
         if not current or current != query["view"]:
-            self._error("The manuscript view changed; reopen it to load paragraph evidence", 409)
+            self._error(stale, 409)
+            return
+        expected = query.get("source_sha256")
+        if expected is not None and (not source or expected != info.get("manuscript_source_sha256")):
+            self._error(stale, 409)
             return
         body = batches.get(query["batch"]) if batches is not None else None
+        if expected is not None and source:
+            try:
+                content, _ = FileUtils.read_bounded_regular_bytes(
+                    source, maximum=MAX_DASHBOARD_SOURCE_BYTES, nofollow=False, verify_stable=True,
+                )
+            except OSError:
+                self._error(stale, 409)
+                return
+            if sha256(content).hexdigest() != expected:
+                self._error(stale, 409)
+                return
         with self._workspace_lock:
-            still_current = self.dashboard_info.get("paragraph_evidence_view") == current
+            still_current = self.dashboard_info.get("paragraph_evidence_view") == current and self.source_input == source
         if not still_current:
-            self._error("The manuscript view changed; reopen it to load paragraph evidence", 409)
+            self._error(stale, 409)
         elif body is None:
             self._error("Paragraph evidence batch not found", 404)
         else:

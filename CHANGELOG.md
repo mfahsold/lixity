@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep project motifs and their dossier links selected when searching by
+  name. Identify result types when the same name appears more than once.
+- Open a unique, unchanged dossier passage in the current manuscript after
+  other text has changed. Retain the original version reference.
 - Remove an outdated reading from the review queue after an explicit
   confirmation in the browser or desktop app. Preserve other readings and
   dossier entries.

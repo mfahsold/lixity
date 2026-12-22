@@ -1418,6 +1418,8 @@ same location and ambiguous repeats can require another review. Replacement
 text at an old paragraph position is only a candidate. The saved decision
 list can retain entries when examples are resampled or removed. It offers
 a jump when the stored range maps to a verified paragraph. A dossier
-reference remains pinned to the original digest. Nearby words are a sample
+reference remains pinned to the original digest. The current reader can show
+a separate link when the whole paragraph is unchanged and unique among the
+rendered passages of the same edition. Nearby words are a sample
 and shared paragraphs can suggest a scene link even when the action has
 changed. Fully rewritten scenes and cross-chapter moves can escape matching.

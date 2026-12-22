@@ -19,11 +19,12 @@ api.create_dossier(root, title="Andere Notizen", body="Ohne Bezug.")
 linked = api.create_dossier(root, title="Der Kutter", body="Die rote Kajüte.")["dossier_id"]
 (root / "lixity.toml").write_text('language="de"\nmanuscript="book.md"\n')
 with (root / "lixity.toml").open("a") as out:
-    out.write('[terms.Boot]\ndossier_id="' + linked + '"\n')
+    out.write('[terms.Boot]\ndossier_id="' + linked + '"\naliases=["Kutter"]\n')
 from lixity.manuscript_editing import ManuscriptStore
 source = root / "book.md"
 stages = "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24))
 stages = stages.replace("Station 23.\n\n", "Station 23.\n\nDamals.\n\nDie Boje glänzt.\n\n")
+stages = stages.replace("Station 11.\n\n", "Station 11.\n\nDer Kutter legt an.\n\nEin Ruderboot treibt vorbei.\n\n")
 source.write_text("## Ankunft\n\nDer Hafen riecht nach Salz. Ich sehe das Boot.\n\n---\n\n„Ich sehe das Licht.“\n\n" + stages + "## Abschied\n\n😀 " + "Der Wind weht. " * 120 + "Der Hafen riecht nach Schnee. Ich sehe das Boot.\n")
 if ${process.env.LIXITY_TRACE_LONG === "1" ? "True" : "False"}:
     extra = "\n\n".join(f"Wind am Kai {i}. " + "Möwen kreisen über den stillen Steinen am Ufer. " * 12 for i in range(24))
@@ -297,6 +298,26 @@ with LoopbackServer(handler) as server:
     await saveMarker.click();
     await reviewed.locator("summary").filter({hasText:"Bewusst beibehalten · Erzählstimme"}).waitFor();
     const motifs = await openTraces("motifs");
+    const motifQuery = motifs.getByRole("searchbox");
+    const motifPicker = motifs.getByRole("combobox",{name:"Fundstellen",exact:true});
+    const dossierLink = motifs.locator("[data-workspace-dossier]");
+    await motifQuery.fill(" boot ");
+    await motifPicker.waitFor();
+    assert.equal(await dossierLink.count(),1,"Searching a configured motif keeps its linked dossier selected");
+    assert.equal(await motifPicker.locator("option:checked").textContent(),"Boot × 3 · Projektmotiv");
+    assert.deepEqual(await motifs.locator("article mark").allTextContents(), ["Boot","Boot","Kutter"]);
+    assert.match(await motifs.locator("article p.ctl-note").first().innerText(),/Wörter im Umfeld/);
+    await motifPicker.selectOption({label:"boot × 3 · Wortlautsuche"});
+    assert.equal(await dossierLink.count(),0);
+    assert.deepEqual(await motifs.locator("article mark").allTextContents(), ["Boot","Boot","boot"]);
+    const selected = motifPicker.locator("option:checked");
+    await motifQuery.fill("Boot | Kutter");
+    await motifPicker.waitFor();
+    assert.equal(await selected.textContent(),"Boot | Kutter × 4");
+    assert.equal(await dossierLink.count(),0);
+    await motifQuery.fill("");
+    await dossierLink.waitFor();
+
     const choice = motifs.locator(".lt-choice").first();
     await choice.locator("summary").click();
     await choice.getByRole("button",{name:"Ins Dossier übernehmen"}).click();
@@ -318,14 +339,86 @@ with LoopbackServer(handler) as server:
     await mark.waitFor();
     assert.equal(await mark.innerText(),"Boot");
     await p.locator("#motif-selection-bar button").last().click();
+    const file = path.join(dir,"book.md");
+    const manuscript = fs.readFileSync(file,"utf8");
+    const dossierHead = path.join(dir,"research","HEAD.json");
+    const pinnedArchive = fs.readFileSync(dossierHead);
+    const editorUrl = new URL("/api/manuscript-edit",p.url());
+    const editorHeaders = {Origin:editorUrl.origin};
+    async function saveFixture(text, operation) {
+      const current = await (await p.request.get(editorUrl.href,{headers:editorHeaders})).json();
+      const result = await p.request.post(editorUrl.href,{headers:editorHeaders,
+        data:{document:current.document,revision:current.revision,operation:operation.repeat(32),text}});
+      assert.equal(result.status(),200);
+    }
+    async function openFixtureDossier() {
+      const toggle = p.locator("#workspace-reader-toggle");
+      if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+      await p.locator("#workspace-reader-dossier").selectOption({label:"Der Kutter"});
+      await reader.getByText("Mein Eindruck.",{exact:false}).first().waitFor();
+    }
+    async function reopenDossier() {
+      await p.reload();
+      await openFixtureDossier();
+    }
+    const verifyJump = response => response.url().includes("/api/paragraph-evidence?") &&
+      new URL(response.url()).searchParams.has("source_sha256");
+    const exactName = /Exakte Fundstelle im aktuellen Manuskript/;
+    const appended = manuscript + "\nNachts geht am anderen Ende der Straße das Licht aus.\n";
+    await saveFixture(appended,"b");
+    await reopenDossier();
+    assert(await reader.getByRole("button",{name:/¶ 1 · Erneut prüfen/}).isDisabled());
+    const exact = reader.getByRole("button",{name:exactName});
+    await exact.waitFor();
+    const chapterPicker = p.locator("#reader-chapter");
+    await chapterPicker.selectOption("ch-1");
+    const atChapter = id => p.waitForFunction(chapter =>
+      window.LixityReader?.capture()?.panel.closest(".chapter")?.id === chapter,id);
+    await atChapter("ch-1");
+    await openFixtureDossier();
+    let releaseJump, startJump;
+    const heldJump = new Promise(resolve=>{releaseJump = resolve;});
+    const startedJump = new Promise(resolve=>{startJump = resolve;});
+    const evidenceRoute = url => url.pathname.endsWith("/api/paragraph-evidence") && url.searchParams.has("source_sha256");
+    await p.route(evidenceRoute,async route=>{startJump();await heldJump;await route.continue();},{times:1});
+    const lateEvidence = p.waitForResponse(verifyJump);
+    try {
+      await exact.click();
+      await startedJump;
+      await chapterPicker.selectOption("ch-2");
+      await atChapter("ch-2");
+    } finally {releaseJump();}
+    const lateResponse = await lateEvidence;
+    assert.equal(lateResponse.status(),200);
+    await lateResponse.finished();
+    await p.evaluate(() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await mark.count(),0);
+    await atChapter("ch-2");
+
+    await openFixtureDossier();
+    await exact.click();
+    await mark.waitFor();
+    assert.equal(await mark.innerText(),"Boot");
+    await p.locator("#motif-selection-bar button").last().click();
+    await reopenDossier();
+    await saveFixture(appended + "\nDer Hafen riecht nach Salz. Ich sehe das Boot.\n","c");
+    const [staleRead] = await Promise.all([p.waitForResponse(verifyJump),exact.click()]);
+    assert.equal(staleRead.status(),409);
+    await p.locator("#workspace-reader-status").filter({hasText:await p.evaluate(() => uiLabel("evidence_unavailable"))}).waitFor();
+    assert.equal(await mark.count(),0);
+    await reopenDossier();
+    assert.equal(await reader.getByRole("button",{name:exactName}).count(),0);
+    assert.deepEqual(fs.readFileSync(dossierHead),pinnedArchive);
+    fs.writeFileSync(file,manuscript);
+    await p.reload();
+    if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+
     // Keep source bytes and offsets unchanged while selecting a different edition.
     await p.evaluate(() => {document.body.dataset.literarySource = "f".repeat(64);});
     await (await openTraces("motifs")).locator("[data-workspace-dossier]").click();
     const wrongEdition = reader.getByRole("button",{name:/¶ 1 · Erneut prüfen/});
     await wrongEdition.waitFor();
     assert(await wrongEdition.isDisabled());
-    const file = path.join(dir,"book.md");
-    const manuscript = fs.readFileSync(file,"utf8");
     async function checkRevision(text, expected) {
       fs.writeFileSync(file,text);
       await p.reload();

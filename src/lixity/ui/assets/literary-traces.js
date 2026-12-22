@@ -792,8 +792,37 @@
     progress.textContent = Array.from(totals,([state,n])=>decisionLabel(state)+" "+n).join(" · ");
   }
 
+  function catalogueResults(tab, query, variants) {
+    const folded = text => text.toLocaleLowerCase(locale);
+    const search = folded(query);
+    function describe(group) {
+      const category = group.kind ? " · " + label(group.context) + " · " + label(group.kind) : "";
+      return group.name + " × " + group.count + category;
+    }
+    const groups = data[tab].filter(group => folded(describe(group)).includes(search));
+    if (!variants) return groups.map(group => ({group, title:describe(group)}));
+    if (query) {
+      const projectMatch = groups.findIndex(group => group.configured && folded(group.name) === search);
+      if (projectMatch > 0) groups.unshift(groups.splice(projectMatch,1)[0]);
+      const extra = literal(query,tab);
+      if (extra) groups.splice(projectMatch < 0 ? 0 : 1,0,extra);
+    }
+    const nameCounts = new Map();
+    for (const group of groups) {
+      const key = folded(group.name);
+      nameCounts.set(key,(nameCounts.get(key) || 0) + 1);
+    }
+    return groups.map(group => {
+      let title = describe(group);
+      if (nameCounts.get(folded(group.name)) > 1) {
+        const category = group.configured ? "project_motif" : group.literal ? "literal_search" : "automatic_match";
+        title += " · " + label(category);
+      }
+      return {group,title};
+    });
+  }
+
   function catalogue(body, tab, status) {
-    const source = data[tab];
     const variants = tab === "motifs" || tab === "ending";
     if (variants) add(body,"small",label("forms"));
     const tools = add(body, "div", null, "lt-row");
@@ -806,20 +835,12 @@
     input.setAttribute("aria-label",input.placeholder);
     queueShortcut(tools);
     const host = add(body, "div");
-    function describe(g) {
-      const category = g.kind ? " · " + label(g.context) + " · " + label(g.kind) : "";
-      return g.name + " × " + g.count + category;
-    }
     function filter() {
       host.replaceChildren();
-      const rows = source.filter(g => describe(g).toLocaleLowerCase(locale).includes(input.value.toLocaleLowerCase(locale)));
-      if (variants && input.value.trim()) {
-        const extra = literal(input.value.trim(), tab);
-        if (extra) rows.unshift(extra);
-      }
+      const rows = catalogueResults(tab,input.value.trim(),variants);
       if (!rows.length) return add(host,"p",label("empty"));
       const navigation = add(host, "div", null, "lt-row");
-      const picker = select(navigation, label("select"), rows.map((g,i) => [i,describe(g)]), show);
+      const picker = select(navigation, label("select"), rows.map(({title},i) => [i,title]), show);
       const steps = add(navigation, "div", null, "lt-steps");
       steps.hidden = rows.length === 1;
       function step(direction, glyph, key) {
@@ -838,7 +859,7 @@
       const next = step(1, "→", "evidence_next");
       const detail = add(host, "div");
       function show() {
-        const group = rows[picker.selectedIndex];
+        const {group} = rows[picker.selectedIndex];
         detail.replaceChildren();
         previous.disabled = picker.selectedIndex === 0;
         next.disabled = picker.selectedIndex === rows.length - 1;
