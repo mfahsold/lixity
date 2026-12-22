@@ -308,11 +308,12 @@ hosted build provenance attestations:
   `writing_platform=Linux` or `writing_platform=Windows` to repeat the journey
   on one platform. The evidence artifacts record the installer and the observed
   workflow.
-  To exercise both Windows MSI locales from an existing successful
-  `desktop-release` run on `main`, dispatch with `windows_msi_run=RUN_ID`.
-  Each locale has its own fresh Windows runner. The workflow verifies the
-  candidate inventory's build attestation before installing and records the
-  exact source commit and installer SHA-256 in each writing receipt.
+  To exercise the Windows NSIS installer and both MSI locales from an existing
+  successful `desktop-release` run on `main`, dispatch with
+  `windows_msi_run=RUN_ID`. Each installer has its own fresh Windows runner.
+  The workflow verifies the candidate inventory's build attestation before
+  installing and records the exact source commit, installer byte size and
+  SHA-256 in each writing receipt.
   [Desktop checks workflow](../.github/workflows/desktop.yml)
 - The desktop release build targets all four rows. Apple jobs sign the app
   before creating its DMG and smoke-test the runtime from the mounted image.
