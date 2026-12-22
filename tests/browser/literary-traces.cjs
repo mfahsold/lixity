@@ -61,6 +61,28 @@ with LoopbackServer(handler) as server:
       if (!await area.evaluate(e=>e.open)) await area.locator(":scope > summary").click();
       return area;
     }
+    await p.setViewportSize({width:1350,height:930});
+    assert.equal(await p.locator("#manuscript-analysis-toggle").getAttribute("aria-pressed"),"false");
+    const savedVersions = await openTraces("revisions");
+    const savedChanges = savedVersions.locator(".lt-revision");
+    const savedChapter = savedChanges.locator("select").first();
+    await savedChapter.selectOption({label:await savedChapter.locator("option").filter({hasText:"Etappe 23"}).textContent()});
+    const savedScope = savedChanges.getByRole("combobox",{name:"Vergleichsebene"});
+    const splitLabel = "Mögliche Szenenzuordnung · 1 → 1 + 2";
+    await savedScope.selectOption({label:splitLabel});
+    const savedWitness = savedChanges.getByRole("button",{name:/Im Manuskript ansehen · Mögliche Szenenzuordnung/}).last();
+    await savedWitness.click();
+    await p.waitForFunction(() => {
+      const mark = document.querySelector("mark.motif-hit-current.flash");
+      if (mark?.textContent !== "Die Boje glänzt.") return false;
+      const bounds = mark.getBoundingClientRect();
+      return bounds.height > 0 && bounds.top >= readingViewportTop() && bounds.bottom <= innerHeight;
+    },null,{timeout:5500});
+    await p.locator("#motif-selection-bar button").last().click();
+    assert.equal(await savedScope.locator("option:checked").textContent(),splitLabel);
+    assert(await savedWitness.evaluate(button=>button === document.activeElement));
+    await p.reload();
+    if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
     const route = "**/api/analysis-review";
     let release, started;
     const pending = new Promise(resolve => {release = resolve;});

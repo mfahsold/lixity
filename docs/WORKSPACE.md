@@ -345,6 +345,7 @@ lets you compare sampled motifs and closing echoes, explore variable phrases,
 and compare scene positions and possible alignments across saved versions.
 In **Possible scene alignment**, use **Show in manuscript** beneath a
 preserved paragraph to open the text behind the proposed correspondence.
+Close the passage navigator to return to the same comparison selection.
 Open a passage to save a reading or add it to a dossier. Use **Review passages
 → Saved reading decisions** to see your decisions for this edition after
 the examples or manuscript have changed. See the [method](METHODS.md#literary-traces)

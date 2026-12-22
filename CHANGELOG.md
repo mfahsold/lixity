@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep the selected passage visible when WebKit lays out skipped chapters
+  during a jump from analysis to the manuscript.
 - Keep the dossier transfer button clear of the focused selection's help and
   describe the retained dossier when retrying a stale preview.
 - Change the status of an identifiable passage directly from saved reading

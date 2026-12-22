@@ -8465,7 +8465,8 @@ function cancelPassageArrival(stopScroll) {
   var arrival = passageArrival;
   if (!arrival) return;
   passageArrival = null;
-  cancelAnimationFrame(arrival.frame);
+  if (arrival.timed) clearTimeout(arrival.frame);
+  else cancelAnimationFrame(arrival.frame);
   clearTimeout(arrival.timer);
   arrival.target.classList.remove("flash");
   if (arrival.prose && window.LixityMotion) window.LixityMotion.passage(null);
@@ -8510,10 +8511,16 @@ function flashOnArrival(target, smooth, realign) {
   if (!target || !target.isConnected) return;
   target.classList.remove("flash");
   var containers = passageScrollContainers(target);
-  var arrival = {target: target, frame: 0, timer: 0, prose: false, smooth: smooth, containers: containers};
+  // An instant manuscript jump may need several layout passes as skipped
+  // chapters become measurable. Keep settling if WebKit defers repainting.
+  var timed = !smooth && Boolean(realign && target.closest("#chapters"));
+  var arrival = {target: target, frame: 0, timer: 0, prose: false, smooth: smooth, timed: timed, containers: containers};
   passageArrival = arrival;
   var previous = null;
   var started = performance.now(), stableSince = started;
+  function schedule() {
+    arrival.frame = timed ? setTimeout(function() { watch(performance.now()); }, 50) : requestAnimationFrame(watch);
+  }
   function watch(now) {
     if (passageArrival !== arrival) return;
     if (!target.isConnected || !target.getClientRects().length) { passageArrival = null; return; }
@@ -8531,17 +8538,18 @@ function flashOnArrival(target, smooth, realign) {
     if (!previous || position.some(function(value, index) { return Math.abs(value - previous[index]) > .5; })) stableSince = now;
     previous = position;
     var visible = rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right;
-    if (now - stableSince >= 100 && realign) {
-      // The first distant jump makes skipped chapters lay out. Retry once
-      // against their measured geometry before announcing the destination.
+    if (now - stableSince >= 100 && realign && now - started < 5000) {
+      // Re-read the destination after each instant correction. Its position
+      // can change again when the next set of preceding chapters lays out.
       var retry = realign;
-      realign = null;
+      if (!timed) realign = null;
       if (retry(rect, visible)) {
         previous = null;
         stableSince = now;
-        arrival.frame = requestAnimationFrame(watch);
+        schedule();
         return;
       }
+      realign = null;
     }
     if (visible && now - stableSince >= 100) {
       arrival.frame = 0;
@@ -8557,9 +8565,9 @@ function flashOnArrival(target, smooth, realign) {
     }
     // Hidden or interrupted destinations must not announce a stale arrival.
     if (now - started >= 5000) { passageArrival = null; return; }
-    arrival.frame = requestAnimationFrame(watch);
+    schedule();
   }
-  arrival.frame = requestAnimationFrame(watch);
+  schedule();
 }
 
 function rememberPassageLocation(target) {
@@ -8651,8 +8659,9 @@ function scrollAndFlash(target, options) {
     var margin = parseFloat(target.style.scrollMarginTop);
     if (visible && rect.top >= margin - 1 &&
         (block !== "center" || rect.bottom <= innerHeight || rect.height > innerHeight - margin)) return false;
+    var before = window.scrollY;
     target.scrollIntoView({behavior: "instant", block: block, inline: "nearest"});
-    return true;
+    return Math.abs(window.scrollY - before) > .5 || Math.abs(target.getBoundingClientRect().top - rect.top) > .5;
   });
 }
 
