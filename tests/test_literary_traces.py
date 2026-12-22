@@ -319,6 +319,22 @@ def test_variable_windows_and_motif_context(store):
     assert ("blauer", 1) in nearby[1] and ("rote", 1) in nearby[2]
 
 
+def test_configured_motif_search_forms_keep_declared_ownership(tmp_path):
+    text = "## Hafen\n\nDer Kutter legt an. Die Kiste kippt.\n"
+    source = tmp_path / "book.md"
+    source.write_text(text)
+    store = ManuscriptStore(tmp_path, source, language="de", project_config={"terms": {
+        "Boot": {"aliases": ["Kutter"], "scoped_alternatives": [{"term": "Schaluppe", "chapters": [1]}]},
+        "Truhe": {"aliases": ["Kiste", "Nussschale"]},
+        "Kasten": {"aliases": ["kiste", "Nussschale"], "case_sensitive": True},
+    }})
+    motifs = literary_traces(store, sha256(text.encode()).hexdigest())["motifs"]
+    configured = {group["name"]: group for group in motifs if group.get("configured")}
+    assert configured["Boot"]["search_forms"] == {"Kutter": True, "Schaluppe": True}
+    assert configured["Truhe"]["search_forms"] == {"Kiste": False, "Nussschale": False}
+    assert "Kasten" not in configured  # The shared form still has two declared owners.
+
+
 @pytest.mark.parametrize(("left", "right", "expected"), [
     (["Regen.", "Sonne."], ["Sonne.", "Regen."], [([1], [2], [1]), ([2], [1], [0])]),
     (["Regen.\n\nSonne."], ["Neu.\n\nRegen.", "Sonne."], [([1], [1, 2], [1, 2])]),

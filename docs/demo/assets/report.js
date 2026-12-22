@@ -25077,18 +25077,26 @@ window.LixityManuscriptLinks = {
   }
 
   function catalogueResults(tab, query, variants) {
-    const folded = text => text.toLocaleLowerCase(locale);
+    const folded = text => text.normalize("NFC").toLocaleLowerCase(locale);
     const search = folded(query);
+    const lookupForm = variants && search.length > 0 && !query.includes("|");
+    const declared = group => lookupForm ? Object.entries(group.search_forms || {})
+      .find(([form]) => folded(form) === search) : undefined;
     function describe(group) {
       const category = group.kind ? " · " + label(group.context) + " · " + label(group.kind) : "";
       return group.name + " × " + group.count + category;
     }
-    const groups = data[tab].filter(group => folded(describe(group)).includes(search));
+    const groups = data[tab].filter(group => folded(describe(group)).includes(search) || declared(group));
     if (!variants) return groups.map(group => ({group, title:describe(group)}));
     if (query) {
-      const projectMatch = groups.findIndex(group => group.configured && folded(group.name) === search);
+      let projectMatch = groups.findIndex(group => group.configured && folded(group.name) === search);
+      const sharedForm = projectMatch < 0 && groups.some(group => declared(group)?.[1] === false);
+      if (projectMatch < 0 && !sharedForm) {
+        const aliases = groups.filter(group => declared(group)?.[1]);
+        if (aliases.length === 1) projectMatch = groups.indexOf(aliases[0]);
+      }
       if (projectMatch > 0) groups.unshift(groups.splice(projectMatch,1)[0]);
-      const extra = literal(query,tab);
+      const extra = literal(query,tab) || (sharedForm ? {name:query,count:0,chapters:{},hits:[],literal:true} : null);
       if (extra) groups.splice(projectMatch < 0 ? 0 : 1,0,extra);
     }
     const nameCounts = new Map();
@@ -25148,6 +25156,10 @@ window.LixityManuscriptLinks = {
         previous.disabled = picker.selectedIndex === 0;
         next.disabled = picker.selectedIndex === rows.length - 1;
         position.textContent = (picker.selectedIndex + 1) + " / " + rows.length;
+        if (!group.hits.length) {
+          add(detail,"p",label("empty"));
+          return;
+        }
         const header = add(detail,"div",null,"lt-row");
         if (group.kind) add(header, "span", label(group.kind) + " · " + label(group.context), "lt-context");
         add(header, "span", label("examples") + " · " + group.hits.length + " / " + group.count, "ctl-note");

@@ -20,11 +20,14 @@ linked = api.create_dossier(root, title="Der Kutter", body="Die rote Kajüte.")[
 (root / "lixity.toml").write_text('language="de"\nmanuscript="book.md"\n')
 with (root / "lixity.toml").open("a") as out:
     out.write('[terms.Boot]\ndossier_id="' + linked + '"\naliases=["Kutter"]\n')
+    out.write('[terms.Truhe]\ndossier_id="' + linked + '"\naliases=["Kiste","Nussschale"]\n'
+              '[terms.Kasten]\naliases=["Kiste","Nussschale"]\n')
 from lixity.manuscript_editing import ManuscriptStore
 source = root / "book.md"
 stages = "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24))
 stages = stages.replace("Station 23.\n\n", "Station 23.\n\nDamals.\n\nDie Boje glänzt.\n\n")
-stages = stages.replace("Station 11.\n\n", "Station 11.\n\nDer Kutter legt an.\n\nEin Ruderboot treibt vorbei.\n\n")
+stages = stages.replace("Station 11.\n\n", "Station 11.\n\nDer Kutter legt an.\n\nEin Ruderboot treibt vorbei.\n\n"
+                        "Die Truhe steht neben dem Kasten. Die Kiste kippt.\n\n")
 source.write_text("## Ankunft\n\nDer Hafen riecht nach Salz. Ich sehe das Boot.\n\n---\n\n„Ich sehe das Licht.“\n\n" + stages + "## Abschied\n\n😀 " + "Der Wind weht. " * 120 + "Der Hafen riecht nach Schnee. Ich sehe das Boot.\n")
 if ${process.env.LIXITY_TRACE_LONG === "1" ? "True" : "False"}:
     extra = "\n\n".join(f"Wind am Kai {i}. " + "Möwen kreisen über den stillen Steinen am Ufer. " * 12 for i in range(24))
@@ -311,6 +314,23 @@ with LoopbackServer(handler) as server:
     assert.equal(await dossierLink.count(),0);
     assert.deepEqual(await motifs.locator("article mark").allTextContents(), ["Boot","Boot","boot"]);
     const selected = motifPicker.locator("option:checked");
+    await motifQuery.fill("Kutter");
+    await motifPicker.waitFor();
+    assert.equal(await selected.textContent(),"Boot × 3");
+    assert.equal(await dossierLink.count(),1);
+    assert.match(await motifs.locator("article p.ctl-note").first().innerText(),/Wörter im Umfeld/);
+    for (const [form,count] of [["Kiste",1],["Nussschale",0]]) {
+      await motifQuery.fill(form);
+      await motifPicker.waitFor();
+      const literalResult = form + " × " + count;
+      assert.equal(await selected.textContent(),literalResult);
+      assert.deepEqual(new Set(await motifPicker.locator("option").allTextContents()),
+        new Set([literalResult,"Truhe × 2","Kasten × 2"]));
+      assert.equal(await dossierLink.count(),0);
+    }
+    await motifs.getByText(await p.evaluate(() => uiLabel("trace_empty")),{exact:true}).waitFor();
+    await motifPicker.selectOption({label:"Truhe × 2"});
+    assert.equal(await dossierLink.count(),1);
     await motifQuery.fill("Boot | Kutter");
     await motifPicker.waitFor();
     assert.equal(await selected.textContent(),"Boot | Kutter × 4");

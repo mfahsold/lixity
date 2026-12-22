@@ -1755,6 +1755,12 @@ Witnesses are included when the scene projection maps to the reader's chapter
 paragraphs. Check the current evidence and source before opening one.
 Missing retained text yields `previous: null`. A stale manuscript or unknown
 revision returns 409.
+A configured term group can include `search_forms`. It maps each declared
+alias or chapter-scoped alternative to `true` when only one project term
+declares that form, counting canonical names and forms without regard to case.
+Shared forms use `false` even if one of their terms has no current occurrence.
+The field helps find groups. A choice for a configured group uses its
+canonical `name` in `scope`.
 The current report also includes `reviews` with anchors, items, the
 analysis and review revision digests, and an `evidence` array of projected
 paragraph SHA-256 digests and physical starting lines in reader order.

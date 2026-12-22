@@ -145,8 +145,18 @@ def _configured(store: ManuscriptStore, config: CorpusConfig, paragraphs: list[P
             paragraphs, terms, source_path=store.source.relative_to(store.root).as_posix(), source_sha256=digest)
         for hit in report["occurrences"]:
             term_hits[hit["term"]].append((hit["paragraph_index"], hit["start"], hit["end"]))
-    groups = [dict(_group(name, hits, paragraphs), dossier=terms[name].dossier_id, configured=True)
-              for name, hits in term_hits.items()]
+    forms_by_term = {name: [*profile.aliases, *(alt.term for alt in profile.scoped_alternatives)]
+                     for name, profile in terms.items()}
+    owners: dict[str, set[str]] = defaultdict(set)
+    for name, forms in forms_by_term.items():
+        for form in (name, *forms):
+            owners[form.casefold()].add(name)
+    groups = []
+    for name, hits in term_hits.items():
+        group = dict(_group(name, hits, paragraphs), dossier=terms[name].dossier_id, configured=True)
+        if forms_by_term[name]:
+            group["search_forms"] = {form: len(owners[form.casefold()]) == 1 for form in forms_by_term[name]}
+        groups.append(group)
     for name, expression in config.motif_regexes.items():
         pattern = compile_pattern(expression)
         hits = [(i, m.start(), m.end()) for i, p in enumerate(paragraphs)

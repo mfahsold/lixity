@@ -15,7 +15,7 @@ const examples = {
     middle: 'The clerk set a lantern beside the ledger. Fog swallowed the gate as Mara read out number seventeen.',
     ending: 'Mara left the lantern burning for the ferry. From the far quay the glow was barely visible.',
     edit: 'The watchman came around the corner with rain running from his cap.',
-    motif: 'lantern', pattern: 'fog … gate',
+    motif: 'lantern', alias: 'glow', pattern: 'fog … gate',
     dossier: 'East gate and lantern',
     body: 'Mara sees the lantern by the broken lock in the first chapter. Its position matters for what she can see.',
     observation: 'At the far quay the lantern becomes a signal for the ferry.',
@@ -30,7 +30,7 @@ const examples = {
     middle: 'Der Schreiber stellte eine Laterne neben das Hauptbuch. Nebel verschluckte das Tor, als Mara die Nummer siebzehn vorlas.',
     ending: 'Mara ließ die Laterne für die Fähre brennen. Vom fernen Kai aus war das Licht kaum zu sehen.',
     edit: 'Der Wachmann bog um die Ecke. Regen lief von seiner Mütze.',
-    motif: 'Laterne', pattern: 'nebel … tor',
+    motif: 'Laterne', alias: 'Licht', pattern: 'nebel … tor',
     dossier: 'Osttor und Laterne',
     body: 'Im ersten Kapitel sieht Mara die Laterne am kaputten Schloss. Ihr Standort bestimmt, was sie erkennen kann.',
     observation: 'Am fernen Kai wird die Laterne zum Signal für die Fähre.',
@@ -52,7 +52,7 @@ dossier = api.create_dossier(root, title=copy["dossier"], body=copy["body"])["do
 source = root / "warehouse-4.md"
 (root / "lixity.toml").write_text(
     f'language = "{language}"\nmanuscript = "{source.name}"\n'
-    f'[terms.{copy["motif"]}]\ndossier_id = "{dossier}"\n',
+    f'[terms.{copy["motif"]}]\ndossier_id = "{dossier}"\naliases = [{json.dumps(copy["alias"])}]\n',
     encoding="utf-8",
 )
 heading, middle, ending = (f"## {title}" for title in copy["chapters"])
@@ -154,7 +154,12 @@ async function capture(browser, directory, language, targets) {
     assert.equal(await cards.count(), 2);
     await saveDecision(cards.first(), 'keep');
     await saveDecision(cards.last(), 'reviewed');
-    await still(motifs, targets.motifs);
+    if (targets.motifs) {
+      await motifs.locator('input').fill(copy.alias);
+      await dossier.waitFor();
+      assert.equal(await motifs.locator('select option:checked').first().textContent(), `${copy.motif} × 4`);
+      await still(motifs, targets.motifs);
+    }
     if (targets.dossier) {
       const box = cards.last().locator('.lt-choice');
       await box.locator('summary').click();
