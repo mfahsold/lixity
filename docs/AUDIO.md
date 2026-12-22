@@ -184,7 +184,7 @@ adapters available in Lixity.
 | Profile engine | Voice choice | Free-text delivery | IPA and structured prosody |
 | --- | --- | --- | --- |
 | `mlx-audio` | ZONOS3 fixed voice or saved project reference | Unsupported | Unsupported. Pace uses a model condition |
-| `pokka` | Pokka 1.0 preset or one project reference | Unsupported | FFmpeg tempo, text substitutions and explicit pauses |
+| `pokka` | Pokka 1.0 preset or one project reference | Unsupported | Unsupported. Pace uses FFmpeg |
 | `zonos3-official` | Official ZONOS3 default voice or one project reference (`advanced`) | Unsupported | Hidden-space steering and emphasis spans; schema `/6` |
 | `ims-toucan` | Saved recording, German or English | Unsupported | Supported |
 | `openai-compatible` | Explicit provider model and voice | Requires declared `supports_instructions` and endpoint support | Unsupported |
@@ -1711,10 +1711,12 @@ uv pip install --python "$pokka_runtime/bin/python" 'pokka-tts==1.0.4'
 lixity audio-status --engine pokka --json
 ```
 
-In the desktop app, open **Listen & direct → Voice profiles**, create or edit
-a profile and choose **Pokka 1.0**. Start with **Preview** on a representative
-paragraph, then render the chapter. You can also try Pokka without changing
-your saved narrator.
+In the desktop app, open **Project → Settings → Audio and services → Voice
+profiles**, create or edit a profile and choose **Pokka 1.0**. If the project
+uses an older audio settings schema, review the upgrade to `/6` there and
+apply it before saving. In **Listen & direct**, preview a representative
+paragraph before rendering the chapter. The CLI can also try Pokka while
+keeping your saved narrator selected.
 
 ```sh
 lixity read-aloud --project ./novel --engine pokka --language de \
