@@ -18,7 +18,7 @@ from .cli_texts import CLI_TEXTS as CLI_TEXTS
 from .cli_texts import _lang, _m
 from .io import FileUtils
 from .site import docs_url
-from .speech_engines import EXTERNAL_ENGINES, NATIVE_ENGINES, native_engine
+from .speech_engines import EXTERNAL_ENGINES, NATIVE_ENGINES, SPEECH_ENGINES, native_engine
 from .status import (
     ABOUT_SECTIONS,
     DEFAULT_HOST,
@@ -816,6 +816,24 @@ def _cmd_pdf(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _apply_pokka_voice_defaults(
+    args: argparse.Namespace, changes: dict[str, Any], previous_engine: str | None,
+) -> None:
+    if changes["engine"] == "pokka":
+        if args.reference_id and args.voice is None:
+            changes["voice"] = "reference"
+        elif args.voice is None and previous_engine != "pokka":
+            changes.pop("voice", None)
+        if args.reference_id is None and (
+            previous_engine != "pokka" or args.voice not in (None, "reference")
+        ):
+            changes.pop("reference_id", None)
+    elif previous_engine == "pokka" and args.reference_id is None:
+        changes.pop("reference_id", None)
+        if args.engine == "mlx-audio" and args.voice is None:
+            changes.pop("voice", None)
+
+
 def _apply_voice_overrides(
     args: argparse.Namespace, changes: dict[str, Any], previous_engine: str | None,
 ) -> None:
@@ -832,6 +850,8 @@ def _apply_voice_overrides(
         changes["voice"] = "reference"
     if args.engine == "mlx-audio" and args.reference_id and args.voice is None:
         changes["voice"] = "reference"
+    if "pokka" in (changes["engine"], previous_engine):
+        _apply_pokka_voice_defaults(args, changes, previous_engine)
     if args.engine in ("coqui", "coqui-reference") and args.voice is None:
         changes["voice"] = "reference" if args.engine == "coqui-reference" else "thorsten"
     if args.engine and args.engine != "qwen3-design" and previous_engine == "qwen3-design" and args.voice_description is None:
@@ -854,7 +874,7 @@ def _validate_voice_options(
 ) -> None:
     reference_engine = ((changes["engine"] in NATIVE_ENGINES
                          and native_engine(changes["engine"]).reference_required)
-                        or (changes["engine"] == "mlx-audio"
+                        or (changes["engine"] in ("mlx-audio", "pokka")
                             and changes.get("voice") == "reference"))
     if not reference_engine and args.reference_id:
         raise ValueError(_m("audio_reference_wrong_engine"))
@@ -862,7 +882,7 @@ def _validate_voice_options(
         if not changes.get("reference_id"):
             raise ValueError(_m("audio_base_reference_required"))
         if (changes.get("instructions")
-                and changes["engine"] not in ("ims-toucan", "mlx-audio")):
+                and changes["engine"] not in ("ims-toucan", "mlx-audio", "pokka")):
             raise ValueError(_m("audio_base_instructions_inherited" if args.instructions is None
                                 else "audio_base_instructions_explicit"))
     if changes["engine"] == "qwen3-design" and not changes.get("voice_description"):
@@ -880,14 +900,15 @@ def _listening_profile(args: argparse.Namespace) -> tuple[AudioProfile, AudioSet
     )
     raw_audio = args._project_config.get("audio")
     saved_audio = parse_audio_settings(raw_audio, language=args.language) if raw_audio is not None else None
-    external_bootstrap = args.engine in EXTERNAL_ENGINES and (
+    external_bootstrap = args.engine in (*EXTERNAL_ENGINES, "pokka") and (
         (saved_audio is None and args.profile in (None, "narrator"))
         or (saved_audio is not None and not saved_audio.profiles and args.profile is None)
     )
     previous_engine = None
     if external_bootstrap:
         # Validate the requested provider directly, without an unrelated native language gate.
-        changes = {"engine": args.engine, "language": args.language, "speed": DEFAULT_PLAYBACK_SPEED}
+        changes = {"engine": args.engine, "language": args.language,
+                   "speed": 1.0 if args.engine == "pokka" else DEFAULT_PLAYBACK_SPEED}
     else:
         profile = resolve_audio_profile(args._project_config, args.profile, language=args.language)
         changes = profile.model_dump()
@@ -1698,7 +1719,7 @@ def _add_recording_options(p: argparse.ArgumentParser, name: str) -> bool:
         return True
     if name == "audio-status":
         p.add_argument("--project", help="Explicit project root; omit to inspect workers only")
-        p.add_argument("--engine", choices=(*NATIVE_ENGINES, *EXTERNAL_ENGINES), help="Compare this model variant instead of the selected profile")
+        p.add_argument("--engine", choices=SPEECH_ENGINES, help="Compare this model variant instead of the selected profile")
         p.add_argument("--json", action="store_true", help="Machine-readable status")
         return True
     if name == "audio-microphone":
@@ -1998,7 +2019,7 @@ def _add_speech_options(p: argparse.ArgumentParser, name: str) -> bool:
         p.add_argument("--progress", action="store_true", help="Report segment progress and estimated remaining time to stderr")
         p.add_argument("--no-direction", action="store_true", help="Ignore saved passage direction, range voice assignments and pauses for this invocation")
         p.add_argument("--instructions", default=None, help="Delivery instructions for this invocation; selected engine must support free-text direction")
-        p.add_argument("--engine", choices=(*NATIVE_ENGINES, *EXTERNAL_ENGINES), default=None, help=AUDIO_OPTION_HELP[name]['--engine'])
+        p.add_argument("--engine", choices=SPEECH_ENGINES, default=None, help=AUDIO_OPTION_HELP[name]['--engine'])
         p.add_argument("--voice-description", default=None, help="VoiceDesign voice description")
         p.add_argument("--reference-id", default=None, help="Project-local saved voice reference identity")
         p.add_argument("--voice", default=None, help=AUDIO_OPTION_HELP[name]['--voice'])

@@ -87,6 +87,11 @@ def audio_status(project: str | Path | None = None, *, engine: str | None = None
             }
             if selected is None:
                 project_view["profile_issue"] = "speech_profile_unconfigured"
+    if comparison_engine == "pokka":
+        from .speech_pokka import pokka_status
+
+        return {"schema_version": "lixity-audio-status/1", "project": project_view,
+                "comparison_engine": comparison_engine, "targets": [pokka_status()]}
     if comparison_engine in EXTERNAL_ENGINES:
         from .speech_providers import external_provider_status
 

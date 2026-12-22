@@ -79,6 +79,7 @@ speech, choose one of these routes:
 | What you want to hear | Choose | Controls available in Lixity |
 | --- | --- | --- |
 | Your own voice on Apple Silicon | [Local ZONOS3 through MLX-Audio](#mlx-audio-on-apple-silicon) (`recommended`) | A saved reference, explicit pauses, model pace, and alternate spellings |
+| Local chapter narration on Apple Silicon | [Pokka 1.0](#pokka-on-apple-silicon) | A preset or one saved reference, explicit pauses, and alternate spellings |
 | Your own voice with specific IPA or structured delivery in German or English | [Local IMS-Toucan](#ims-toucan-author-voice-and-phonetic-direction) (`recommended`) | A saved reference, IPA, duration, intonation and energy variation, and explicit pauses |
 | Free-text direction through a service you choose | [OpenAI-compatible endpoint](#configure-an-openai-compatible-provider) (`advanced`) | The provider's voice and model, with documented and explicitly enabled instruction support |
 | Hidden-space delivery steering on an official ZONOS3 v2 server | [Official ZONOS3](#experimental-official-zonos3-steering) (`advanced`) | Default speaker or one saved reference, hidden-space steering controls, emphasis spans, and schema `/6` |
@@ -183,6 +184,7 @@ adapters available in Lixity.
 | Profile engine | Voice choice | Free-text delivery | IPA and structured prosody |
 | --- | --- | --- | --- |
 | `mlx-audio` | ZONOS3 fixed voice or saved project reference | Unsupported | Unsupported. Pace uses a model condition |
+| `pokka` | Pokka 1.0 preset or one project reference | Unsupported | FFmpeg tempo, text substitutions and explicit pauses |
 | `zonos3-official` | Official ZONOS3 default voice or one project reference (`advanced`) | Unsupported | Hidden-space steering and emphasis spans; schema `/6` |
 | `ims-toucan` | Saved recording, German or English | Unsupported | Supported |
 | `openai-compatible` | Explicit provider model and voice | Requires declared `supports_instructions` and endpoint support | Unsupported |
@@ -311,7 +313,7 @@ preserved.
   a block. Chapter and scene boundaries, saved direction and custom paragraph
   pause values keep separate synthesis boundaries. Single-paragraph previews
   and direction exports retain paragraph boundaries.
-  Official ZONOS3, generic HTTP providers and Qwen retain their 600-character
+  Pokka, official ZONOS3, generic HTTP providers and Qwen use their 600-character
   bounds. The Toucan adapter identity invalidates
   cache entries written for the former sentence-sized chunks.
   On a cache miss during rendering, Lixity re-checks shared native worker
@@ -1689,6 +1691,44 @@ compatible with the neutral request. A missing or malformed flag fails validatio
 Project raw-reference upload additionally needs `zac-encoder.gguf` and
 `ssl-teacher.gguf` in the official runtime; their absence is reported rather than
 silently switching conditioning modes.
+
+## Pokka on Apple Silicon
+
+Pokka uses the full 421M-parameter Q8 model, about 497 MB, through its native
+Metal runtime. Lixity supports its German, English, French, Spanish, Italian,
+Dutch and Portuguese presets and one saved project voice recording per
+profile. The model and runtime are installed separately. Rendering uses the
+local files and keeps the manuscript and any voice recording on this Mac.
+[Pokka project](https://github.com/bgub/pokka)
+· [Preset credits and source licenses](https://huggingface.co/bgub/pokka/blob/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/voices.json)
+
+```sh
+pokka_runtime="$HOME/.local/share/lixity/runtimes/pokka"
+uv venv --python 3.12 "$pokka_runtime"
+uv pip install --python "$pokka_runtime/bin/python" 'pokka-tts==1.0.4'
+"$pokka_runtime/bin/hf" download bgub/pokka \
+  --revision b446ce463298e0b45565b8885c6ab5d74b5e141e --include 'pokka-q8/**'
+lixity audio-status --engine pokka --json
+```
+
+In the desktop app, open **Listen & direct → Voice profiles**, create or edit
+a profile and choose **Pokka 1.0**. Start with **Preview** on a representative
+paragraph, then render the chapter. You can also try Pokka without changing
+your saved narrator.
+
+```sh
+lixity read-aloud --project ./novel --engine pokka --language de \
+  --preview -o pokka-preview.wav
+lixity read-aloud --project ./novel --engine pokka --language de \
+  --chapter 1 --progress -o pokka-chapter.wav
+```
+
+Pokka applies alternate spellings and timed pauses from Lixity. Use `--speed 1`
+for the model's natural pace. Other speeds use FFmpeg. For a profile with
+incompatible passage instructions, review the [direction options](#passage-direction)
+or use `--no-direction` for one preview. Reference sets and free-text direction
+are unsupported. The status command checks installation prerequisites. A
+preview exercises the actual model and lets you judge the voice and delivery.
 
 ## MLX-Audio on Apple Silicon
 

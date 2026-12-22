@@ -488,6 +488,7 @@ audio in a running installation, see [Logs](#logs).
 
 | Runtime or task | Audio manual |
 | --- | --- |
+| Apple Silicon narration with the full Pokka model | [Pokka](AUDIO.md#pokka-on-apple-silicon) |
 | <a id="mlx-audio-on-apple-silicon"></a> Apple Silicon synthesis or transcription | [MLX-Audio](AUDIO.md#mlx-audio-on-apple-silicon) |
 | Official ZONOS3 hidden-space steering (advanced) | [Official ZONOS3](AUDIO.md#experimental-official-zonos3-steering) |
 | <a id="ims-toucan-author-voice-and-phonetic-direction"></a> Reference voice with IPA or structured delivery | [IMS-Toucan](AUDIO.md#ims-toucan-author-voice-and-phonetic-direction) |

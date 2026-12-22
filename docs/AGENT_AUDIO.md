@@ -615,6 +615,11 @@ actual `idle_timeout_seconds`. Missing residency is unknown, not proof that a
 model is loaded. `state=ready` means the service accepts requests. Health probes
 never start inference or extend the idle interval. The raw worker `/health`
 includes `runtime` only when the loaded renderer provides resolved values.
+For `--engine pokka`, the status returns one local isolated-process target
+for the pinned full `bgub/pokka` bundle and its Metal runtime. Readiness
+describes installation prerequisites. A saved Pokka profile uses audio
+settings schema `/6`, a language-specific preset or a single project
+reference, and no provider URL. [Pokka setup](AUDIO.md#pokka-on-apple-silicon)
 All native worker entrypoints share configurable 300-second completion-based
 idle release; lifecycle policy belongs to the shared worker/service, not the
 project profile. See [worker configuration](AUDIO.md#native-audio-model-lifecycle).

@@ -44,9 +44,11 @@ class _LoopbackHTTPServer(ThreadingHTTPServer):
         if manager is not None:
             manager.close()
         try:
+            from ..speech_pokka import close_pokka_worker
             from ..speech_providers import close_zonos_worker
 
             close_zonos_worker()
+            close_pokka_worker()
         except Exception:  # noqa: BLE001 - optional teardown must not prevent socket cleanup
             get_logger("server").warning("Speech worker shutdown could not be confirmed")
         finally:

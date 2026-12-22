@@ -24,6 +24,10 @@ window.LixitySpeechParts.profiles = function(S) {
   function workerGuide(engine, cap) {
     return cap.guide_url || (engine?.startsWith("coqui") ? settingsForm.dataset.speechCoquiGuide : settingsForm.dataset.speechQwenGuide);
   }
+  function unavailableWorkerMessage(cap, target) {
+    return cap.local_worker ? label("local_worker_setup_required") :
+      uiFormat("speech_worker_unavailable", {target: label("target_" + target)});
+  }
   function updateWorkerStatus() {
     if (!fields.worker_status || !fields.engine || !S.capabilities) return;
     var selectedCap = profileCapability();
@@ -34,11 +38,14 @@ window.LixitySpeechParts.profiles = function(S) {
     if (external) { fields.worker_status.textContent = label("provider_status"); return; }
     if (selectedCap.runtime_status === "unavailable") { fields.worker_status.textContent = label("engine_unavailable"); return; }
     var target = fields.worker_target.value || "local", worker = S.workerFor(engine, target);
+    if (worker?.state === "unavailable") {
+      fields.worker_status.textContent = unavailableWorkerMessage(selectedCap, target);
+      return;
+    }
     var args = {target: label("target_" + target)};
     var knownModel = worker && worker.model && Object.values(S.capabilities).find(function(item) { return item.model === worker.model; });
     var key = "unknown";
     if (worker && worker.state === "starting") key = "starting";
-    else if (worker && worker.state === "unavailable") key = "unavailable";
     else if (worker && worker.state === "ready" && knownModel && selectedCap.model) {
       args.model = knownModel.name;
       key = worker.model === selectedCap.model ? "match" : "mismatch";
@@ -59,10 +66,11 @@ window.LixitySpeechParts.profiles = function(S) {
     var target = fields.target.value || "local";
     var worker = engine && S.workerFor(engine, target);
     var unavailable = worker?.state === "unavailable";
-    var key = cap.runtime_status === "unavailable" ? "engine_unavailable" : cap.local_worker ? "zonos_runtime_hint" :
-      cap.configurable_model ? "provider_hint" : "runtime_hint";
-    fields.runtime_hint.textContent = unavailable && !providerFields(cap)
-      ? uiFormat("speech_worker_unavailable", {target: label("target_" + target)}) : label(key);
+    var supported = cap.runtime_status !== "unavailable";
+    var key = supported ? cap.runtime_hint || (cap.configurable_model ? "provider_hint" : "runtime_hint") :
+      "engine_unavailable";
+    fields.runtime_hint.textContent = supported && unavailable && !providerFields(cap)
+      ? unavailableWorkerMessage(cap, target) : label(key);
     fields.runtime_guide.hidden = !unavailable || cap.runtime_status === "unavailable" || providerFields(cap);
     if (!fields.runtime_guide.hidden) fields.runtime_guide.href = S.workerGuide(engine, cap);
   }
@@ -81,7 +89,10 @@ window.LixitySpeechParts.profiles = function(S) {
     fields.reference_id.closest("label").hidden = !referenced && !referencePresent;
     fields.reference_id.disabled = !referenced && !referencePresent;
     fields.reference_id.required = referenced;
-    fields.reference_id.setCustomValidity(!referenced && referencePresent ? label("model_clear_reference") : "");
+    var boundReference = S.allReferences.find(function(reference) { return reference.id === fields.reference_id.value; });
+    var referenceConflict = !referenced && referencePresent ? "model_clear_reference" :
+      !S.referenceAllowed(boundReference, cap) ? "probe_engine_unsupported" : "";
+    fields.reference_id.setCustomValidity(referenceConflict ? label(referenceConflict) : "");
     fields.instructions.closest("label").hidden = noInstructions && !instructionPresent && !exportOnly;
     fields.instructions.disabled = noInstructions && !instructionPresent && !exportOnly;
     fields.instructions.setCustomValidity(noInstructions && instructionPresent && !exportOnly ? label("model_clear_instructions") : "");
@@ -393,10 +404,10 @@ window.LixitySpeechParts.profiles = function(S) {
     var authorEngine = mlxReady && (mlxReference || mlxPreset) ? "mlx-audio" : "ims-toucan", cap = S.capabilities[authorEngine];
     var engine = cap && cap.creation_enabled !== false && cap.languages.includes(language) ? authorEngine : "openai-compatible";
     cap = S.capabilities[engine];
-    var external = !!cap.configurable_model;
-    if (external && audioSchemaNumber(S.settings.schema_version) < 4) { S.guideToSchemaReview("provider_schema_required"); return; }
-    if (engine === "ims-toucan" && audioSchemaNumber(S.settings.schema_version) < 5) { S.guideToSchemaReview("phonemes_schema_required"); return; }
-    if (engine === "zonos3-official" && audioSchemaNumber(S.settings.schema_version) < 6) { S.guideToSchemaReview("provider_schema_required"); return; }
+    var external = !!cap.configurable_model, schema = audioSchemaNumber(S.settings.schema_version);
+    if (external && schema < 4) { S.guideToSchemaReview("provider_schema_required"); return; }
+    if (engine === "ims-toucan" && schema < 5) { S.guideToSchemaReview("phonemes_schema_required"); return; }
+    if (schema < (cap.minimum_audio_schema || 0)) { S.guideToSchemaReview("profile_schema_required"); return; }
     var voice = engine === "mlx-audio" ? (S.allReferences.length || !mlxPreset ? "reference" : mlxPreset) : cap.reference_required ? "reference" :
       external ? "" : cap.default_voice || Object.keys(cap.voices)[0];
     var created = {name: label("new_profile"), engine: engine, language: language, voice: voice, speed: cap.speed.default,
@@ -413,18 +424,19 @@ window.LixitySpeechParts.profiles = function(S) {
     try {
       if (!Array.from(fields.editor.querySelectorAll("input, select, textarea")).every(function(input) { return input.reportValidity(); })) return false;
       S.stash();
-      if (audioSchemaNumber(S.settings.schema_version) < 3 && Object.values(S.settings.profiles).some(function(profile) { return profile.engine.startsWith("coqui"); })) {
+      var schema = audioSchemaNumber(S.settings.schema_version);
+      if (schema < 3 && Object.values(S.settings.profiles).some(function(profile) { return profile.engine.startsWith("coqui"); })) {
         S.guideToSchemaReview("coqui_schema_required"); return false;
       }
-      if (audioSchemaNumber(S.settings.schema_version) < 4 && Object.values(S.settings.profiles).some(function(profile) { return usesProviderBinding(profile.engine); })) {
+      if (schema < 4 && Object.values(S.settings.profiles).some(function(profile) { return usesProviderBinding(profile.engine); })) {
         S.guideToSchemaReview("provider_schema_required"); return false;
       }
-      if (audioSchemaNumber(S.settings.schema_version) < 5 && Object.values(S.settings.profiles).some(function(profile) {
+      if (schema < 5 && Object.values(S.settings.profiles).some(function(profile) {
         return profile.engine === "ims-toucan" || Object.keys(profile.phonemes || {}).length || Object.keys(profile.prosody || {}).length;
       })) { S.guideToSchemaReview("phonemes_schema_required"); return false; }
-      if (audioSchemaNumber(S.settings.schema_version) < 6 && Object.values(S.settings.profiles).some(function(profile) {
-        return profile.engine === "zonos3-official";
-      })) { S.guideToSchemaReview("provider_schema_required"); return false; }
+      if (Object.values(S.settings.profiles).some(function(profile) {
+        return schema < (S.capabilities[profile.engine]?.minimum_audio_schema || 0);
+      })) { S.guideToSchemaReview("profile_schema_required"); return false; }
       S.invalidate(); var serial = S.generation; S.setProfileSaving(true);
       status(label("saving"));
       await request("settings", {project_token: tokens().project_token, audio: S.settings});

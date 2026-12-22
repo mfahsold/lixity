@@ -487,7 +487,7 @@ class SpeechRoutesMixin(ResponseMixin):
                                else resolve_audio_profile(settings, language=self.language))
                     view = None if payload.get("ignore_direction") else self._direction_view(source_sha256=_digest)
                     direction_hash = view["direction_sha256"] if view else None
-                    profiles = ({"narrator": profile} if settings.get("audio") is None and profile.engine in EXTERNAL_ENGINES
+                    profiles = ({"narrator": profile} if settings.get("audio") is None and profile.engine in (*EXTERNAL_ENGINES, "pokka")
                                 else parse_audio_settings(settings.get("audio"), language=self.language).profiles)
                     plan = build_speech_plan(text, profile, directions=saved_directions(view) if view else [],
                         profiles=profiles,
@@ -853,6 +853,10 @@ class SpeechRoutesMixin(ResponseMixin):
         # Probe fixed loopback endpoints without holding the workspace lock.
         # A worker status is a snapshot, not a promise of later readiness.
         probe_engine = requested_engine or (selected_profile.engine if selected_profile is not None else None)
+        if probe_engine == "pokka":
+            from ..speech_pokka import pokka_status
+
+            return [{**pokka_status(), "engines": ["pokka"]}]
         if probe_engine in EXTERNAL_ENGINES:
             from ..speech_providers import external_provider_status
 
@@ -870,10 +874,12 @@ class SpeechRoutesMixin(ResponseMixin):
         else:
             workers = native_worker_inventory()
             if requested_engine is None:
+                from ..speech_pokka import pokka_status
                 from ..speech_providers import external_provider_status
 
                 mlx_worker = external_provider_status(None, engine="mlx-audio")
                 workers.append({**mlx_worker, "engines": ["mlx-audio"]})
+                workers.append({**pokka_status(), "engines": ["pokka"]})
             return workers
 
     def _recording_status(self, root: Path | None, language: str) -> dict[str, Any]:
@@ -1156,7 +1162,7 @@ class SpeechRoutesMixin(ResponseMixin):
             )
         view = self._direction_view(source_sha256=source_sha256)
         directions, draft = self._render_directions(payload, view, preview=preview)
-        profiles = ({"narrator": profile} if payload.get("quick_voice") or (settings.get("audio") is None and profile.engine in EXTERNAL_ENGINES)
+        profiles = ({"narrator": profile} if payload.get("quick_voice") or (settings.get("audio") is None and profile.engine in (*EXTERNAL_ENGINES, "pokka"))
                     else parse_audio_settings(settings.get("audio"), language=self.language).profiles)
         plan = build_speech_plan(text, profile, directions=directions, profiles=profiles,
                                  chapter=payload["chapter"], project_config=settings, for_export=plan_only,
@@ -1394,7 +1400,7 @@ class SpeechRoutesMixin(ResponseMixin):
                 if not isinstance(profile_id, str) or profile_id not in settings.profiles:
                     raise ValueError("Choose an existing voice profile to activate the saved recording")
                 current = settings.profiles[profile_id]
-                if current.engine == "mlx-audio":
+                if current.engine in ("mlx-audio", "pokka"):
                     updated_profile = {**current.model_dump(), "voice": "reference", "reference_id": ref.id}
                 elif current.engine in NATIVE_ENGINES and native_engine(current.engine).reference_required:
                     updated_profile = {**current.model_dump(), "reference_id": ref.id}

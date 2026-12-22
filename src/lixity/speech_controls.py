@@ -145,6 +145,7 @@ _ENGINE_SUPPORT: Mapping[str, SpeechControlSupport] = MappingProxyType({
     "ims-toucan": _TOUCAN_SUPPORT,
     "mlx-audio": _QWEN_BASE_SUPPORT,
     "zonos3-official": _ZONOS3_OFFICIAL_SUPPORT,
+    "pokka": _QWEN_BASE_SUPPORT,
 })
 
 

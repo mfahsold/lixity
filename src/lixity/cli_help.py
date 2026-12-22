@@ -521,10 +521,10 @@ AUDIO_OPTION_HELP: dict[str, dict[str, str]] = {'read-aloud': {'--output': 'WAV/
                 '--speech-target': 'Native execution target (default: local); Jetson supports Qwen only and '
                                    'needs its configured SSH forward; external profiles use their provider '
                                    'URL',
-                '--engine': 'Select a native engine, mlx-audio for Apple Silicon, or an '
-                            'openai-compatible provider; a native worker must match the selected model',
+                '--engine': 'Select a native engine, local Pokka or MLX-Audio on Apple Silicon, '
+                            'or an OpenAI-compatible provider',
                 '--voice': 'Qwen preset, design for VoiceDesign, reference for reference engines, thorsten '
-                           "for Coqui, or the external provider's voice identifier"},
+                           "for Coqui, a Pokka preset, or the external provider's voice identifier"},
  'audio-microphone': {'action': 'status (default): inspect mixer; devices: list inputs; set: change '
                                 'gain; calibrate: measure a test recording',
                       '--gain': 'set/calibrate: requested ALSA raw gain (implementation accepts 0-100; '

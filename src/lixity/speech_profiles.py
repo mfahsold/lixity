@@ -37,6 +37,7 @@ from .speech_engines import (
 from .speech_engines import (
     F5_MODEL as F5_MODEL,
 )
+from .speech_engines import POKKA_MODEL, POKKA_SEGMENT_CHARS, POKKA_VOICES
 from .speech_engines import (
     QWEN_BASE_MODEL as QWEN_BASE_MODEL,
 )
@@ -85,6 +86,7 @@ AUDIO_SCHEMA_VERSIONS: tuple[str, ...] = (
     "lixity-audio-settings/6",
 )
 CURRENT_AUDIO_SCHEMA = AUDIO_SCHEMA_VERSIONS[-1]
+_SCHEMA_SIX_ENGINES = {"zonos3-official": "Official ZONOS3", "pokka": "Pokka"}
 
 
 def audio_schema_number(schema: object) -> int:
@@ -135,6 +137,8 @@ def speech_segment_limit(profile: AudioProfile) -> int:
 
     if profile.engine == "zonos3-official":
         return ZONOS3_OFFICIAL_SEGMENT_CHARS
+    if profile.engine == "pokka":
+        return POKKA_SEGMENT_CHARS
     if mlx_audio_uses_model_speed(profile):
         if profile.speed >= 1.0:
             return MLX_AUDIO_ZONOS_SEGMENT_CHARS
@@ -180,7 +184,7 @@ def zonos3_official_profile_defaults() -> dict[str, str | int | float]:
 
 def profile_uses_reference(profile: AudioProfile) -> bool:
     """Return whether this profile requires a verified project voice reference."""
-    if profile.engine in ("mlx-audio", "zonos3-official"):
+    if profile.engine in ("mlx-audio", "zonos3-official", "pokka"):
         return profile.voice == "reference"
     if profile.engine in EXTERNAL_ENGINES:
         return False
@@ -202,7 +206,7 @@ class AudioProfile(BaseModel):
 
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, hide_input_in_errors=True)
     name: str = Field(default="Narrator", min_length=1, max_length=100)
-    engine: Literal["qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official"] = "qwen3"
+    engine: Literal["qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official", "pokka"] = "qwen3"
     language: str = "en"
     voice: str = Field(default=QWEN_DEFAULT_VOICE, min_length=1, max_length=100)
     voice_description: str = Field(default="", max_length=2000)
@@ -284,6 +288,10 @@ class AudioProfile(BaseModel):
             raw = dict(raw)
             for key, value in zonos3_official_profile_defaults().items():
                 raw.setdefault(key, value)
+        if isinstance(raw, Mapping) and raw.get("engine") == "pokka" and "voice" not in raw:
+            language = raw.get("language", "en")
+            if isinstance(language, str) and language in POKKA_VOICES:
+                raw = {**raw, "voice": next(iter(POKKA_VOICES[language]))}
         if (isinstance(raw, Mapping) and raw.get("engine") in EXTERNAL_ENGINES
                 and any(not raw.get(key) for key in ("voice", "model", "base_url"))):
             raise ValueError("External speech profiles require an explicit base URL, model and voice")
@@ -337,6 +345,9 @@ class AudioProfile(BaseModel):
             return self
         if self.base_url or self.model or self.api_key_env is not None or self.supports_instructions:
             raise ValueError("Provider settings require the openai-compatible engine")
+        if self.engine == "pokka":
+            self._validate_pokka()
+            return self
         if self.engine == "ims-toucan":
             if self.language not in ("de", "en") or self.voice_description:
                 raise ValueError("IMS-Toucan supports German and English without voice descriptions")
@@ -375,6 +386,18 @@ class AudioProfile(BaseModel):
         elif self.voice != "design" or not self.voice_description:
             raise ValueError("VoiceDesign requires voice='design' and a voice description")
         return self
+
+    def _validate_pokka(self) -> None:
+        presets = POKKA_VOICES.get(self.language)
+        if presets is None:
+            raise ValueError("Pokka requires a supported project language")
+        if self.instructions or self.voice_description:
+            raise ValueError("Pokka does not support delivery instructions or voice descriptions")
+        if self.voice == "reference":
+            if re.fullmatch(r"[0-9a-f]{64}", self.reference_id) is None:
+                raise ValueError("Pokka requires a saved reference recording")
+        elif self.voice not in presets or self.reference_id:
+            raise ValueError("Choose a Pokka preset for this language or a saved reference recording")
 
     @property
     def control_support(self) -> SpeechControlSupport:
@@ -474,8 +497,7 @@ class AudioSettings(BaseModel):
                         raise ValueError("Coqui profiles require audio schema lixity-audio-settings/3 or later")
                     if profile.get("engine") in EXTERNAL_ENGINES and version < 4:
                         raise ValueError("External speech profiles require audio schema lixity-audio-settings/4 or later")
-                    if profile.get("engine") == "zonos3-official" and version < 6:
-                        raise ValueError("Official ZONOS3 profiles require audio schema lixity-audio-settings/6")
+                    _validate_engine_schema(profile.get("engine"), version)
         return raw
 
     @model_validator(mode="after")
@@ -493,8 +515,8 @@ class AudioSettings(BaseModel):
             raise ValueError("External speech profiles require audio schema lixity-audio-settings/4 or later")
         if version < 5 and any(profile.engine == "ims-toucan" or profile.phonemes or profile.prosody.model_dump() for profile in self.profiles.values()):
             raise ValueError("IMS-Toucan and phonetic or prosody controls require audio schema lixity-audio-settings/5 or later")
-        if version < 6 and any(profile.engine == "zonos3-official" for profile in self.profiles.values()):
-            raise ValueError("Official ZONOS3 profiles require audio schema lixity-audio-settings/6")
+        for profile in self.profiles.values():
+            _validate_engine_schema(profile.engine, version)
         if any(not _PROFILE_ID.fullmatch(key) for key in self.profiles):
             raise ValueError("Audio profile IDs must be safe identifiers of at most 64 characters")
         if self.selected not in self.profiles:
@@ -506,6 +528,12 @@ class AudioSettings(BaseModel):
             for profile in self.profiles.values():
                 validate_pronunciation_keys({**self.pronunciations, **profile.pronunciations}, case_sensitive=False)
         return self
+
+
+def _validate_engine_schema(engine: object, version: int) -> None:
+    if version < 6 and isinstance(engine, str) and engine in _SCHEMA_SIX_ENGINES:
+        name = _SCHEMA_SIX_ENGINES[engine]
+        raise ValueError(f"{name} profiles require audio schema lixity-audio-settings/6")
 
 
 def parse_audio_settings(raw: object | None, *, language: str = "en") -> AudioSettings:
@@ -533,6 +561,26 @@ def resolve_audio_profile(
     return settings.profiles[selected]
 
 
+def _pokka_capabilities() -> dict[str, Any]:
+    return {
+        "name": "Pokka 1.0", "short_name": "Pokka", "tier": "recommended", "targets": ["local"],
+        "languages": list(POKKA_VOICES),
+        "voices": {
+            **{voice: {"name": name, "languages": [language]}
+               for language, voices in POKKA_VOICES.items() for voice, name in voices.items()},
+            "reference": {"name": "Project voice reference", "languages": list(POKKA_VOICES)},
+        },
+        "guide_url": "https://github.com/mfahsold/lixity/blob/main/docs/AUDIO.md#pokka-on-apple-silicon",
+        "local_worker": "isolated-pokka", "runtime_hint": "pokka_runtime_hint",
+        "configurable_voice": True, "configurable_language": True,
+        "reference_supported": True, "reference_modes": ["single"],
+        "configurable_instructions": False, "minimum_audio_schema": 6,
+        "speed": {"supported": True, "minimum": MIN_PLAYBACK_SPEED, "maximum": MAX_PLAYBACK_SPEED,
+                  "default": 1.0, "implementation": "ffmpeg-atempo"},
+        "model": POKKA_MODEL,
+    }
+
+
 def audio_capabilities() -> dict[str, Any]:
     """Describe supported controls independently of optional runtime readiness.
 
@@ -542,6 +590,7 @@ def audio_capabilities() -> dict[str, Any]:
     from .speech_providers import speech_base_url_aliases
 
     capabilities: dict[str, Any] = {
+        "pokka": _pokka_capabilities(),
         "mlx-audio": {
             "name": "MLX-Audio ZONOS3 TTS", "short_name": "ZONOS3", "tier": "recommended", "targets": ["local"],
             "languages": list(MLX_AUDIO_LANGUAGES),
@@ -553,7 +602,7 @@ def audio_capabilities() -> dict[str, Any]:
             "guide_url": "https://github.com/mfahsold/lixity/blob/main/docs/INSTALLATION.md#mlx-audio-on-apple-silicon",
             "configurable_model": True, "provider_fields": False,
             "configurable_voice": True, "configurable_language": True,
-            "reference_supported": True, "local_worker": "isolated-mlx-audio",
+            "reference_supported": True, "local_worker": "isolated-mlx-audio", "runtime_hint": "zonos_runtime_hint",
             "reference_modes": ["single", "set"],
             "reference_set_aggregation": REFERENCE_SET_AGGREGATION,
             "reference_set_aggregation_version": REFERENCE_SET_AGGREGATION_VERSION,
@@ -565,6 +614,7 @@ def audio_capabilities() -> dict[str, Any]:
         },
         "zonos3-official": {
             "name": "Official ZONOS3", "short_name": "ZONOS3 Official",
+            "minimum_audio_schema": 6,
             "tier": "advanced", "targets": ["local"], "languages": list(ZONOS3_OFFICIAL_LANGUAGES),
             "voices": {}, "configurable_model": False, "configurable_voice": True,
             "configurable_language": True, "provider_fields": True,
@@ -648,7 +698,7 @@ def audio_capabilities() -> dict[str, Any]:
         },
     }
     for engine, capability in capabilities.items():
-        if engine not in {"mlx-audio", "ims-toucan", "openai-compatible", "zonos3-official"}:
+        if engine not in {"mlx-audio", "ims-toucan", "openai-compatible", "zonos3-official", "pokka"}:
             capability["creation_enabled"] = False
         capability.setdefault("reference_modes", ["single"])
         support = speech_control_support(engine)

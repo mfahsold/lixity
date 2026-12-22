@@ -70,10 +70,13 @@ window.LixitySpeechParts.references = function(S) {
     var reference = S.allReferences[index], duration = S.referenceDuration(reference);
     return S.referenceName(reference, index, 72) + (duration ? " · " + duration : "");
   }
+  function referenceAllowed(reference, cap) {
+    return reference?.kind !== "set" || !Array.isArray(cap?.reference_modes) || cap.reference_modes.includes("set");
+  }
   function referenceOptions(selected) {
-    var cap = profileCapability(), supportsSets = !cap || !Array.isArray(cap.reference_modes) || cap.reference_modes.includes("set");
+    var cap = profileCapability();
     options(fields.reference_id, [["", label("reference_none")]].concat(S.allReferences.filter(function(reference) {
-      return reference.kind !== "set" || supportsSets;
+      return S.referenceAllowed(reference, cap);
     }).map(function(reference) {
       return [reference.id, S.referenceLabel(reference.id)];
     })), selected, label("reference_unavailable"));
@@ -213,14 +216,12 @@ window.LixitySpeechParts.references = function(S) {
         useBtn.type = "button";
         var draftProfile = S.settings && S.settings.selected && S.settings.profiles[S.settings.selected];
         var draftCap = draftProfile && S.capabilities && S.capabilities[draftProfile.engine];
-        var setUnsupported = ref.kind === "set" && draftCap && Array.isArray(draftCap.reference_modes) &&
-          !draftCap.reference_modes.includes("set");
-        if (setUnsupported) { useBtn.disabled = true; useBtn.title = label("probe_engine_unsupported"); }
+        if (!S.referenceAllowed(ref, draftCap)) { useBtn.disabled = true; useBtn.title = label("probe_engine_unsupported"); }
         useBtn.addEventListener("click", async function() {
           var curProf = S.settings && S.settings.selected && S.settings.profiles[S.settings.selected];
           if (curProf && S.switchMode("profiles")) {
             var currentCap = S.capabilities && S.capabilities[curProf.engine];
-            if (ref.kind === "set" && currentCap && Array.isArray(currentCap.reference_modes) && !currentCap.reference_modes.includes("set")) {
+            if (!S.referenceAllowed(ref, currentCap)) {
               status(label("probe_engine_unsupported")); return;
             }
             // Populate a visible draft first. A rejected write must not change
@@ -430,6 +431,7 @@ window.LixitySpeechParts.references = function(S) {
   S.renderReferenceQuality = renderReferenceQuality;
   S.inspectReferenceQuality = inspectReferenceQuality;
   S.referenceLabel = referenceLabel;
+  S.referenceAllowed = referenceAllowed;
   S.referenceOptions = referenceOptions;
   S.playReference = playReference;
   S.updateVoiceCard = updateVoiceCard;

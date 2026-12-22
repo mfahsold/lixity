@@ -11,10 +11,10 @@ from secrets import token_hex
 from typing import Any
 
 from .log import diagnostic_id, log_event
-from .speech_engines import EXTERNAL_ENGINES, NATIVE_ENGINES
+from .speech_engines import POKKA_VOICES, SPEECH_ENGINES
 
 SCHEMA = 'lixity-audio-event/1'
-_KNOWN_ENGINES = frozenset((*NATIVE_ENGINES, *EXTERNAL_ENGINES, 'unknown'))
+_KNOWN_ENGINES = frozenset((*SPEECH_ENGINES, 'unknown'))
 _EVENTS = frozenset({
     'render_start', 'render_end', 'render_plan', 'render_summary', 'segment_start', 'segment_end',
     'audio_access', 'audio_plan', 'audio_reference', 'audio_cache', 'audio_synthesis',
@@ -53,7 +53,8 @@ _STRINGS = {
     'status': {'success', 'error', 'cancelled', 'ready', 'running', 'pending', 'stale'},
     'cache': {'hit', 'miss', 'disabled', 'fresh', 'unknown'},
     'requested_engine': _KNOWN_ENGINES,
-    'voice': {'Vivian', 'Serena', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden', 'Ono_Anna', 'Sohee', 'design', 'reference', 'thorsten', 'unknown'},
+    'voice': {'Vivian', 'Serena', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden', 'Ono_Anna', 'Sohee', 'design',
+              'reference', 'thorsten', 'unknown', *(voice for presets in POKKA_VOICES.values() for voice in presets)},
     'language': {'zh', 'en', 'ja', 'ko', 'de', 'fr', 'ru', 'pt', 'es', 'it', 'nl', 'unknown'},
     'error': {'none', 'cancelled', 'interrupted', 'timeout', 'missing', 'validation', 'io', 'runtime', 'other'},
 }

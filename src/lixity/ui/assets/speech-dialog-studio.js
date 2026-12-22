@@ -523,6 +523,7 @@ window.LixitySpeechParts.dialogStudio = function(S, content) {
         fields.provider_model.value = cap.model || fields.provider_model.value;
         fields.provider_voice.value = voice || fields.provider_voice.value;
       }
+      S.referenceOptions(fields.reference_id.value);
       S.voiceControls(); S.invalidate();
       var chosenEngine = fields.engine.value;
       if (chosenEngine && chosenEngine !== "openai-compatible" && cap.runtime_status !== "unavailable" &&
@@ -540,9 +541,10 @@ window.LixitySpeechParts.dialogStudio = function(S, content) {
     fields.language.addEventListener("change", function() { fields.voice.value = ""; S.voiceControls(); status(label("voice_changed")); });
     fields.voice.addEventListener("change", function() {
       var cap = profileCapability();
-      if (cap.reference_supported && fields.voice.value !== "reference") fields.reference_id.value = "";
+      if (cap.reference_supported && fields.voice.value !== "reference") S.referenceOptions("");
       S.voiceControls(); S.updateVoiceCard(); S.updateModelFields(); status(label("voice_changed"));
     });
+    fields.reference_id.addEventListener("change", function() { S.updateModelFields(); S.updateVoiceCard(); });
     fields.profile.addEventListener("change", function() {
       try { S.stash(); if (S.settings.selected !== fields.profile.value) S.profilesDirty = true; S.settings.selected = fields.profile.value; S.loadProfile(); }
       catch (error) { fields.profile.value = S.settings.selected; status(error.message); }

@@ -68,6 +68,9 @@ server.serve_forever()
       page.on('pageerror', error => errors.push(error.message));
       try {
         const customDefault = width === 320 && !useFirefox;
+        const checkPokka = width === 1440 || width === 390;
+        const voiceSet = 'e'.repeat(64);
+        let pokkaReady = false;
         const capabilities = server.fixture.capabilities;
         const profile = capabilities['qwen3-base'];
         const modelDefault = customDefault ? 1.27 : capabilities['mlx-audio'].speed.default;
@@ -84,6 +87,17 @@ server.serve_forever()
           for (const cap of Object.values(data.capabilities)) cap.control_support.pause_seconds.maximum = pauseMaximum;
           await route.fulfill({response, json: data});
         }, {times:1});
+        if (checkPokka) await page.route('**/api/speech?*', async route => {
+          const response = await route.fetch();
+          const data = await response.json();
+          data.reference_sets.push({
+            id: voiceSet, kind: 'set', part_count: 3, fallback_part_index: 1, duration_seconds: 18,
+          });
+          data.workers = data.workers.filter(worker => !worker.engines?.includes('pokka'));
+          data.workers.push({engines: ['pokka'], target: 'local', model: 'bgub/pokka',
+            state: pokkaReady ? 'ready' : 'unavailable', model_state: 'unloaded'});
+          await route.fulfill({response, json: data});
+        });
         await page.goto(server.fixture.url);
         // Match the existing native-dialog audit harness; keep the application's CSP intact.
         if (axe) await page.evaluate(fs.readFileSync(axe, 'utf8'));
@@ -200,6 +214,43 @@ server.serve_forever()
         assert.equal(await page.locator('#speech-reference_id').isVisible(), false);
         assert.match(await page.locator('#speech-speed-hint').textContent(), /Modell|model|modèle/i,
           'ZONOS3 speed is explained as a model condition');
+        if (checkPokka) {
+          const engine = page.locator('#speech-engine');
+          const voice = page.locator('#speech-voice');
+          const reference = page.locator('#speech-reference_id');
+          await voice.selectOption('reference');
+          await reference.selectOption(voiceSet);
+          await engine.selectOption('pokka');
+          assert.equal(await voice.inputValue(), 'reference');
+          assert.equal(await reference.locator('option[value="' + voiceSet + '"]').textContent(),
+            labels.speech_reference_unavailable, 'Switching to Pokka flags a selected set for replacement');
+          assert.equal(await reference.evaluate(input => input.validationMessage), labels.speech_probe_engine_unsupported);
+          await reference.selectOption(server.fixture.reference);
+          assert.equal(await reference.evaluate(input => input.validity.valid), true);
+          await voice.selectOption('de');
+          assert.equal(await reference.isVisible(), false);
+          assert.equal(await reference.locator('option[value="' + voiceSet + '"]').count(), 0,
+            'Pokka excludes the set from choices once the binding has been replaced');
+          await page.locator('#speech-language').selectOption('en');
+          await voice.selectOption('en-us-f');
+          assert.equal(await voice.inputValue(), 'en-us-f');
+          assert.equal(await page.locator('#speech-provider_model').isVisible(), false);
+          assert.equal(await page.locator('#speech-base_url').isVisible(), false);
+          assert.equal(await page.locator('#speech-instructions').isVisible(), false);
+          await assertTempo('speech_speed', 'speech_speed_hint', capabilities.pokka.speed.default);
+          await page.locator('#speech-service > summary').click();
+          await page.waitForFunction(value => document.querySelector('#speech-worker-status')?.textContent === value,
+            labels.speech_local_worker_setup_required);
+          assert.match(await page.locator('#speech-worker-guide').getAttribute('href'), /AUDIO\.md#pokka-on-apple-silicon$/);
+          pokkaReady = true;
+          await page.locator('[data-speech-action=worker_refresh]').click();
+          const unloaded = labels.speech_worker_model_unloaded.replace('{target}', labels.speech_target_local)
+            .replace('{model}', capabilities.pokka.name);
+          await page.waitForFunction(value => document.querySelector('#speech-worker-status')?.textContent === value, unloaded);
+          await page.locator('#speech-service > summary').click();
+          await page.locator('[data-speech-action=save]').click();
+          assert.equal(await page.locator('#speech-status').textContent(), labels.speech_profile_schema_required);
+        }
         await tabs.nth(1).focus();
         await page.keyboard.press('ArrowRight');
         assert.equal(await tabs.nth(1).evaluate(element => element === document.activeElement), true,

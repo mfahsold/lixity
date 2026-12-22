@@ -122,6 +122,39 @@ def test_default_render_uses_qwen_without_voice_files(tmp_path, monkeypatch):
     assert source.read_text() == "One synthetic listening sentence."
 
 
+def test_pokka_cli_uses_local_preset_and_refuses_a_remote_target(tmp_path, monkeypatch, capsys):
+    source = tmp_path / "synthetic.md"
+    source.write_text(SAMPLE_MANUSCRIPT, encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text('language = "de"\nmanuscript = "synthetic.md"\n', encoding="utf-8")
+    output = tmp_path / "pokka.wav"
+    calls = []
+
+    def synthesize(text, *, language, voice, reference_audio=None):
+        calls.append((text, language, voice, reference_audio))
+        return generate_silence_wav(.5, 24000)
+
+    monkeypatch.setattr("lixity.speech_pokka.synthesize_pokka", synthesize)
+    args = ["read-aloud", "--project", str(tmp_path), "--engine", "pokka", "--preview", "-o", str(output)]
+    assert main(args) == 0
+    assert calls == [("Mara ging durch den herbstlichen Wald. Der Wind blies kalt durch die Zweige.", "de", "de", None)]
+    existing = output.read_bytes()
+    assert main([*args, "--speech-target", "jetson"]) == 1
+    assert "Pokka requires the local Apple Silicon execution target" in capsys.readouterr().err
+    assert len(calls) == 1
+    assert output.read_bytes() == existing
+
+
+@pytest.mark.parametrize("changes", [
+    {"language": "zh"}, {"voice": "en-us-f"}, {"base_url": "https://example.org"},
+    {"model": "pokka-mini"}, {"instructions": "Speak softly"}, {"voice": "reference"},
+])
+def test_pokka_profile_rejects_controls_outside_the_local_model_contract(changes):
+    from lixity.speech_profiles import AudioProfile
+
+    with pytest.raises(ValueError):
+        AudioProfile.model_validate({"engine": "pokka", "language": "de", **changes})
+
+
 def test_cli_read_aloud_help():
     buf = io.StringIO()
     with redirect_stdout(buf):

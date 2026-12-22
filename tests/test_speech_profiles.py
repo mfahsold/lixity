@@ -87,9 +87,11 @@ def test_unsupported_profile_values_fail(changes):
 
 def test_capabilities_drive_multilingual_voice_validation():
     capabilities = audio_capabilities()
-    assert set(capabilities) == {"qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official"}
+    assert set(capabilities) == {"qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official", "pokka"}
     assert {engine for engine, capability in capabilities.items()
-            if capability.get("creation_enabled") is not False} == {"mlx-audio", "ims-toucan", "openai-compatible", "zonos3-official"}
+            if capability.get("creation_enabled") is not False} == {"mlx-audio", "ims-toucan", "openai-compatible", "zonos3-official", "pokka"}
+    assert capabilities["pokka"]["reference_modes"] == ["single"]
+    assert capabilities["pokka"]["targets"] == ["local"]
     assert capabilities["zonos3-official"]["tier"] == "advanced"
     assert capabilities["zonos3-official"]["name"] == "Official ZONOS3"
     assert speech_segment_limit(AudioProfile(engine="zonos3-official", language="en", voice="default_test")) == 600

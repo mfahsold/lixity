@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Add optional local Pokka 1.0 narration on Apple Silicon. Preview passages
+  and render chapters with the full Q8 model using a preset or one saved
+  voice reference.
 - Find project motifs and their dossiers by name or by an alternative assigned
   to one term. Choose the project result explicitly when terms share an
   alternative. Identify result types when the same name appears more than once.

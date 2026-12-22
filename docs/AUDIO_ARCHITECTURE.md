@@ -80,6 +80,14 @@ paths have distinct controls and readiness checks. See the
 [audio workflow](AUDIO.md) and
 [native engine registry](#native-engine-registry-and-phonetic-author-voices).
 
+`speech_pokka.py` opens the pinned full Pokka Q8 bundle in a separate Metal
+process. The pinned runtime and model inventory are checked before inference.
+The process receives bounded text and, for a reference profile, the selected
+single recording. It returns validated mono PCM to the existing renderer for
+cache, speed, pauses, leveling and export. The cache identity includes the
+model revision and adapter version. Status checks installation prerequisites
+and does not load the weights.
+
 `speech_providers.py` owns the explicit provider binding and the fixed local
 ZONOS3 adapter. The generic binding accepts HTTPS or explicitly configured
 local/private-IP HTTP, rejecting credentials in URLs, queries, fragments and

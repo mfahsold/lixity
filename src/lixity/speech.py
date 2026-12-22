@@ -35,6 +35,7 @@ from .log import get_logger, speech_diagnostic_id, speech_diagnostic_scope
 from .markdown_parser import counting_inline_text, parse_markdown_blocks, split_chapters
 from .sentences import split_sentences
 from .speech_controls import strip_spoken_editorial_markers
+from .speech_engines import POKKA_VOICES, SPEECH_ENGINES
 from .speech_leveling import level_speech_pcm
 from .speech_observability import (
     audio_event,
@@ -129,11 +130,10 @@ def _observe_speech_segment(index: int, total: int, profile: AudioProfile,
                             description_changed: bool | str, reference_changed: bool | str) -> Iterator[dict[str, Any]]:
     """Track timings and selected controls without recording text or paths."""
     logger = get_logger("speech")
-    from .speech_engines import NATIVE_ENGINES
-
-    engine = profile.engine if profile.engine in NATIVE_ENGINES or profile.engine in EXTERNAL_ENGINES else "unknown"
-    voice = profile.voice if profile.voice in (*QWEN_VOICES, "design", "reference", "thorsten") else "unknown"
-    language = profile.language if profile.language in QWEN_LANGUAGES else "unknown"
+    engine = profile.engine if profile.engine in SPEECH_ENGINES else "unknown"
+    known_voices = POKKA_VOICES.get(profile.language, ()) if profile.engine == "pokka" else QWEN_VOICES
+    voice = profile.voice if profile.voice in (*known_voices, "design", "reference", "thorsten") else "unknown"
+    language = profile.language if profile.language in QWEN_LANGUAGES or profile.language in POKKA_VOICES else "unknown"
     speed = (profile.speed if type(profile.speed) in (int, float) and math.isfinite(profile.speed)
              and MIN_PLAYBACK_SPEED <= profile.speed <= MAX_PLAYBACK_SPEED else None)
     span_id = new_span_id()
@@ -484,6 +484,12 @@ def _synthesize_segment(
     reference: VoiceReference | None,
 ) -> bytes:
     """Dispatch one uncached segment to its configured synthesis adapter."""
+    if profile.engine == "pokka":
+        from .speech_pokka import synthesize_pokka
+        from .speech_references import SpeechReference
+
+        return synthesize_pokka(text, language=profile.language, voice=profile.voice,
+                                reference_audio=reference.audio if isinstance(reference, SpeechReference) else None)
     if profile.engine in EXTERNAL_ENGINES:
         from .speech_providers import synthesize_external
 
@@ -519,7 +525,10 @@ def _validate_render_plan(cues: list[SpeechSegment], target: str) -> dict[str, s
         if not cue.text:
             continue
         engine = cue.profile.engine
-        if engine not in EXTERNAL_ENGINES and engine not in native_bindings:
+        if engine == "pokka":
+            if target != "local":
+                raise ValueError("Pokka requires the local Apple Silicon execution target")
+        elif engine not in EXTERNAL_ENGINES and engine not in native_bindings:
             native_bindings[engine] = native_endpoint(engine, target)
         require_render_direction(cue.profile, cue.profile.instructions)
     if target != "local" and any(cue.text and cue.profile.engine in EXTERNAL_ENGINES for cue in cues):
@@ -671,7 +680,7 @@ class _SpeechRender:
         if data is None:
             # A cache entry may have been evicted after preflight.
             self.claim_native_endpoint(self.render_claims, effective.engine)
-            transport = ("isolated_process" if effective.engine == "mlx-audio" and self.target == "local"
+            transport = ("isolated_process" if effective.engine in ("mlx-audio", "pokka") and self.target == "local"
                          else "external_http" if effective.engine in EXTERNAL_ENGINES
                          else "native_ssh" if self.target == "jetson" else "native_loopback")
             audio_event(get_logger("speech"), "audio_synthesis", component="provider", feature="synthesis",

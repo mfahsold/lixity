@@ -11,7 +11,7 @@ from .audio_pcm import SPEECH_PCM_FORMAT, read_pcm_wav
 from .env import xdg_cache_home
 from .io import FileUtils
 from .log import get_logger
-from .speech_engines import native_engine
+from .speech_engines import POKKA_ADAPTER_ID, POKKA_MODEL, POKKA_MODEL_REVISION, native_engine
 from .speech_observability import audio_event, profile_fields, reference_fields
 from .speech_profiles import (
     EXTERNAL_ENGINES,
@@ -64,10 +64,16 @@ class SpeechSegmentCache:
     ) -> tuple[str, Path, Path]:
         from .speech_references import SpeechReferenceSet
 
-        request: dict[str, Any] = {"schema_version": _SCHEMA, "model": profile.model if profile.engine in EXTERNAL_ENGINES else native_engine(profile.engine).model, "text": text,
+        if profile.engine == "pokka":
+            model = POKKA_MODEL
+        else:
+            model = profile.model if profile.engine in EXTERNAL_ENGINES else native_engine(profile.engine).model
+        request: dict[str, Any] = {"schema_version": _SCHEMA, "model": model, "text": text,
                    "language": profile.language, "voice": profile.voice,
                    "instructions": profile.instructions}
-        if profile.engine in EXTERNAL_ENGINES:
+        if profile.engine == "pokka":
+            request.update(adapter=POKKA_ADAPTER_ID, model_revision=POKKA_MODEL_REVISION)
+        elif profile.engine in EXTERNAL_ENGINES:
             from .speech_providers import (
                 ADAPTER_ID,
                 _zonos_recovery_limit,

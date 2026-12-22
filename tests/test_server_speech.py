@@ -427,11 +427,12 @@ def test_speech_fixture_does_not_probe_external_workers(speech_server, monkeypat
         raise AssertionError("Synthetic speech fixture contacted a worker")
 
     monkeypatch.setattr("lixity.speech_worker.urllib.request.build_opener", forbidden)
+    monkeypatch.setattr("lixity.speech_pokka.pokka_status", lambda: {"state": "unavailable"})
     response = send(port, "/api/speech?" + urlencode(context(source, handler)))
     assert response.status == 200
     workers = json.loads(response.body)["workers"]
-    assert [worker["state"] for worker in workers] == ["unavailable"] * 5
-    assert workers[-1]["engines"] == ["mlx-audio"]
+    assert [worker["state"] for worker in workers] == ["unavailable"] * 6
+    assert workers[-1]["engines"] == ["pokka"]
 
 
 def test_speech_view_exposes_actual_workers_without_sensitive_details(speech_server, monkeypatch):
@@ -454,6 +455,8 @@ def test_speech_view_exposes_actual_workers_without_sensitive_details(speech_ser
     monkeypatch.setattr("lixity.speech_status.worker_health", health)
     mlx = {"target": "local", "state": "ready", "model_matches": True}
     monkeypatch.setattr("lixity.speech_providers.external_provider_status", lambda profile, *, engine: mlx)
+    pokka = {"target": "local", "state": "ready", "model_matches": True, "backend": "metal"}
+    monkeypatch.setattr("lixity.speech_pokka.pokka_status", lambda: pokka)
     response = send(port, "/api/speech?" + urlencode(context(source, handler)))
     assert response.status == 200
     data = json.loads(response.body)
@@ -467,8 +470,8 @@ def test_speech_view_exposes_actual_workers_without_sensitive_details(speech_ser
     local, remote = data["workers"][:2]
     assert local["state"] == "ready" and local["model"] == QWEN_BASE_MODEL
     assert remote["state"] == "unavailable" and remote["model"] is None
-    assert all(row["model_matches"] is None for row in data["workers"] if "mlx-audio" not in row["engines"])
-    assert data["workers"][-1] == {**mlx, "engines": ["mlx-audio"]}
+    assert all(row["model_matches"] is None for row in data["workers"][:-2])
+    assert data["workers"][-2:] == [{**mlx, "engines": ["mlx-audio"]}, {**pokka, "engines": ["pokka"]}]
     assert set(observed_targets) == {"local", "jetson"}
     assert "A bird crosses" not in json.dumps(data["workers"])
 
@@ -692,7 +695,7 @@ def test_bound_recording_save_rejects_partial_context_before_any_write(speech_se
     assert settings_path.read_bytes() == before
 
 
-@pytest.mark.parametrize("engine", ["qwen3-base", "mlx-audio"])
+@pytest.mark.parametrize("engine", ["qwen3-base", "mlx-audio", "pokka"])
 @pytest.mark.parametrize("refresh_error", [None, ValueError, RuntimeError])
 def test_bound_recording_save_activates_only_the_validated_reference_profile(
     speech_server, monkeypatch, engine, refresh_error
@@ -708,6 +711,9 @@ def test_bound_recording_save_activates_only_the_validated_reference_profile(
     if engine == "mlx-audio":
         profile = AudioProfile(engine="mlx-audio", language="de", voice="liesel")
         audio = AudioSettings(schema_version="lixity-audio-settings/5", selected="narrator", profiles={"narrator": profile})
+    elif engine == "pokka":
+        profile = AudioProfile(engine="pokka", language="de", voice="de")
+        audio = AudioSettings(schema_version="lixity-audio-settings/6", selected="narrator", profiles={"narrator": profile})
     else:
         profile = AudioProfile(engine="qwen3-base", voice="reference", reference_id=original.id)
         audio = AudioSettings(selected="narrator", profiles={"narrator": profile})
@@ -755,7 +761,7 @@ def test_preview_and_download_are_bound_to_actual_source_without_writes(speech_s
     assert response.status == 200, response.body
     data = json.loads(response.body)
     assert data["settings"]["selected"] == "narrator" and len(data["chapters"]) == 2
-    assert set(data["capabilities"]) == {"qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official"}
+    assert set(data["capabilities"]) == {"qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official", "pokka"}
     assert data["requires_migration"] is False
     assert data["capabilities"]["qwen3"]["instructions"] is True
     assert data["settings"]["profiles"]["narrator"]["engine"] == "qwen3"
@@ -1124,7 +1130,7 @@ voice = "en_US-lessac-medium"
     response = send(port, "/api/speech?" + urlencode(bound))
     assert response.status == 200, response.body
     data = json.loads(response.body)
-    assert data["settings"] is None and set(data["capabilities"]) == {"qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official"}
+    assert data["settings"] is None and set(data["capabilities"]) == {"qwen3", "qwen3-design", "qwen3-base", "coqui", "coqui-reference", "f5-tts", "ims-toucan", "openai-compatible", "mlx-audio", "zonos3-official", "pokka"}
     assert data["audio_settings_present"] is True
     assert "Piper" in data["configuration_error"] and "audio-migrate" in data["configuration_error"]
     response = send(port, "/api/speech-render", payload={**bound, "mode": "preview", "chapter": 1})

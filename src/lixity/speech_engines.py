@@ -13,6 +13,20 @@ COQUI_REFERENCE_MODEL = "coqui/tts_models/de/thorsten/vits+openvoice-v2"
 F5_MODEL = "SWivid/F5-TTS"
 TOUCAN_MODEL = "Flux9665/ToucanTTS"
 ZONOS3_OFFICIAL_MODEL = "zonos3"
+POKKA_MODEL = "bgub/pokka"
+POKKA_MODEL_REVISION = "b446ce463298e0b45565b8885c6ab5d74b5e141e"
+POKKA_ADAPTER_ID = "lixity-pokka-native/1"
+POKKA_SEGMENT_CHARS = 600
+POKKA_VOICES: Mapping[str, Mapping[str, str]] = MappingProxyType({
+    "de": {"de": "Thorsten"},
+    "en": {"en-us-f": "Kyutai 3973 (US)", "en-us-m": "LibriSpeech 5105 (US)",
+           "en-gb-f": "VCTK p229 (UK)", "en-gb-m2": "Stuart Bell (UK)"},
+    "es": {"es": "FLEURS-R 1540", "es-m": "FLEURS-R 1551"},
+    "fr": {"fr": "SIWIS"},
+    "it": {"it": "FLEURS-R 1587"},
+    "nl": {"nl": "FLEURS-R 1597"},
+    "pt": {"pt": "FLEURS-R 1516"},
+})
 EXTERNAL_ENGINES = ("openai-compatible", "mlx-audio", "zonos3-official")
 REFERENCE_SET_AGGREGATION = "normalized-mean-speaker-embedding"
 REFERENCE_SET_AGGREGATION_VERSION = "1"
@@ -47,6 +61,7 @@ NATIVE_ENGINES: Mapping[str, NativeSpeechEngine] = MappingProxyType({
         "local": "http://127.0.0.1:8772/v1/audio/speech",
     }), "IMS-Toucan", True),
 })
+SPEECH_ENGINES = (*NATIVE_ENGINES, *EXTERNAL_ENGINES, "pokka")
 
 
 def native_engine(engine: str) -> NativeSpeechEngine:
