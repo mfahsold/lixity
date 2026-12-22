@@ -112,12 +112,34 @@ function newResearchCollectionId() {
   return id;
 }
 
-function selectResearchCollectionEditor(event, chosen) {
-  if (chosen && !researchCollectionEditor.pending) {
-    if (researchCollectionDirty() && !window.confirm(uiLabel("research_dossier_collection_discard_confirm"))) {
-      event.target.value = researchCollectionEditor.id || "all";
-    } else resetResearchCollectionEditor(chosen);
+async function confirmDiscardCollection() {
+  var context = researchReadContext();
+  var draft = JSON.stringify(fieldSnapshot(researchCollectionFields));
+  var confirmed = await window.LixityComponents.confirmAction(uiLabel("research_dossier_collection_discard_confirm"),
+    uiLabel("research_dossier_changes_discard"));
+  return confirmed && !researchCollectionEditor.pending && acceptResearchContext(context, {}) &&
+    JSON.stringify(fieldSnapshot(researchCollectionFields)) === draft;
+}
+
+async function selectResearchCollectionEditor(select, chosen) {
+  if (researchCollectionEditor.pending) return;
+  if (researchCollectionDirty()) {
+    var context = researchReadContext();
+    var previous = Array.from(select.options).find(function (option) { return option.defaultSelected; })?.value || "all";
+    var confirmed = await confirmDiscardCollection();
+    if (!select.isConnected || select.value !== chosen.id || !acceptResearchContext(context, {})) return;
+    if (!confirmed) {
+      select.value = previous;
+      return;
+    }
+    var collections = researchDossiersPayload?.collections || researchDossiersPayload?.dossier_collections || [];
+    chosen = collections.find(function (collection) { return collection.id === select.value; });
+    if (!chosen) {
+      select.value = previous;
+      return;
+    }
   }
+  resetResearchCollectionEditor(chosen);
 }
 
 document.addEventListener("change", function(event) {
@@ -132,12 +154,13 @@ document.addEventListener("click", async function(event) {
   var state = researchCollectionEditor;
   var newButton = event.target.closest("#r-dos-col-new-btn");
   if (newButton) {
-    if (state.pending || (researchCollectionDirty() && !window.confirm(uiLabel("research_dossier_collection_discard_confirm")))) return;
+    if (state.pending || (researchCollectionDirty() && !await confirmDiscardCollection()) || !newButton.isConnected) return;
     resetResearchCollectionEditor(null);
     var filter = document.getElementById("r-dos-collection-select");
     if (filter) filter.value = "all";
     renderResearchDossiersView(researchDossiersPayload);
     document.getElementById("r-dos-col-name").focus();
+    window.LixityResearchDrafts?.syncDesktopDirty();
     return;
   }
   var memberAction = event.target.closest("[data-col-action]");
@@ -171,13 +194,20 @@ document.addEventListener("click", async function(event) {
   if (!button || state.pending) return;
   if (!researchCollectionContextCurrent()) { updateResearchCollectionEditor(); return; }
   var deleting = button.id === "r-dos-col-delete-btn", name = document.getElementById("r-dos-col-name");
-  if (deleting && (!state.id || !window.confirm(uiFormat("research_dossier_collection_delete_confirm", {name: name.value})))) return;
   if (!deleting && (!name.value.trim() || !name.reportValidity())) return;
   var idField = document.getElementById("r-dos-col-id");
   if (!deleting && !idField.value) idField.value = newResearchCollectionId();
   var payload = {action: deleting ? "delete_collection" : "save_collection", collection_id: idField.value};
   if (!deleting) { payload.name = name.value.trim(); payload.dossier_ids = researchCollectionMembers(); }
   var submitted = fieldSnapshot(researchCollectionFields), context = researchReadContext();
+  if (deleting) {
+    if (!state.id || state.id !== payload.collection_id) return;
+    var confirmed = await window.LixityComponents.confirmAction(
+      uiFormat("research_dossier_collection_delete_confirm", {name: name.defaultValue || name.value}),
+      uiLabel("research_dossier_collection_delete"));
+    if (!confirmed || !button.isConnected || state.pending || !acceptResearchContext(context, {}) ||
+        JSON.stringify(fieldSnapshot(researchCollectionFields)) !== JSON.stringify(submitted)) return;
+  }
   state.pending = true;
   try {
     // The shared submitter rejects disabled triggers. Let it claim the

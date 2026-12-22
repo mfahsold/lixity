@@ -124,13 +124,29 @@ server.serve_forever()
     await expect(page.locator('#r-dos-col-picker'), 'Collections select dossiers by readable titles rather than technical IDs').toBeVisible({timeout: 3000});
     assert.equal(await page.locator('#r-dos-col-picker').evaluate(node => node.tagName), 'SELECT');
     const form = page.locator('#r-dos-collection-manage');
+    const filter = page.locator('#r-dos-collection-select');
     const picker = page.locator('#r-dos-col-picker');
     const members = page.locator('#r-dos-col-members [data-col-member-id]');
     const id = page.locator('#r-dos-col-id');
     const name = page.locator('#r-dos-col-name');
     const save = page.locator('#r-dos-col-save-btn');
-    const list = async () => (await (await page.request.get(fixture.url + '/api/research/dossiers')).json()).collections;
+    const researchHead = path.join(artifacts, 'synthetic-project', 'research', 'HEAD.json');
+    const config = path.join(artifacts, 'synthetic-project', 'lixity.toml');
+    const originalHead = fs.readFileSync(researchHead);
+    const catalogue = async () => (await page.request.get(fixture.url + '/api/research/dossiers')).json();
+    const list = async () => (await catalogue()).collections;
     const memberIds = () => members.evaluateAll(nodes => nodes.map(node => node.dataset.colMemberId));
+    async function answerConfirmation(question, action, accepted) {
+      const dialog = page.getByRole('dialog', {name: question, exact: true});
+      const cancel = dialog.getByRole('button', {name: 'Cancel', exact: true});
+      await expect(dialog).toBeVisible();
+      assert.equal(await dialog.evaluate(node => node.matches('dialog[open]:modal')), true);
+      await expect(cancel).toBeFocused();
+      await (accepted ? dialog.getByRole('button', {name: action, exact: true}) : cancel).click();
+      await expect(dialog).toBeHidden();
+    }
+    const discardQuestion = 'Discard unsaved collection changes?';
+    const discardAction = 'Discard changes';
     async function add(value) {
       await picker.selectOption(value);
       await page.locator('#r-dos-col-add-btn').click();
@@ -157,7 +173,7 @@ server.serve_forever()
     assert.equal(await page.evaluate(() => window.collectionInjected), undefined);
 
     // Existing membership is ordered and includes retained withdrawn/missing entries.
-    await page.locator('#r-dos-collection-select').selectOption('retained');
+    await filter.selectOption('retained');
     const check = page.locator('[data-collection-check="retained"]');
     await check.locator(':scope > summary').click();
     const local = check.locator('input:not(:disabled)');
@@ -189,7 +205,7 @@ server.serve_forever()
     await page.evaluate(() => refreshResearchDossiers(null, null, true));
     await expect(name).toHaveValue('Synthetic revised collection');
     assert.deepEqual(await memberIds(), [fixture.ids[1], fixture.ids[19], fixture.missing]);
-    await page.locator('#r-dos-collection-select').selectOption('unassigned');
+    await filter.selectOption('unassigned');
     await expect(name).toHaveValue('Synthetic revised collection');
     assert.deepEqual(await memberIds(), [fixture.ids[1], fixture.ids[19], fixture.missing],
       'Changing the catalogue filter must not discard an unsaved ordered-membership draft');
@@ -260,6 +276,58 @@ server.serve_forever()
     assert.deepEqual((await list()).find(item => item.id === createdId).dossier_ids, [fixture.ids[3], fixture.ids[2]]);
     await page.locator('#r-dos-col-advanced > summary').click();
 
+    // Cancel a named switch from a different filter without losing the editor draft or changing the catalogue.
+    const beforeDraftActions = writes.length;
+    const draftConfig = fs.readFileSync(config);
+    const catalogueCards = page.locator('#research-dossiers-list summary[data-research-detail="dossier"]');
+    const catalogueIds = () => catalogueCards.evaluateAll(nodes => nodes.map(node => node.dataset.recordId));
+    await name.fill('Unsaved switch draft');
+    await action(fixture.ids[2], 'remove');
+    await filter.selectOption('unassigned');
+    await expect(filter).toHaveValue('unassigned');
+    const unassignedCards = await catalogueIds();
+    assert.ok(unassignedCards.length > 0);
+    await filter.selectOption('retained');
+    await answerConfirmation(discardQuestion, discardAction, false);
+    await expect(filter).toHaveValue('unassigned');
+    await expect(id).toHaveValue(createdId);
+    await expect(name).toHaveValue('Unsaved switch draft');
+    assert.deepEqual(await memberIds(), [fixture.ids[3]]);
+    assert.deepEqual(await catalogueIds(), unassignedCards);
+    assert.equal(writes.length, beforeDraftActions);
+
+    await filter.selectOption('retained');
+    await answerConfirmation(discardQuestion, discardAction, true);
+    await expect(filter).toHaveValue('retained');
+    await expect(id).toHaveValue('retained');
+    await expect(name).toHaveValue('Synthetic catalogue saved');
+    assert.deepEqual(await memberIds(), [fixture.ids[1], fixture.ids[19], fixture.missing]);
+
+    const newCollection = form.getByRole('button', {name: 'New collection', exact: true});
+    await name.fill('Unsaved new-collection draft');
+    await newCollection.click();
+    await answerConfirmation(discardQuestion, discardAction, false);
+    await expect(newCollection).toBeFocused();
+    await expect(filter).toHaveValue('retained');
+    await expect(id).toHaveValue('retained');
+    await expect(name).toHaveValue('Unsaved new-collection draft');
+    assert.deepEqual(await memberIds(), [fixture.ids[1], fixture.ids[19], fixture.missing]);
+    assert.equal(writes.length, beforeDraftActions);
+
+    await newCollection.click();
+    await answerConfirmation(discardQuestion, discardAction, true);
+    await expect(filter).toHaveValue('all');
+    await expect(id).toHaveValue('');
+    await expect(name).toHaveValue('');
+    await expect(name).toBeFocused();
+    await expect(members).toHaveCount(0);
+    assert.equal(writes.length, beforeDraftActions, 'Discarding an editor draft must not write collection data');
+    assert.deepEqual(fs.readFileSync(config), draftConfig);
+    assert.deepEqual(fs.readFileSync(researchHead), originalHead);
+    await filter.selectOption(createdId);
+    await expect(name).toHaveValue('Synthetic created collection');
+    assert.deepEqual(await memberIds(), [fixture.ids[3], fixture.ids[2]]);
+
     // A stale selection cannot produce a write into a newly selected research context.
     const oldToken = await page.locator('#research-manager').getAttribute('data-research-token');
     const writeCount = writes.length;
@@ -274,7 +342,9 @@ server.serve_forever()
       'Name-only collection changes must still guard navigation when stale-context controls are disabled');
     await page.locator('#research-manager').evaluate((node, token) => {node.dataset.researchToken = token;}, oldToken);
     await page.evaluate(() => refreshResearchDossiers(null, null, true));
-    await page.locator('#r-dos-collection-select').selectOption('retained');
+    await filter.selectOption('retained');
+    await answerConfirmation(discardQuestion, discardAction, true);
+    await expect(id).toHaveValue('retained');
     await name.fill('Old context request');
     // A response from the old context must not erase state already owned by the new context.
     let releaseLate;
@@ -295,6 +365,47 @@ server.serve_forever()
     await expect(save).not.toHaveAttribute('data-pending', 'true');
     await expect(name).toHaveValue('New context draft must survive');
     await page.unroute('**/api/research-dossier', lateHold);
+
+    // Reopen a current context to verify the persisted effect of one confirmed deletion.
+    await page.reload();
+    await page.locator('#tab-view-research').click();
+    await page.locator('[data-rtab=dossiers]').click();
+    await form.locator(':scope > summary').click();
+    await filter.selectOption(createdId);
+    await expect(name).toHaveValue('Synthetic created collection');
+    const removeCollection = form.getByRole('button', {name: 'Delete collection', exact: true});
+    const removeQuestion = 'Delete collection “Synthetic created collection”? The dossiers remain saved.';
+    const beforeDelete = await catalogue();
+    const beforeDeleteConfig = fs.readFileSync(config);
+    const beforeDeleteWrites = writes.length;
+    await removeCollection.click();
+    await answerConfirmation(removeQuestion, 'Delete collection', false);
+    await expect(removeCollection).toBeFocused();
+    await expect(filter).toHaveValue(createdId);
+    await expect(id).toHaveValue(createdId);
+    await expect(name).toHaveValue('Synthetic created collection');
+    assert.deepEqual(await memberIds(), [fixture.ids[3], fixture.ids[2]]);
+    assert.equal(writes.length, beforeDeleteWrites);
+    assert.deepEqual(fs.readFileSync(config), beforeDeleteConfig);
+    assert.deepEqual(fs.readFileSync(researchHead), originalHead);
+
+    await removeCollection.click();
+    const response = page.waitForResponse(item => item.request().method() === 'POST' &&
+      item.url().endsWith('/api/research-dossier') && item.request().postDataJSON().action === 'delete_collection');
+    await answerConfirmation(removeQuestion, 'Delete collection', true);
+    assert.equal((await response).ok(), true);
+    await expect(filter).toHaveValue('all');
+    await expect(name).toHaveValue('');
+    await expect(members).toHaveCount(0);
+    assert.deepEqual(writes.slice(beforeDeleteWrites).map(write => [write.action, write.collection_id]),
+      [['delete_collection', createdId]]);
+    const afterDelete = await catalogue();
+    assert.deepEqual(afterDelete.collections, beforeDelete.collections.filter(collection => collection.id !== createdId));
+    assert.deepEqual(afterDelete.dossiers, beforeDelete.dossiers.map(dossier => ({...dossier,
+      collections: dossier.collections.filter(collection => collection.id !== createdId)})),
+    'Deleting a collection changes only the removed membership on its dossiers');
+    assert.notDeepEqual(fs.readFileSync(config), beforeDeleteConfig);
+    assert.deepEqual(fs.readFileSync(researchHead), originalHead);
     assert.deepEqual(errors, []);
     await page.close();
 

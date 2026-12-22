@@ -208,38 +208,78 @@ async function checkDossierWithdrawal(browser, fixture, recordUrl) {
       posts.push(request.postDataJSON());
     }
   });
-  function respondToConfirm(accept) {
-    return page.waitForEvent('dialog').then(async dialog => {
-      const message = dialog.message();
-      await (accept ? dialog.accept() : dialog.dismiss());
-      return message;
-    });
+  async function expectConfirmation(prompt) {
+    await expect(prompt).toBeVisible();
+    assert(await prompt.evaluate(element => element.matches('dialog[open]:modal')));
+    await expect(prompt.getByRole('button', {name:'Abbrechen', exact:true})).toBeFocused();
+  }
+  async function expectConfirmationClosed() {
+    // The close event removes the dialog after it has left the accessibility tree.
+    await expect(page.locator('#action-confirmation')).toHaveCount(0);
   }
   try {
     await page.goto(url);
     await page.locator('#tab-view-research').click();
+    await page.evaluate(() => {
+      window.dossierDirty = false;
+      window.lixityDesktop = {setDirtyState: async ({source,dirty}) => {
+        if (source === 'research') window.dossierDirty = dirty;
+      }};
+    });
     const composer = page.locator('#r-dos-composer');
     const composerSummary = composer.locator(':scope > summary');
     await composerSummary.click();
     await page.locator('#r-dos-title').fill('Unsaved title');
-    await page.locator('#r-dos-body').fill('Unsaved notes.');
-    const discard = composer.getByRole('button', {name:'Entwurf verwerfen', exact:true});
-    let confirmation = respondToConfirm(false);
-    await discard.click();
-    assert.match(await confirmation, /Dossierentwurf verwerfen/);
-    await expect(page.locator('#r-dos-body')).toHaveValue('Unsaved notes.');
-    confirmation = respondToConfirm(true);
-    await discard.click();
-    await confirmation;
+    const composerBody = page.locator('#r-dos-body');
+    await composerBody.fill('Unsaved notes.');
+    await page.waitForFunction(() => window.dossierDirty === true);
+    const discardName = 'Entwurf verwerfen';
+    const discard = composer.getByRole('button', {name:discardName, exact:true});
+    const discardPrompt = page.getByRole('dialog', {name:'Ungespeicherten Dossierentwurf verwerfen?', exact:true});
+    const confirmDiscard = discardPrompt.getByRole('button', {name:discardName, exact:true});
+    await discard.press('Enter');
+    await expectConfirmation(discardPrompt);
+    await discardPrompt.getByRole('button', {name:'Abbrechen', exact:true}).click();
+    await expectConfirmationClosed();
+    await expect(discard).toBeFocused();
+    await expect(composerBody).toHaveValue('Unsaved notes.');
+    assert.equal(await page.evaluate(() => window.dossierDirty),true);
+
+    await discard.press('Enter');
+    await expectConfirmation(discardPrompt);
+    assert(await page.evaluate(() => {
+      const previous = document.getElementById('action-confirmation');
+      previous.close('cancel');
+      document.getElementById('r-dos-discard-btn').click();
+      const replacement = document.getElementById('action-confirmation');
+      return replacement !== previous && replacement?.open;
+    }), 'A new prompt can open before the queued close event removes the old one');
+    await expectConfirmation(discardPrompt);
+    await composerBody.evaluate(field => {
+      field.value = 'Newer unsaved notes.';
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    await confirmDiscard.click();
+    await expectConfirmationClosed();
+    await expect(composerBody).toBeVisible();
+    await expect(composerBody).toHaveValue('Newer unsaved notes.');
+    assert.equal(await page.evaluate(() => window.dossierDirty),true);
+
+    await discard.press('Enter');
+    await expectConfirmation(discardPrompt);
+    await confirmDiscard.click();
+    await expectConfirmationClosed();
     await expect(composerSummary).toBeFocused();
     await expect(page.locator('#r-dos-title')).toHaveValue('');
-    await expect(page.locator('#r-dos-body')).toHaveValue('');
+    await expect(composerBody).toHaveValue('');
+    await page.waitForFunction(() => window.dossierDirty === false);
+    await page.evaluate(() => { delete window.lixityDesktop; });
     assert.deepEqual(posts, [], 'Discard must neither create nor withdraw a dossier');
 
     const card = page.locator(`#research-dossiers-list [data-research-detail=dossier][data-record-id="${id}"]`).locator('..');
     const dialog = page.locator('#modal-research-revision');
     const edit = page.locator(`#research-dossiers-list [data-research-revise=dossier][data-record-id="${id}"]`);
-    await edit.click();
+    await edit.press('Enter');
     const editBody = dialog.locator('textarea[name=body]');
     await expect(editBody).toHaveValue('Die zweite Notiz zur Figur.');
     await dialog.locator('#research-revision-history-tab').click();
@@ -259,9 +299,13 @@ async function checkDossierWithdrawal(browser, fixture, recordUrl) {
     assert.deepEqual(posts, []);
 
     await card.locator('summary[data-research-detail]').click();
-    const remove = card.getByRole('button', {name:'Dossier zurückziehen', exact:true});
+    const withdrawName = 'Dossier zurückziehen';
+    const remove = card.getByRole('button', {name:withdrawName, exact:true});
+    const withdrawalPrompt = page.getByRole('dialog', {name:/^„Current dossier“.*Fassungen.*Verknüpfungen bleiben im Archiv\.$/});
+    const confirmWithdrawal = withdrawalPrompt.getByRole('button', {name:withdrawName, exact:true});
     const before = await (await page.request.get(recordUrl)).json();
-    const rootToken = await page.locator('#research-manager').getAttribute('data-research-token');
+    const manager = page.locator('#research-manager');
+    const rootToken = await manager.getAttribute('data-research-token');
     const payload = {action:'withdraw', dossier_id:id, expected_revision:2, expected_snapshot:before.snapshot, dry_run:false};
     const endpoint = url + '/api/research-dossier';
     assert.equal((await page.request.post(endpoint,{data:payload})).status(),400,'A write without a root token is rejected');
@@ -273,12 +317,27 @@ async function checkDossierWithdrawal(browser, fixture, recordUrl) {
       'A stale dossier revision is rejected');
     assert.equal((await page.request.post(endpoint,{data:{...payload,research_token:rootToken,expected_snapshot:'0'.repeat(64)}})).status(),409,
       'A stale archive snapshot is rejected');
-    confirmation = respondToConfirm(false);
     await remove.press('Enter');
-    assert.match(await confirmation, /Current dossier.*Fassungen.*Verknüpfungen bleiben im Archiv/);
+    await expectConfirmation(withdrawalPrompt);
+    await withdrawalPrompt.getByRole('button', {name:'Abbrechen', exact:true}).click();
+    await expectConfirmationClosed();
     await expect(remove).toBeFocused();
     assert.equal((await (await page.request.get(recordUrl)).json()).snapshot, before.snapshot);
     assert.deepEqual(posts.map(post => post.dry_run), [true], 'Cancel leaves the dry-run as the only request');
+
+    await remove.press('Enter');
+    await expectConfirmation(withdrawalPrompt);
+    await manager.evaluate(element => { element.dataset.researchToken = '0'.repeat(64); });
+    try {
+      await confirmWithdrawal.click();
+      await expectConfirmationClosed();
+      await expect(remove).toBeEnabled();
+      assert.deepEqual(posts.map(post => post.dry_run), [true,true],
+        'Confirm cannot apply the preview after the research root changes');
+      assert.equal((await (await page.request.get(recordUrl)).json()).snapshot, before.snapshot);
+    } finally {
+      await manager.evaluate((element,token)=> { element.dataset.researchToken = token; },rootToken);
+    }
 
     await page.locator(`[data-workspace-dossier="${id}"]`).click();
     await expect(page.locator('#workspace-reader-body')).toContainText('Die zweite Notiz zur Figur.');
@@ -293,21 +352,33 @@ async function checkDossierWithdrawal(browser, fixture, recordUrl) {
       await blockedPreview;
       await route.continue();
     }, {times:1});
-    await withdraw.click();
-    await expect(withdraw).toHaveAttribute('aria-busy','true');
-    await dialog.locator('#research-revision-edit-tab').click();
-    await expect(dialog.locator('#research-revision-history-tab')).toHaveAttribute('aria-selected','true');
+    try {
+      await withdraw.press('Enter');
+      await expect(withdraw).toHaveAttribute('aria-busy','true');
+      await dialog.locator('#research-revision-edit-tab').click();
+      await expect(dialog.locator('#research-revision-history-tab')).toHaveAttribute('aria-selected','true');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeVisible();
+      await expect(withdrawalPrompt).toBeHidden();
+    } finally { releasePreview(); }
+    await expectConfirmation(withdrawalPrompt);
     await page.keyboard.press('Escape');
+    await expectConfirmationClosed();
     await expect(dialog).toBeVisible();
-    confirmation = respondToConfirm(true);
-    releasePreview();
-    await confirmation;
+    await expect(withdraw).toBeEnabled();
+    assert.deepEqual(posts.map(post => post.dry_run), [true,true,true], 'Escape keeps the outer history and archive');
+    assert.equal((await (await page.request.get(recordUrl)).json()).snapshot, before.snapshot);
+    await withdraw.press('Enter');
+    await expectConfirmation(withdrawalPrompt);
+    assert.deepEqual(posts.map(post => post.dry_run), [true,true,true,true], 'The prompt follows a read-only preview');
+    await confirmWithdrawal.click();
+    await expectConfirmationClosed();
     await expect(dialog).toBeHidden();
     await expect(card).toHaveCount(0);
     await expect(page.locator('#research-status-bar')).toContainText('Dossier zurückgezogen');
     await expect(page.locator('#workspace-reader-dossier')).not.toHaveValue(id);
     await expect(page.locator('#workspace-reader-body')).not.toContainText('Die zweite Notiz zur Figur.');
-    assert.deepEqual(posts.map(post => post.dry_run), [true,true,false]);
+    assert.deepEqual(posts.map(post => post.dry_run), [true,true,true,true,false]);
     for (const actual of posts) {
       assert.equal(actual.research_token, rootToken);
       assert.equal(actual.expected_revision, 2);

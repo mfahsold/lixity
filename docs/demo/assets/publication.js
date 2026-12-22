@@ -395,6 +395,33 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
   }
   if (typeof window.escapeHtml !== "function") window.escapeHtml = escapeHtml;
 
+  // The desktop dialog plugin replaces window.confirm with an async function.
+  // Use the same explicit confirmation controls in the browser and the app.
+  function confirmAction(question, action) {
+    var previous = document.getElementById("action-confirmation");
+    if (previous?.open) return Promise.resolve(false);
+    previous?.remove();
+    var dialog = document.createElement("dialog");
+    dialog.id = "action-confirmation";
+    dialog.className = "lixity-modal";
+    dialog.setAttribute("aria-labelledby", "action-confirmation-heading");
+    dialog.innerHTML = '<form method="dialog" class="modal-card">' +
+      '<div class="modal-header"><h2 id="action-confirmation-heading"></h2></div>' +
+      '<div class="modal-footer"><button type="submit" class="ctl" value="cancel" autofocus></button>' +
+      '<button type="submit" class="ctl primary" value="confirm"></button></div></form>';
+    dialog.querySelector("h2").textContent = question;
+    dialog.querySelector('[value="cancel"]').textContent = _uiLabel("modal_cancel");
+    dialog.querySelector('[value="confirm"]').textContent = action;
+    return new Promise(function (resolve) {
+      dialog.addEventListener("close", function () {
+        dialog.remove();
+        resolve(dialog.returnValue === "confirm");
+      }, {once: true});
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
   function applyTheme(theme) {
     if (theme !== "dark" && theme !== "light") return;
     document.documentElement.dataset.theme = theme;
@@ -456,6 +483,7 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
     uiLabel: _uiLabel,
     uiFormat: _uiFormat,
     uiCountFormat: _uiCountFormat,
+    confirmAction: confirmAction,
     changeSelectOption: function (select, value) {
       if (!select || select.disabled || !Array.from(select.options).some(function(option) {
         return option.value === value && !option.disabled && !option.parentElement.disabled;
@@ -8059,12 +8087,16 @@ async function refreshResearchDossiers(overview, changedId, freshRead) {
   return data;
 }
 
-document.addEventListener("change", function(event) {
+document.addEventListener("change", async function(event) {
   if (event.target.id === "r-dos-collection-select" && researchDossiersPayload) {
+    var context = researchReadContext();
     var collections = researchDossiersPayload.collections || researchDossiersPayload.dossier_collections || [];
     var chosen = collections.find(function(c) { return c.id === event.target.value; });
-    if (typeof selectResearchCollectionEditor === "function") selectResearchCollectionEditor(event, chosen);
-    renderResearchDossiersView(researchDossiersPayload);
+    if (chosen && typeof selectResearchCollectionEditor === "function") await selectResearchCollectionEditor(event.target, chosen);
+    if (event.target.isConnected && acceptResearchContext(context, {})) {
+      renderResearchDossiersView(researchDossiersPayload);
+      window.LixityResearchDrafts?.syncDesktopDirty();
+    }
   }
 });
 
@@ -10129,12 +10161,20 @@ document.addEventListener("click", async function (event) {
     var hasDraft = newDossierFields.some(function(id) {
       return draft[id].length && (id !== "r-dos-geography" || draft[id] !== "[]");
     });
-    if (hasDraft && !window.confirm(uiLabel("research_dossier_discard_confirm"))) return;
+    if (hasDraft) {
+      var draftContext = researchReadContext();
+      var discardConfirmed = await window.LixityComponents.confirmAction(uiLabel("research_dossier_discard_confirm"),
+        uiLabel("research_dossier_draft_revision_discard"));
+      if (!discardConfirmed || !discardDossier.isConnected || createDossier.disabled ||
+          !acceptResearchContext(draftContext, {}) ||
+          JSON.stringify(fieldSnapshot(newDossierFields)) !== JSON.stringify(draft)) return;
+    }
     clearResearchFields(newDossierFields);
     window.LixityComponents.setStatus(createDossier.id + "-status", "");
     var composer = discardDossier.closest("details");
     composer.open = false;
     composer.querySelector("summary").focus();
+    window.LixityResearchDrafts?.syncDesktopDirty();
     return;
   }
 

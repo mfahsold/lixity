@@ -1018,6 +1018,11 @@ In the research revision dialog, the action row remains outside the scrolling
 fields. Saving still requires an explicit change type and reason. Formatting or
 switching tabs does not save a revision automatically.
 
+**Discard draft** asks before clearing an unsaved dossier. **Withdraw dossier**
+previews the change and asks before removing the dossier from the active list.
+Saved revisions, citations and links remain in the archive. **Cancel** returns
+to the draft or dossier without applying the change.
+
 ## Organizing dossier collections
 
 In **Research → Dossiers**, open **Collections and reading order**. Give the
@@ -1025,7 +1030,9 @@ collection a name, choose dossiers by title, and use **Add dossier** to include
 them. Move entries up or down to set the reading order; removing an entry only
 removes its membership in this collection. Select an existing collection to edit
 it, or choose **New collection** to start another one. Changes take effect only
-after **Save collection**.
+after **Save collection**. Choosing another collection with unsaved edits asks
+before replacing the draft. **Delete collection** asks before removing the
+collection and its reading order. Its dossiers remain saved.
 
 Technical references are read-only and collapsed by default. New collections get
 an identifier when saved; existing identifiers remain unchanged. Missing or

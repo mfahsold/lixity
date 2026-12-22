@@ -39,7 +39,9 @@ document.addEventListener("click", async function(event) {
       failed(preview);
       return;
     }
-    if (!window.confirm(uiFormat("research_dossier_withdraw_confirm", {title: reading.title}))) {
+    var confirmed = await components.confirmAction(uiFormat("research_dossier_withdraw_confirm", {title: reading.title}),
+      uiLabel("research_dossier_withdraw"));
+    if (!confirmed || !reading.current() || !button.getClientRects().length || !acceptResearchContext(context, {})) {
       feedback("");
       return;
     }

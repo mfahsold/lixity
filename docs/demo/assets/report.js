@@ -395,6 +395,33 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
   }
   if (typeof window.escapeHtml !== "function") window.escapeHtml = escapeHtml;
 
+  // The desktop dialog plugin replaces window.confirm with an async function.
+  // Use the same explicit confirmation controls in the browser and the app.
+  function confirmAction(question, action) {
+    var previous = document.getElementById("action-confirmation");
+    if (previous?.open) return Promise.resolve(false);
+    previous?.remove();
+    var dialog = document.createElement("dialog");
+    dialog.id = "action-confirmation";
+    dialog.className = "lixity-modal";
+    dialog.setAttribute("aria-labelledby", "action-confirmation-heading");
+    dialog.innerHTML = '<form method="dialog" class="modal-card">' +
+      '<div class="modal-header"><h2 id="action-confirmation-heading"></h2></div>' +
+      '<div class="modal-footer"><button type="submit" class="ctl" value="cancel" autofocus></button>' +
+      '<button type="submit" class="ctl primary" value="confirm"></button></div></form>';
+    dialog.querySelector("h2").textContent = question;
+    dialog.querySelector('[value="cancel"]').textContent = _uiLabel("modal_cancel");
+    dialog.querySelector('[value="confirm"]').textContent = action;
+    return new Promise(function (resolve) {
+      dialog.addEventListener("close", function () {
+        dialog.remove();
+        resolve(dialog.returnValue === "confirm");
+      }, {once: true});
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
   function applyTheme(theme) {
     if (theme !== "dark" && theme !== "light") return;
     document.documentElement.dataset.theme = theme;
@@ -456,6 +483,7 @@ var preact=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescrip
     uiLabel: _uiLabel,
     uiFormat: _uiFormat,
     uiCountFormat: _uiCountFormat,
+    confirmAction: confirmAction,
     changeSelectOption: function (select, value) {
       if (!select || select.disabled || !Array.from(select.options).some(function(option) {
         return option.value === value && !option.disabled && !option.parentElement.disabled;
@@ -9589,12 +9617,16 @@ async function refreshResearchDossiers(overview, changedId, freshRead) {
   return data;
 }
 
-document.addEventListener("change", function(event) {
+document.addEventListener("change", async function(event) {
   if (event.target.id === "r-dos-collection-select" && researchDossiersPayload) {
+    var context = researchReadContext();
     var collections = researchDossiersPayload.collections || researchDossiersPayload.dossier_collections || [];
     var chosen = collections.find(function(c) { return c.id === event.target.value; });
-    if (typeof selectResearchCollectionEditor === "function") selectResearchCollectionEditor(event, chosen);
-    renderResearchDossiersView(researchDossiersPayload);
+    if (chosen && typeof selectResearchCollectionEditor === "function") await selectResearchCollectionEditor(event.target, chosen);
+    if (event.target.isConnected && acceptResearchContext(context, {})) {
+      renderResearchDossiersView(researchDossiersPayload);
+      window.LixityResearchDrafts?.syncDesktopDirty();
+    }
   }
 });
 
@@ -10505,12 +10537,34 @@ function newResearchCollectionId() {
   return id;
 }
 
-function selectResearchCollectionEditor(event, chosen) {
-  if (chosen && !researchCollectionEditor.pending) {
-    if (researchCollectionDirty() && !window.confirm(uiLabel("research_dossier_collection_discard_confirm"))) {
-      event.target.value = researchCollectionEditor.id || "all";
-    } else resetResearchCollectionEditor(chosen);
+async function confirmDiscardCollection() {
+  var context = researchReadContext();
+  var draft = JSON.stringify(fieldSnapshot(researchCollectionFields));
+  var confirmed = await window.LixityComponents.confirmAction(uiLabel("research_dossier_collection_discard_confirm"),
+    uiLabel("research_dossier_changes_discard"));
+  return confirmed && !researchCollectionEditor.pending && acceptResearchContext(context, {}) &&
+    JSON.stringify(fieldSnapshot(researchCollectionFields)) === draft;
+}
+
+async function selectResearchCollectionEditor(select, chosen) {
+  if (researchCollectionEditor.pending) return;
+  if (researchCollectionDirty()) {
+    var context = researchReadContext();
+    var previous = Array.from(select.options).find(function (option) { return option.defaultSelected; })?.value || "all";
+    var confirmed = await confirmDiscardCollection();
+    if (!select.isConnected || select.value !== chosen.id || !acceptResearchContext(context, {})) return;
+    if (!confirmed) {
+      select.value = previous;
+      return;
+    }
+    var collections = researchDossiersPayload?.collections || researchDossiersPayload?.dossier_collections || [];
+    chosen = collections.find(function (collection) { return collection.id === select.value; });
+    if (!chosen) {
+      select.value = previous;
+      return;
+    }
   }
+  resetResearchCollectionEditor(chosen);
 }
 
 document.addEventListener("change", function(event) {
@@ -10525,12 +10579,13 @@ document.addEventListener("click", async function(event) {
   var state = researchCollectionEditor;
   var newButton = event.target.closest("#r-dos-col-new-btn");
   if (newButton) {
-    if (state.pending || (researchCollectionDirty() && !window.confirm(uiLabel("research_dossier_collection_discard_confirm")))) return;
+    if (state.pending || (researchCollectionDirty() && !await confirmDiscardCollection()) || !newButton.isConnected) return;
     resetResearchCollectionEditor(null);
     var filter = document.getElementById("r-dos-collection-select");
     if (filter) filter.value = "all";
     renderResearchDossiersView(researchDossiersPayload);
     document.getElementById("r-dos-col-name").focus();
+    window.LixityResearchDrafts?.syncDesktopDirty();
     return;
   }
   var memberAction = event.target.closest("[data-col-action]");
@@ -10564,13 +10619,20 @@ document.addEventListener("click", async function(event) {
   if (!button || state.pending) return;
   if (!researchCollectionContextCurrent()) { updateResearchCollectionEditor(); return; }
   var deleting = button.id === "r-dos-col-delete-btn", name = document.getElementById("r-dos-col-name");
-  if (deleting && (!state.id || !window.confirm(uiFormat("research_dossier_collection_delete_confirm", {name: name.value})))) return;
   if (!deleting && (!name.value.trim() || !name.reportValidity())) return;
   var idField = document.getElementById("r-dos-col-id");
   if (!deleting && !idField.value) idField.value = newResearchCollectionId();
   var payload = {action: deleting ? "delete_collection" : "save_collection", collection_id: idField.value};
   if (!deleting) { payload.name = name.value.trim(); payload.dossier_ids = researchCollectionMembers(); }
   var submitted = fieldSnapshot(researchCollectionFields), context = researchReadContext();
+  if (deleting) {
+    if (!state.id || state.id !== payload.collection_id) return;
+    var confirmed = await window.LixityComponents.confirmAction(
+      uiFormat("research_dossier_collection_delete_confirm", {name: name.defaultValue || name.value}),
+      uiLabel("research_dossier_collection_delete"));
+    if (!confirmed || !button.isConnected || state.pending || !acceptResearchContext(context, {}) ||
+        JSON.stringify(fieldSnapshot(researchCollectionFields)) !== JSON.stringify(submitted)) return;
+  }
   state.pending = true;
   try {
     // The shared submitter rejects disabled triggers. Let it claim the
@@ -12023,12 +12085,20 @@ document.addEventListener("click", async function (event) {
     var hasDraft = newDossierFields.some(function(id) {
       return draft[id].length && (id !== "r-dos-geography" || draft[id] !== "[]");
     });
-    if (hasDraft && !window.confirm(uiLabel("research_dossier_discard_confirm"))) return;
+    if (hasDraft) {
+      var draftContext = researchReadContext();
+      var discardConfirmed = await window.LixityComponents.confirmAction(uiLabel("research_dossier_discard_confirm"),
+        uiLabel("research_dossier_draft_revision_discard"));
+      if (!discardConfirmed || !discardDossier.isConnected || createDossier.disabled ||
+          !acceptResearchContext(draftContext, {}) ||
+          JSON.stringify(fieldSnapshot(newDossierFields)) !== JSON.stringify(draft)) return;
+    }
     clearResearchFields(newDossierFields);
     window.LixityComponents.setStatus(createDossier.id + "-status", "");
     var composer = discardDossier.closest("details");
     composer.open = false;
     composer.querySelector("summary").focus();
+    window.LixityResearchDrafts?.syncDesktopDirty();
     return;
   }
 
@@ -12395,7 +12465,9 @@ document.addEventListener("click", async function(event) {
       failed(preview);
       return;
     }
-    if (!window.confirm(uiFormat("research_dossier_withdraw_confirm", {title: reading.title}))) {
+    var confirmed = await components.confirmAction(uiFormat("research_dossier_withdraw_confirm", {title: reading.title}),
+      uiLabel("research_dossier_withdraw"));
+    if (!confirmed || !reading.current() || !button.getClientRects().length || !acceptResearchContext(context, {})) {
       feedback("");
       return;
     }
@@ -24849,28 +24921,6 @@ window.LixityManuscriptLinks = {
     draw();
   }
 
-  function confirmDiscard() {
-    const dialog = add(document.body, "dialog", null, "lixity-modal");
-    const form = add(dialog, "form", null, "modal-card");
-    form.method = "dialog";
-    const header = add(form, "div", null, "modal-header");
-    const heading = add(header, "h2", label("queue_discard_confirm"));
-    heading.id = "trace-discard-heading";
-    dialog.setAttribute("aria-labelledby", heading.id);
-    const actions = add(form, "div", null, "modal-footer");
-    const cancel = add(actions, "button", uiLabel("modal_cancel"), "ctl");
-    cancel.value = "cancel";
-    cancel.autofocus = true;
-    add(actions, "button", label("queue_discard"), "ctl primary").value = "discard";
-    return new Promise(resolve => {
-      dialog.addEventListener("close", () => {
-        dialog.remove();
-        resolve(dialog.returnValue === "discard");
-      }, {once:true});
-      dialog.showModal();
-    });
-  }
-
   function reviewQueueRow(status, feedback, entry) {
     const {item, state, hit} = entry;
     const row = document.createElement("article");
@@ -24895,7 +24945,8 @@ window.LixityManuscriptLinks = {
         if (saving || !current() || !data.reviews.available || index < 0) return;
         const discard = {source:digest,analysis:data.reviews.analysis,revision:data.reviews.revision,entry:index};
         const focused = document.activeElement === remove;
-        if (!await confirmDiscard() || saving || !current() || !remove.isConnected) return;
+        const confirmed = await window.LixityComponents.confirmAction(label("queue_discard_confirm"), label("queue_discard"));
+        if (!confirmed || saving || !current() || !remove.isConnected) return;
         remove.disabled = true;
         try {
           await writeReview({literary_traces:"discard",discard},feedback,"queue_discarded");

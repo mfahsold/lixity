@@ -476,12 +476,16 @@ async function refreshResearchDossiers(overview, changedId, freshRead) {
   return data;
 }
 
-document.addEventListener("change", function(event) {
+document.addEventListener("change", async function(event) {
   if (event.target.id === "r-dos-collection-select" && researchDossiersPayload) {
+    var context = researchReadContext();
     var collections = researchDossiersPayload.collections || researchDossiersPayload.dossier_collections || [];
     var chosen = collections.find(function(c) { return c.id === event.target.value; });
-    if (typeof selectResearchCollectionEditor === "function") selectResearchCollectionEditor(event, chosen);
-    renderResearchDossiersView(researchDossiersPayload);
+    if (chosen && typeof selectResearchCollectionEditor === "function") await selectResearchCollectionEditor(event.target, chosen);
+    if (event.target.isConnected && acceptResearchContext(context, {})) {
+      renderResearchDossiersView(researchDossiersPayload);
+      window.LixityResearchDrafts?.syncDesktopDirty();
+    }
   }
 });
 

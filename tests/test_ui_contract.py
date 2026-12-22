@@ -564,6 +564,7 @@ class TestJsDomContract(unittest.TestCase):
         ids.discard("reader-speech")  # added to the reader toolbar when native speech is available
         ids.discard("manuscript-editor")  # created by the editor script itself
         ids.discard("trace-queue")  # created by the literary traces script and exercised in the browser suite
+        ids.discard("action-confirmation")  # created on demand and exercised by the browser confirmation tests
         self.assertTrue(ids)
         # Trend controls require a profiled reader with counted evidence.
         from tempfile import TemporaryDirectory

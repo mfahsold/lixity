@@ -958,12 +958,20 @@ document.addEventListener("click", async function (event) {
     var hasDraft = newDossierFields.some(function(id) {
       return draft[id].length && (id !== "r-dos-geography" || draft[id] !== "[]");
     });
-    if (hasDraft && !window.confirm(uiLabel("research_dossier_discard_confirm"))) return;
+    if (hasDraft) {
+      var draftContext = researchReadContext();
+      var discardConfirmed = await window.LixityComponents.confirmAction(uiLabel("research_dossier_discard_confirm"),
+        uiLabel("research_dossier_draft_revision_discard"));
+      if (!discardConfirmed || !discardDossier.isConnected || createDossier.disabled ||
+          !acceptResearchContext(draftContext, {}) ||
+          JSON.stringify(fieldSnapshot(newDossierFields)) !== JSON.stringify(draft)) return;
+    }
     clearResearchFields(newDossierFields);
     window.LixityComponents.setStatus(createDossier.id + "-status", "");
     var composer = discardDossier.closest("details");
     composer.open = false;
     composer.querySelector("summary").focus();
+    window.LixityResearchDrafts?.syncDesktopDirty();
     return;
   }
 

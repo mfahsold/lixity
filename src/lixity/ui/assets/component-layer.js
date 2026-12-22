@@ -99,6 +99,33 @@
   }
   if (typeof window.escapeHtml !== "function") window.escapeHtml = escapeHtml;
 
+  // The desktop dialog plugin replaces window.confirm with an async function.
+  // Use the same explicit confirmation controls in the browser and the app.
+  function confirmAction(question, action) {
+    var previous = document.getElementById("action-confirmation");
+    if (previous?.open) return Promise.resolve(false);
+    previous?.remove();
+    var dialog = document.createElement("dialog");
+    dialog.id = "action-confirmation";
+    dialog.className = "lixity-modal";
+    dialog.setAttribute("aria-labelledby", "action-confirmation-heading");
+    dialog.innerHTML = '<form method="dialog" class="modal-card">' +
+      '<div class="modal-header"><h2 id="action-confirmation-heading"></h2></div>' +
+      '<div class="modal-footer"><button type="submit" class="ctl" value="cancel" autofocus></button>' +
+      '<button type="submit" class="ctl primary" value="confirm"></button></div></form>';
+    dialog.querySelector("h2").textContent = question;
+    dialog.querySelector('[value="cancel"]').textContent = _uiLabel("modal_cancel");
+    dialog.querySelector('[value="confirm"]').textContent = action;
+    return new Promise(function (resolve) {
+      dialog.addEventListener("close", function () {
+        dialog.remove();
+        resolve(dialog.returnValue === "confirm");
+      }, {once: true});
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
   function applyTheme(theme) {
     if (theme !== "dark" && theme !== "light") return;
     document.documentElement.dataset.theme = theme;
@@ -160,6 +187,7 @@
     uiLabel: _uiLabel,
     uiFormat: _uiFormat,
     uiCountFormat: _uiCountFormat,
+    confirmAction: confirmAction,
     changeSelectOption: function (select, value) {
       if (!select || select.disabled || !Array.from(select.options).some(function(option) {
         return option.value === value && !option.disabled && !option.parentElement.disabled;

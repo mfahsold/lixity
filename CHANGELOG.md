@@ -8,6 +8,9 @@ Changes in development and the current release. Earlier entries are in the
 - Remove an outdated reading from the review queue after an explicit
   confirmation in the browser or desktop app. Preserve other readings and
   dossier entries.
+- Confirm dossier withdrawal, draft discard and collection changes before
+  applying them in the desktop app and browser. Keep the saved revisions
+  and evidence when a dossier is withdrawn.
 - Keep the selected passage visible when WebKit lays out skipped chapters
   during a jump from analysis to the manuscript.
 - Keep the dossier transfer button clear of the focused selection's help and
