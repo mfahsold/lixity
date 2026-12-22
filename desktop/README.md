@@ -521,10 +521,11 @@ the project, and test audio or export when those paths changed. Quit the app and
 confirm its loopback engine exits. Report the commit, app code hash and any
 unverified surface.
 
-Never run the bundled Python directly without `-B` or
-`PYTHONDONTWRITEBYTECODE=1`; it can write bytecode into signed app resources.
-For manual rollback, quit the app before restoring the verified backup listed in
-the receipt. [Desktop logs](../docs/INSTALLATION.md#find-the-desktop-logs)
+Pass `-I -B` when invoking the bundled Python directly, including for `--help`.
+Isolated mode ignores `PYTHONDONTWRITEBYTECODE`. Bytecode written into signed
+app resources breaks the bundle seal. For manual rollback, quit the app before
+restoring the verified backup listed in the receipt.
+[Desktop logs](../docs/INSTALLATION.md#find-the-desktop-logs)
 
 If Spotlight offers old development copies, add `desktop/build`,
 `desktop/target` and `~/Library/Application Support/local-installation-backups/Lixity`
