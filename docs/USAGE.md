@@ -2135,9 +2135,10 @@ wording needs another look. Different editions have separate decisions.
 
 Open **Saved reading decisions** from the analysis result or under
 **Review passages**. Filter the saved decisions for this edition by status.
-The list includes decisions from outside the current examples. Choose
-**Show in manuscript** to read a verified passage or **Add to dossier**
-to stage it with its saved reading. For entries that need review, the list
+The list includes decisions from outside the current examples. Open the
+status on a verified passage to update its decision in the list.
+**Show in manuscript** opens its location. **Add to dossier** stages it
+with its saved reading. For entries that need review, the list
 shows the previous choice and why the passage needs another look. A different
 paragraph occupying the old position is a candidate for review. A saved
 identical paragraph can follow a move when it is unique in both versions.

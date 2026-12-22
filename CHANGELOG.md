@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Change the status of an identifiable passage directly from saved reading
+  decisions, including decisions outside the current sample.
+- Open the preserved current passage that supports a possible scene alignment
+  in the saved-version comparison.
 - Offer the desktop installation guide after keeping a version in the public
   writing workshop. Link the first-look guides directly to manuscript import
   instructions and add desktop and browser demo links to package metadata.

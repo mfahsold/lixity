@@ -1743,8 +1743,14 @@ For a selected local manuscript, POST `project_token` and
 revision positions, current metrics, chapter and scene rows, and recurrence
 groups. Each hit is a zero-based paragraph index and half-open Unicode
 offsets in displayed text. Supply an earlier listed digest as `base` for
-a metrics-only comparison response. Missing retained text yields
-`previous: null`. A stale manuscript or unknown revision returns 409.
+revision metrics and changed passages. A chapter row can include
+`alignment_witnesses` in the same order as `alignments`. Each inner list
+contains the zero-based current chapter paragraph ordinal and displayed
+paragraph SHA-256 for the first preserved passage supporting each destination.
+Witnesses are included when the scene projection maps to the reader's chapter
+paragraphs. Check the current evidence and source before opening one.
+Missing retained text yields `previous: null`. A stale manuscript or unknown
+revision returns 409.
 The current report also includes `reviews` with anchors, items, the
 analysis and review revision digests, and an `evidence` array of projected
 paragraph SHA-256 digests and physical starting lines in reader order.
@@ -1762,7 +1768,9 @@ digest from the displayed reader, UI group `scope`, zero-based `index`,
 (open, reviewed, keep). The scope is a serialized array of tab, marker
 kind, marker context, group name and whether the group is configured. Use
 `literal: true` only for an explicitly selected literal query result.
-Match the range and the paragraph to the current source before calling.
+For a saved decision that falls outside the current sample, use the same
+scope and the verified current or moved hit from the queue. Match the range
+and the paragraph to the current source before calling.
 A stale source, analysis, paragraph or review revision returns 409. The
 receipt includes the updated items, queue and revision. Save requests cannot
 include a historical base. An older client must reload before saving.

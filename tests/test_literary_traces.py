@@ -200,16 +200,31 @@ def test_variable_windows_and_motif_context(store):
 
 
 @pytest.mark.parametrize(("left", "right", "expected"), [
-    (["Regen.", "Sonne."], ["Sonne.", "Regen."], [([1], [2]), ([2], [1])]),
-    (["Regen.\n\nSonne."], ["Regen.", "Sonne."], [([1], [1, 2])]),
-    (["Regen.", "Sonne."], ["Regen.\n\nSonne."], [([1, 2], [1])]),
+    (["Regen.", "Sonne."], ["Sonne.", "Regen."], [([1], [2], [1]), ([2], [1], [0])]),
+    (["Regen.\n\nSonne."], ["Neu.\n\nRegen.", "Sonne."], [([1], [1, 2], [1, 2])]),
+    (["Regen.", "Sonne."], ["Sonne.\n\nRegen."], [([1, 2], [1], [0])]),
     (["Regen.", "Regen."], ["Regen."], []),
 ])
 def test_structural_scene_links(left, right, expected):
-    from lixity.pipeline import resolve_document_config
     from lixity.revision_passages import _align_scenes
-    config, language = resolve_document_config(TEXT, "de", project_config={})
-    assert _align_scenes(left, right, config, language) == expected
+
+    assert _align_scenes([tuple(s.split("\n\n")) for s in left], [tuple(s.split("\n\n")) for s in right]) == expected
+
+
+def test_scene_alignment_witnesses_match_the_current_reader(store):
+    before = "## Wetter\n\nRegen.\n\nSonne."
+    after = "## Wetter\n\nNeu.\n\nRegen.\n\n---\n\nSonne."
+    store.source.write_text(before)
+    base = store.open()["revision"]
+    current = store.save(store.document, base, "e" * 32, after)["revision"]
+
+    row, = literary_traces(store, current, base)["passages"]
+    assert row["alignments"][0][:2] == [[1], [1, 2]]
+    witnesses, = row["alignment_witnesses"]
+    assert [ordinal for ordinal, _ in witnesses] == [1, 2]
+    evidence = literary_traces(store, current)["reviews"]["evidence"]
+    for ordinal, digest in witnesses:
+        assert evidence[ordinal][0] == digest
 
 
 def test_trace_backup_and_isolation(tmp_path):

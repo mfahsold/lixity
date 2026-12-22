@@ -225,6 +225,8 @@ def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *
     current = review_data(store, paragraphs, digest)
     if not current["available"] or choice.analysis != current["analysis"]:
         raise ResearchConflictError("Refresh the literary evidence")
+    if choice.revision != current["revision"]:
+        raise ResearchConflictError("Reload literary decisions")
     if not (choice.index < len(paragraphs) and choice.start < choice.end <= len(paragraphs[choice.index].text)):
         raise ValueError("Invalid literary passage")
     if choice.literal:
@@ -235,7 +237,11 @@ def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *
         if (not isinstance(name, str) or not quote.strip() or len(name) > 180
                 or quote.casefold() not in {form.strip().casefold() for form in name.split("|")}):
             raise ValueError("Invalid literal literary passage")
-    else:
+    # A verified saved reading remains editable after it leaves the current sample.
+    elif not any(
+        entry["item"]["scope"] == choice.scope and entry["hit"] == [choice.index, choice.start, choice.end]
+        for entry in current["queue"]
+    ):
         last = chapters[-1].num if chapters else None
         groups = _catalogue(store, config, language, paragraphs, evidence, digest, last)
         if not _contains_choice(choice, scope, groups[scope[0]]):

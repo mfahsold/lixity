@@ -138,7 +138,7 @@ def review_data(store: ManuscriptStore, paragraphs: list[ParagraphProfile], sour
 
 def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: list[ParagraphProfile],
                          *, settings: dict[str, Any], verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
-    """Persist a choice whose catalogue membership has already been checked."""
+    """Persist a choice whose catalogue or saved evidence has already been checked."""
     repo = Repository(store.root)
     relative = repo.safe(store.source).relative_to(store.root).as_posix()
     if choice.index >= len(paragraphs) or not choice.start < choice.end <= len(paragraphs[choice.index].text):
@@ -150,6 +150,8 @@ def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: lis
         raise ResearchConflictError("Refresh the literary evidence")
     unique = sum(a == anchor for a, _ in anchors) == 1
     state = read_reviews(repo, relative)
+    if _hash(state.model_dump()) != choice.revision:
+        raise ResearchConflictError("Reload literary decisions")
 
     def check() -> None:
         if (_hash(read_reviews(repo, relative).model_dump()) != choice.revision
@@ -165,13 +167,17 @@ def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: lis
         return item.anchor == anchor and (item.location == location or (unique and item.unique))
 
     items = [item for item in state.items if not replaced(item)]
-    decision = PassageChoice.model_validate(choice.model_dump(include=set(PassageChoice.model_fields)))
-    items.append(Decision(anchor=anchor, unique=unique, location=location, **decision.model_dump()))
-    updated = Reviews(items=items)
+    selected = PassageChoice.model_validate(choice.model_dump(include=set(PassageChoice.model_fields)))
+    decision = Decision(anchor=anchor, unique=unique, location=location, **selected.model_dump())
+    if len(items) + 1 == len(state.items) and decision in state.items:
+        updated = state
+    else:
+        updated = Reviews(items=[*items, decision])
     raw = updated.model_dump_json().encode()
     if len(raw) > LIMIT:
         raise ValueError("Literary review size limit exceeded")
     with repo.locked():
         check()
-        FileUtils.atomic_write_bytes_if_changed(str(repo.safe(repo.root / review_path(relative))), raw, before_replace=check)
+        if updated is not state:
+            FileUtils.atomic_write_bytes_if_changed(str(repo.safe(repo.root / review_path(relative))), raw, before_replace=check)
     return _review_payload(updated, choice.source, anchors, paragraphs)

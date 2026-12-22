@@ -8,9 +8,10 @@ from typing import Any
 import pytest
 
 from lixity.io import FileUtils
-from lixity.literary_traces import literary_traces
+from lixity.literary_traces import literary_traces, record_trace_choice
 from lixity.manuscript_editing import ManuscriptStore
 from lixity.pipeline import profile_document, resolve_document_config
+from lixity.research.repository import ResearchConflictError
 from lixity.style_fingerprint import FingerprintThresholds
 from lixity.style_profile import ParagraphProfile
 from lixity.trace_reviews import Choice, review_data, review_path, save_verified_choice
@@ -56,6 +57,76 @@ def test_saved_passage_remains_findable_after_moving(tmp_path: Path) -> None:
     assert report["queue"] == [{"item": result["items"][0], "state": "moved",
                                  "hit": [1, 2, 8], "candidate": None}]
     assert report["revision"] == result["revision"]
+
+
+def _sampled_choice(report: dict[str, Any], hit: list[int] | tuple[int, int, int]) -> Choice:
+    reviews = report["reviews"]
+    index, start, end = hit
+    return Choice(schema_version="lixity-trace-choice/2", source=report["source_sha256"],
+                  analysis=reviews["analysis"], paragraph=reviews["evidence"][index][0],
+                  revision=reviews["revision"], scope='["motifs",null,null,"signal",false]',
+                  index=index, start=start, end=end, role="review", status="keep")
+
+
+def _motif_hits(report: dict[str, Any]) -> list[tuple[int, int, int]]:
+    return next(group["hits"] for group in report["motifs"] if group["name"] == "signal")
+
+
+def test_review_queue_changes_verified_passage_outside_sample_after_reopen(tmp_path: Path) -> None:
+    text = f"## Hafen\n\n{_PASSAGE}\n\n## Rückkehr\n\nEin Signal am Deich.\n"
+    store = _store(tmp_path, text)
+    digest = sha256(text.encode()).hexdigest()
+    initial = literary_traces(store, digest)
+    first, last = _motif_hits(initial)
+    choice = _sampled_choice(initial, first)
+    saved = record_trace_choice(store, digest, choice)
+    second = _sampled_choice(initial, last).model_copy(update={"revision": saved["revision"]})
+    both = record_trace_choice(store, digest, second)
+    target = tmp_path / review_path("book.md")
+    before = target.read_bytes()
+
+    # Keep the existing order and storage revision on an exact repeat.
+    retry = choice.model_copy(update={"revision": both["revision"]})
+    assert record_trace_choice(store, digest, retry) == both
+    assert target.read_bytes() == before
+
+    filler = "Ein Signal bleibt.\n\n"
+    edited = text.replace(_PASSAGE, filler * 24 + _PASSAGE)
+    reopened = _store(tmp_path, edited)
+    current_digest = sha256(edited.encode()).hexdigest()
+    current = literary_traces(reopened, current_digest)
+    entry = current["reviews"]["queue"][0]
+    assert entry["state"] == "moved"
+    assert tuple(entry["hit"]) not in _motif_hits(current)
+    changed = _sampled_choice(current, entry["hit"]).model_copy(update={"status": "reviewed"})
+    updated = record_trace_choice(reopened, current_digest, changed)
+    assert len(updated["queue"]) == 2
+    assert updated["queue"][-1]["state"] == "current"
+    assert updated["queue"][-1]["item"]["status"] == "reviewed"
+    restarted = _store(tmp_path, edited)
+    assert literary_traces(restarted, current_digest)["reviews"]["queue"] == updated["queue"]
+    with pytest.raises(ResearchConflictError, match="Reload literary decisions"):
+        record_trace_choice(restarted, current_digest, changed)
+
+    # Other unsampled occurrences and a different slice have no saved evidence.
+    with pytest.raises(ValueError, match="Unlisted literary passage"):
+        unsaved = _sampled_choice(current, (1, 4, 10)).model_copy(update={"revision": updated["revision"]})
+        record_trace_choice(restarted, current_digest, unsaved)
+    with pytest.raises(ValueError, match="Unlisted literary passage"):
+        wrong_range = changed.model_copy(update={"end": changed.end + 1, "revision": updated["revision"]})
+        record_trace_choice(restarted, current_digest, wrong_range)
+
+    for modified, expected_state in (
+        (edited.replace(_PASSAGE, "🌊 Signal hinter dem Hafen."), "changed"),
+        (edited.replace(filler, _PASSAGE + "\n\n", 1), "ambiguous"),
+    ):
+        modified_store = _store(tmp_path, modified)
+        modified_digest = sha256(modified.encode()).hexdigest()
+        report = literary_traces(modified_store, modified_digest)
+        assert report["reviews"]["queue"][-1]["state"] == expected_state
+        assert report["reviews"]["queue"][-1]["hit"] is None
+        with pytest.raises(ValueError, match="Unlisted literary passage"):
+            record_trace_choice(modified_store, modified_digest, _sampled_choice(report, entry["hit"]))
 
 
 @pytest.mark.parametrize(("updated", "state", "candidate"), [

@@ -22,13 +22,17 @@ with (root / "lixity.toml").open("a") as out:
     out.write('[terms.Boot]\ndossier_id="' + linked + '"\n')
 from lixity.manuscript_editing import ManuscriptStore
 source = root / "book.md"
-source.write_text("## Ankunft\n\nDer Hafen riecht nach Salz. Ich sehe das Boot.\n\n---\n\n„Ich sehe das Licht.“\n\n" + "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24)) + "## Abschied\n\n😀 " + "Der Wind weht. " * 120 + "Der Hafen riecht nach Schnee. Ich sehe das Boot.\n")
+stages = "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24))
+stages = stages.replace("Station 23.\n\n", "Station 23.\n\nDamals.\n\nDie Boje glänzt.\n\n")
+source.write_text("## Ankunft\n\nDer Hafen riecht nach Salz. Ich sehe das Boot.\n\n---\n\n„Ich sehe das Licht.“\n\n" + stages + "## Abschied\n\n😀 " + "Der Wind weht. " * 120 + "Der Hafen riecht nach Schnee. Ich sehe das Boot.\n")
 if ${process.env.LIXITY_TRACE_LONG === "1" ? "True" : "False"}:
     extra = "\n\n".join(f"Wind am Kai {i}. " + "Möwen kreisen über den stillen Steinen am Ufer. " * 12 for i in range(24))
     source.write_text(source.read_text().replace("Station ", extra + "\n\nStation "))
 store = ManuscriptStore(root, source, language="de")
 state = store.open()
-store.save(store.document, state["revision"], "a"*32, source.read_text().replace("Ich sehe das Licht.", "Ich sehe. Das Licht.") + "\nNoch ein Satz.\n")
+updated = source.read_text().replace("Ich sehe das Licht.", "Ich sehe. Das Licht.")
+updated = updated.replace("Station 23.\n\nDamals.", "Station 23.\n\n---\n\nHeute.")
+store.save(store.document, state["revision"], "a"*32, updated + "\nNoch ein Satz.\n")
 handler = make_handler(root, research_dir=root, source_input=source, language="de")
 handler.refresh()
 with LoopbackServer(handler) as server:
@@ -85,7 +89,7 @@ with LoopbackServer(handler) as server:
     await rhythm.locator(".lt-chart").waitFor();
     assert.equal(await rhythm.locator(".lt-chart button").count(),26);
     await rhythm.locator("select").first().selectOption("scenes");
-    assert.equal(await rhythm.locator(".lt-chart button").count(),27);
+    assert.equal(await rhythm.locator(".lt-chart button").count(),28);
     await rhythm.locator(".lt-chart button").last().click();
     assert.match(await rhythm.locator(".lt-detail").innerText(),/Wind/);
     assert.equal(await rhythm.locator(".lt-detail button").count(),2);
@@ -109,6 +113,18 @@ with LoopbackServer(handler) as server:
           await changes.locator("select").nth(1).selectOption("1");
           assert.match(await changes.innerText(), /1 → 2/);
           await chapter.selectOption("1");
+          const alignment = changes.getByRole("combobox",{name:"Vergleichsebene"});
+          await alignment.selectOption({label:"Mögliche Szenenzuordnung · 1 → 1 + 2"});
+          const witnesses = changes.getByRole("button",{name:/Im Manuskript ansehen · Mögliche Szenenzuordnung/});
+          assert.equal(await witnesses.count(),2);
+          await witnesses.last().click();
+          const supportingParagraph = p.locator("mark.motif-hit-current").first();
+          await supportingParagraph.waitFor();
+          assert.equal(await supportingParagraph.innerText(),"Die Boje glänzt.");
+          await p.locator("#motif-selection-bar button").last().click();
+          await alignment.waitFor();
+          assert.equal(await alignment.inputValue(),"1");
+          await chapter.selectOption("2");
           assert.match(await changes.innerText(), /Noch ein Satz/);
           assert.match(await changes.innerText(), /> −0,01/);
           assert.match(await changes.locator("select").last().inputValue(), /^0$/);
@@ -118,6 +134,7 @@ with LoopbackServer(handler) as server:
           await p.locator("#motif-selection-bar button").last().click();
           await changes.waitFor();
         } else if (name === "rhythm") {
+          await area.locator("select").first().selectOption("chapters");
           const rows = await area.locator(".lt-chart button").evaluateAll(items =>
             new Set(items.map(item=>item.offsetTop)).size);
           if (width === 1440) assert.equal(rows,1);
@@ -291,10 +308,11 @@ with LoopbackServer(handler) as server:
     await p.reload();
     if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
     const navigable = await openTraces("queue");
-    const moved = navigable.locator('article[data-review-state="moved"]');
-    await moved.waitFor();
-    assert.match(await moved.innerText(),/Bewusst beibehalten[\s\S]*Erzählstimme/);
-    await moved.getByRole("button",{name:/Im Manuskript ansehen/}).click();
+    const savedReading = navigable.locator("article").filter({hasText:"Der Hafen riecht nach Salz"});
+    await savedReading.waitFor();
+    assert.equal(await savedReading.getAttribute("data-review-state"), "moved");
+    assert.match(await savedReading.innerText(),/Bewusst beibehalten[\s\S]*Erzählstimme/);
+    await savedReading.getByRole("button",{name:/Im Manuskript ansehen/}).click();
     await mark.waitFor();
     assert.equal(await mark.innerText(),"riecht");
     assert.match(await mark.evaluate(e=>e.closest(".ptext").textContent),/Der Hafen riecht nach Salz/);
@@ -303,8 +321,26 @@ with LoopbackServer(handler) as server:
     await markers.locator(".lt-choice > summary").first().waitFor();
     assert.equal(await markers.getByText(/Bewusst beibehalten · Erzählstimme/).count(),0);
     await openTraces("queue");
-    const transfer = moved.getByRole("button",{name:"Ins Dossier übernehmen"});
-    const dossierTarget = moved.getByRole("combobox",{name:"Dossier",exact:true});
+    const savedForm = savedReading.locator(".lt-choice");
+    const savedSummary = savedForm.locator("summary");
+    await savedSummary.click();
+    await savedForm.getByRole("combobox",{name:/Prüfstand/}).selectOption("reviewed");
+    const saveReading = savedForm.getByRole("button",{name:"Entscheidung speichern"});
+    await saveReading.focus();
+    await saveReading.press("Enter");
+    await navigable.getByText("Gespeichert",{exact:true}).waitFor();
+    assert.equal(await savedReading.getAttribute("data-review-state"), "current");
+    assert(await savedSummary.evaluate(el=>el === document.activeElement));
+    await p.reload();
+    if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+    await openTraces("queue");
+    await savedSummary.filter({hasText:"Geprüft · Erzählstimme"}).waitFor();
+    await statusFilter.selectOption("keep");
+    await savedReading.waitFor({state:"detached"});
+    await statusFilter.selectOption("reviewed");
+    await savedReading.waitFor();
+    const transfer = savedReading.getByRole("button",{name:"Ins Dossier übernehmen"});
+    const dossierTarget = savedReading.getByRole("combobox",{name:"Dossier",exact:true});
     async function chooseQueueDossier() {
       await transfer.click();
       await dossierTarget.locator("option").filter({hasText:"Der Kutter"}).waitFor({state:"attached"});
@@ -320,11 +356,11 @@ with LoopbackServer(handler) as server:
     for (const width of [320,1440,2560]) {
       await p.setViewportSize({width,height:900});
       assert(await navigable.evaluate(el=>el.scrollWidth<=el.clientWidth+1), "Saved reading with dossier picker");
-      await moved.screenshot({path:path.join(dir,width+"-saved-reading-dossier.png")});
+      await savedReading.screenshot({path:path.join(dir,width+"-saved-reading-dossier.png")});
     }
     await p.setViewportSize({width:1440,height:900});
     const proposed = await openQueueDraft();
-    assert.match(proposed,/Bewusst beibehalten · Erzählstimme · riecht/);
+    assert.match(proposed,/Geprüft · Erzählstimme · riecht/);
     await p.locator("#research-revision-discard").click();
     await draft.waitFor({state:"hidden"});
     assert.equal(await openQueueDraft(), proposed);
@@ -332,13 +368,13 @@ with LoopbackServer(handler) as server:
     await p.locator("#research-revision-save").click();
     await draft.waitFor({state:"hidden"});
     await transfer.click();
-    await moved.getByText("Das Dossier hat sich geändert. Öffne die Vorschau erneut.").waitFor();
+    await savedReading.getByText("Das Dossier hat sich geändert. Öffne die Vorschau erneut.").waitFor();
     assert(await transfer.evaluate(el=>el === document.activeElement));
     await transfer.click();
     await dossierTarget.waitFor();
     assert.equal(await dossierTarget.locator("option:checked").innerText(), "Der Kutter");
     await transfer.click();
-    await moved.getByText("Gespeichert",{exact:true}).waitFor();
+    await savedReading.getByText("Gespeichert",{exact:true}).waitFor();
     assert.equal(await p.locator("#modal-research-revision").isVisible(), false);
     await p.locator("#workbench-overview-back").click();
     await p.locator("#workspace-reader-toggle").click();

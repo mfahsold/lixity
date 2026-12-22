@@ -343,6 +343,8 @@ It does not automatically merge retained sources into the manuscript's analysis.
 The [development workspace](USAGE.md#literary-traces-in-the-local-workspace)
 lets you compare sampled motifs and closing echoes, explore variable phrases,
 and compare scene positions and possible alignments across saved versions.
+In **Possible scene alignment**, use **Show in manuscript** beneath a
+preserved paragraph to open the text behind the proposed correspondence.
 Open a passage to save a reading or add it to a dossier. Use **Review passages
 → Saved reading decisions** to see your decisions for this edition after
 the examples or manuscript have changed. See the [method](METHODS.md#literary-traces)
