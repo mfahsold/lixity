@@ -286,9 +286,16 @@ writing project. This checks the evidence jump, keyboard selection and
 formatting, saved manuscript bytes and the return to the moved passage in
 the installed WebView.
 
-The check uses Xvfb and software rendering inside the test session. Clean APT
-dependency verification, physical desktop graphics, Wayland and AppImage FUSE
-remain separate checks.
+Pass `--scene-witness` to compare two saved versions of a separate synthetic
+manuscript. With Analysis off, the probe opens the second witness of a
+possible scene split, checks that the exact text is painted below the reader
+controls, and checks that closing the witness returns focus to the same
+comparison.
+
+The same script also accepts the exact AppImage and verifies a real FUSE
+launch for it. Xvfb and software rendering provide the display inside the
+test session. Clean APT dependency verification, physical desktop graphics
+and Wayland remain separate checks.
 
 ### Installer workflows
 
@@ -317,7 +324,7 @@ hosted build provenance attestations:
   Dispatch with `linux_candidate_run=RUN_ID` to exercise the DEB and AppImage
   from the same existing build on fresh Ubuntu runners. The AppImage check
   records the FUSE mount used by the desktop process. Both runs exercise the
-  native writing journey with only loopback networking.
+  native writing and scene witness journeys with only loopback networking.
   [Desktop checks workflow](../.github/workflows/desktop.yml)
 - The desktop release build targets all four rows. Apple jobs sign the app
   before creating its DMG and smoke-test the runtime from the mounted image.

@@ -21,6 +21,10 @@ WRITING_TITLE = "Lixity Native Writing Journey"
 WRITING_FINAL_CHAPTER = "Farewell"
 WRITING_ANCHOR = "The lantern hangs low."
 WRITING_INSERTION = "A new paragraph."
+SCENE_TITLE = "Lixity Native Scene Comparison"
+SCENE_WITNESS = "The buoy shines."
+SCENE_SPLIT = "Possible scene alignment · 1 → 1 + 2"
+SCENE_DESTINATION = f"Show in manuscript · {SCENE_SPLIT} · Chapters 25 · ¶ 28"
 WRITING_SOURCE = f"""# {WRITING_TITLE}
 
 ## Arrival
@@ -57,6 +61,44 @@ def _create_writing_fixture() -> None:
         f'language = "en"\ntitle = "{WRITING_TITLE}"\nmanuscript = "book.md"\n',
         encoding="utf-8",
     )
+
+
+def _scene_fixture() -> Path:
+    return Path.home() / "native-scene" / "book.md"
+
+
+def _scene_texts() -> tuple[str, str]:
+    # Leave enough untouched chapters for the reader to lay out content as it scrolls.
+    stations = "".join(f"## Station {i}\n\nWe reached station {i}.\n\n" for i in range(24))
+    earlier = (
+        f"# {SCENE_TITLE}\n\n## Arrival\n\nThe harbour smells of salt. I see the ferry.\n\n"
+        '"I see the light."\n\n' + stations + f"Back then.\n\n{SCENE_WITNESS}\n\n"
+        "## Farewell\n\n" + "The wind blows. " * 120 + "I see the ferry.\n"
+    )
+    current = earlier.replace("I see the light.", "I see. The light.").replace(
+        "We reached station 23.\n\nBack then.", "We reached station 23.\n\n---\n\nToday.",
+    )
+    return earlier, current + "\nThe boat is leaving.\n"
+
+
+def _create_scene_fixture() -> None:
+    from lixity.server.middleware import build_manuscript_store
+
+    source = _scene_fixture()
+    root = source.parent
+    root.mkdir()
+    source.with_name("lixity.toml").write_text(
+        f'language = "en"\ntitle = "{SCENE_TITLE}"\nmanuscript = "book.md"\n',
+        encoding="utf-8",
+    )
+    earlier, current = _scene_texts()
+    source.write_text(earlier, encoding="utf-8")
+    # Recovery keys include the resolved path. Record the version at its final path.
+    store = build_manuscript_store(root, str(source), project_root=root)
+    state = store.open()
+    store.save(store.document, state["revision"], "a" * 32, current)
+    if source.read_bytes() != current.encode():
+        raise AssertionError("The scene fixture could not save its second version")
 
 
 def _control() -> None:
@@ -214,6 +256,33 @@ def _writing_journey(wait_for: Any, click: Any, output: Path) -> None:
     print(json.dumps({"writing_expected_return_line": line, "writing_return_highlight_painted": True}), flush=True)
 
 
+def _scene_journey(wait_for: Any, click: Any, verify_witness: Any) -> None:
+    wait_for("scene-analysis-off", "Analysis", button=True, pressed=False)
+    click(wait_for("scene-overview", "Analysis overview", exact=True))
+    click(wait_for("scene-compare", "Compare chapters", exact=True))
+    click(wait_for("scene-matrix", "Chapter matrix", exact=True))
+    click(wait_for("scene-revisions", "Revisions", exact=True))
+
+    # The fixture has three changed chapters. The second contains the split.
+    click(wait_for("scene-chapter", "Chapter changes", exact=True, role_name="combo box"))
+    _keyboard("key", "--clearmodifiers", "Home", "Down", "Return")
+    # The first comparison level covers the whole chapter. The split is the second.
+    click(wait_for("scene-scope", "Compare by", exact=True, role_name="combo box"))
+    _keyboard("key", "--clearmodifiers", "Home", "Down", "Return")
+    click(wait_for("scene-second-witness", SCENE_DESTINATION, button=True, bring_into_view=True))
+    navigator = wait_for("scene-reader-position", f"{SCENE_SPLIT} · 2 / 2", exact=True, role_name="article")
+    toggle = wait_for("scene-reader-analysis-off", "Analysis", button=True, pressed=False)
+    close = wait_for("scene-reader-close", "Close", button=True)
+    verify_witness(toggle, navigator)
+
+    click(close)
+    # This control exists only with the split selected, and only the second witness has this label.
+    wait_for("scene-return", SCENE_DESTINATION, button=True, focused=True)
+    if _scene_fixture().read_bytes() != _scene_texts()[1].encode():
+        raise AssertionError("Comparing the scene changed the synthetic manuscript")
+    print(json.dumps({"scene_witness_returned_to_split": True}), flush=True)
+
+
 def _observe(stage: str, output: Path, sample: Path) -> None:
     import gi
     import pyatspi
@@ -266,10 +335,11 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
 
     def wait_for_visible(
         name: str, label: str, *, button: bool = False, exact: bool = False, prefix: bool = False,
-        focused: bool = False, editor: bool = False, highlight: bool = False,
+        focused: bool = False, editor: bool = False, highlight: bool = False, pressed: bool | None = None,
+        role_name: str | None = None, bring_into_view: bool = False,
     ) -> Any:
         # Icons can paint fewer pixels than the stock control's visibility test requires.
-        check_pixels = highlight or stage != "writing"
+        check_pixels = highlight or stage in ("control", "lixity")
         deadline = time.monotonic() + 25
         rows = []
         while time.monotonic() < deadline:
@@ -283,6 +353,8 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                     text = accessible_text.replace("\ufffc", "").strip()
                 if button and role not in ("push button", "toggle button"):
                     continue
+                if role_name is not None and role != role_name:
+                    continue
                 if prefix:
                     matches = text.startswith(label)
                 elif exact or button:
@@ -293,10 +365,12 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                     continue
                 try:
                     state = node.getState()
-                    if not state.contains(pyatspi.STATE_SHOWING) or (
-                        button and not state.contains(pyatspi.STATE_SENSITIVE)
-                    ):
+                    if button and not state.contains(pyatspi.STATE_SENSITIVE):
                         continue
+                    if pressed is not None:
+                        is_pressed = state.contains(pyatspi.STATE_CHECKED) or state.contains(pyatspi.STATE_PRESSED)
+                        if is_pressed != pressed:
+                            continue
                     if focused and not state.contains(pyatspi.STATE_FOCUSED):
                         continue
                     if editor and not state.contains(pyatspi.STATE_EDITABLE) and (
@@ -307,7 +381,9 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                     x, y = max(0, bounds.x), max(0, bounds.y)
                     w = min(bounds.x + bounds.width, width) - x
                     h = min(bounds.y + bounds.height, height) - y
-                    if w <= 0 or h <= 0:
+                    if w <= 0 or h <= 0 or not state.contains(pyatspi.STATE_SHOWING):
+                        if bring_into_view:
+                            node.queryComponent().grabFocus()
                         continue
                     if check_pixels:
                         tile = Gdk.pixbuf_get_from_window(window, x, y, w, h)
@@ -324,11 +400,71 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         criterion = "visible painted" if check_pixels else "visible native"
         raise AssertionError(f"No {criterion} {label!r} at {name}")
 
+    def verify_scene_witness(toggle: Any, navigator: Any) -> None:
+        coordinates = pyatspi.DESKTOP_COORDS
+        # The navigator occupies the bottom row of the reader toolbar.
+        surface = toggle.parent
+        while surface is not None and surface.getRoleName() != "scroll pane":
+            surface = surface.parent
+        if surface is None:
+            raise AssertionError("Could not locate the native manuscript viewport")
+        # Sample after the lazy reader and its scroll correction have settled.
+        time.sleep(0.7)
+        deadline = time.monotonic() + 8
+        rows = []
+        geometry: dict[str, Any] = {}
+        while time.monotonic() < deadline:
+            viewport = surface.queryComponent().getExtents(coordinates)
+            control = navigator.queryComponent().getExtents(coordinates)
+            if control.width <= 0 or control.height <= 0:
+                raise AssertionError("The scene navigator has no native bounds")
+            boundary = control.y + control.height
+            geometry = {
+                "control_bottom": boundary,
+                "viewport": [viewport.x, viewport.y, viewport.width, viewport.height],
+            }
+            rows = list(_descendants(surface))
+            for _, role, visible_text, node in rows:
+                if role not in ("page", "paragraph", "text", "static", "suggestion"):
+                    continue
+                if visible_text.replace("\ufffc", "").strip() != SCENE_WITNESS:
+                    continue
+                try:
+                    if not node.getState().contains(pyatspi.STATE_SHOWING):
+                        continue
+                    text = node.queryText()
+                    start = text.getText(0, text.characterCount).find(SCENE_WITNESS)
+                    if start < 0:
+                        continue
+                    x, y, w, h = text.getRangeExtents(start, start + len(SCENE_WITNESS), coordinates)
+                except (LookupError, NotImplementedError, RuntimeError):
+                    continue
+                geometry["text_bounds"] = [x, y, w, h]
+                if not (
+                    w > 0 and h > 0 and max(0, viewport.x) <= x
+                    and x + w <= min(width, viewport.x + viewport.width)
+                    and max(0, viewport.y, boundary) <= y
+                    and y + h <= min(height, viewport.y + viewport.height)
+                ):
+                    continue
+                tile = Gdk.pixbuf_get_from_window(window, x, y, w, h)
+                if tile is not None and _has_painted_detail(tile):
+                    save_evidence("scene-witness-painted", rows)
+                    print(json.dumps({**geometry, "scene_witness_painted": SCENE_WITNESS}), flush=True)
+                    return
+            time.sleep(0.2)
+        save_evidence("scene-witness-missing", rows)
+        save_failure_details("scene-witness-missing", rows, SCENE_WITNESS)
+        raise AssertionError(f"No painted native text range for {SCENE_WITNESS!r} below the controls: {geometry}")
+
     if stage == "control":
         wait_for_visible("control", CONTROL_BUTTON, button=True)
         return
     if stage == "writing":
         _writing_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), output)
+        return
+    if stage == "scene":
+        _scene_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), verify_scene_witness)
         return
 
     expected = sample.read_bytes()
@@ -352,5 +488,7 @@ if __name__ == "__main__":
         _control()
     elif sys.argv[1:] == ["fixture"]:
         _create_writing_fixture()
+    elif sys.argv[1:] == ["scene-fixture"]:
+        _create_scene_fixture()
     else:
         _observe(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]))

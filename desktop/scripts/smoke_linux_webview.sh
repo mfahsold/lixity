@@ -43,6 +43,20 @@ if [[ ${1:-} == --probe ]]; then
     /usr/bin/python3 "$scripts/smoke_linux_webview.py" fixture
     export LIXITY_LANG=en
     command=("$LIXITY_QA_EXECUTABLE" "$HOME/native-writing/lixity.toml")
+  elif [[ $stage == scene ]]; then
+    runtime=/usr/lib/Lixity/runtime
+    if [[ $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then
+      # Use the same candidate's Python to seed history. The GUI launch below still requires FUSE.
+      (
+        cd -- "$HOME"
+        "$LIXITY_QA_EXECUTABLE" --appimage-extract 'usr/lib/Lixity/runtime/*'
+      ) > "$LIXITY_QA_OUTPUT/$stage-seed.log" 2>&1
+      runtime="$HOME/squashfs-root/usr/lib/Lixity/runtime"
+    fi
+    "$runtime/python/bin/python3.12" -I -B "$scripts/smoke_linux_webview.py" scene-fixture \
+      >> "$LIXITY_QA_OUTPUT/$stage-seed.log" 2>&1
+    export LIXITY_LANG=en
+    command=("$LIXITY_QA_EXECUTABLE" "$HOME/native-scene/lixity.toml")
   else
     command=("$LIXITY_QA_EXECUTABLE")
   fi
@@ -86,18 +100,28 @@ if [[ ${1:-} == --isolated ]]; then
     run_stage writing || writing=$?
     printf 'Lixity installed writing journey exit: %s\n' "$writing" | tee -a "$LIXITY_QA_OUTPUT/result.txt"
   fi
-  [[ $control == 0 && $lixity == 0 && $writing == 0 ]]
+  scene=0
+  if [[ $3 == 1 ]]; then
+    run_stage scene || scene=$?
+    printf 'Lixity installed scene witness exit: %s\n' "$scene" | tee -a "$LIXITY_QA_OUTPUT/result.txt"
+  fi
+  [[ $control == 0 && $lixity == 0 && $writing == 0 && $scene == 0 ]]
   exit
 fi
 
 writing=0
-if [[ ${1:-} == --writing ]]; then
-  writing=1
+scene=0
+while [[ ${1:-} == --writing || ${1:-} == --scene-witness ]]; do
+  if [[ $1 == --writing ]]; then
+    writing=1
+  else
+    scene=1
+  fi
   shift
-fi
+done
 
 if [[ $# -ne 3 || ! -f $1 || ( $1 != *.deb && $1 != *.AppImage ) || ! $2 =~ ^[a-f0-9]{64}$ ]]; then
-  echo "Usage: $0 [--writing] INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
+  echo "Usage: $0 [--writing] [--scene-witness] INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
   exit 2
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 || $EUID == 0 ]]; then
@@ -144,5 +168,5 @@ output=$(realpath -- "$3")
 sudo unshare --net -- bash -euc '
   ip link set lo up
   exec runuser -u "$1" -- env LIXITY_QA_OUTPUT="$2" LIXITY_QA_TEMP="$3" \
-    LIXITY_QA_EXECUTABLE="$4" bash "$5" --isolated "$6"
-' qa "$(id -un)" "$output" "$temp" "$executable" "$scripts/smoke_linux_webview.sh" "$writing"
+    LIXITY_QA_EXECUTABLE="$4" bash "$5" --isolated "$6" "$7"
+' qa "$(id -un)" "$output" "$temp" "$executable" "$scripts/smoke_linux_webview.sh" "$writing" "$scene"

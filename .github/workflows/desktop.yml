@@ -322,7 +322,7 @@ jobs:
             --source-ref refs/heads/main --source-digest "$revision" --deny-self-hosted-runners
           printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
 
-      - name: Exercise writing in the exact Linux package
+      - name: Exercise writing and scene evidence in the exact Linux package
         shell: bash
         env:
           CANDIDATE_REVISION: ${{ steps.candidate.outputs.revision }}
@@ -350,7 +350,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
           evidence="$RUNNER_TEMP/lixity-writing-webview"
           status=0
-          bash desktop/scripts/smoke_linux_webview.sh --writing "$package" "$digest" "$evidence" || status=$?
+          bash desktop/scripts/smoke_linux_webview.sh --writing --scene-witness "$package" "$digest" "$evidence" || status=$?
           mkdir -p "$evidence"
           printf 'Source revision: %s\nInstaller bytes: %s\nExit status: %s\n' \
             "$CANDIDATE_REVISION" "$bytes" "$status" > "$evidence/candidate.txt"
