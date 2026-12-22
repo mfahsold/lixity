@@ -391,7 +391,7 @@ def _dossier_journey(wait_for: Any, click: Any, output: Path, project: Path) -> 
     if observe_state("held-again") != before:
         raise AssertionError("Reopening dossier confirmation changed the project")
     click_current(wait_for("dossier-explicit-confirm", withdraw, button=True, scope=dialog, unique=True))
-    wait_for("dossier-active-list", "No dossiers yet.", scope=frame)
+    wait_for("dossier-active-list", "(0 sources, 0 dossiers, 1 claim, 0 decisions)", role_name="page", scope=frame)
     after = observe_state("confirmed")
     expected_tombstone = {"id": seed["dossier_id"], "revision": seed["dossier_revision"],
                           "kind": "dossier", "operation": "withdraw"}

@@ -339,9 +339,41 @@ function Assert-UnchangedDossier($Before, [string]$Phase) {
     }
 }
 
+function Find-VisibleDossierPane([string]$Id) {
+    $pane = Find-Control -Id $Id
+    if ($pane -and !$pane.Current.IsOffscreen) { return $pane }
+}
+
+function Open-DossierPane([string]$TabId, [string]$PaneId) {
+    $pane = Find-VisibleDossierPane $PaneId
+    if ($pane) { return $pane }
+    $tab = Wait-For "the $TabId tab" { Find-Control -Id $TabId -Action }
+    $null = Wait-For 'the verified dossier window foreground' { Current-WindowIsForeground }
+    $invoke = $null
+    $select = $null
+    if ($tab.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$invoke)) {
+        $invoke.Invoke()
+    } elseif ($tab.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$select)) {
+        $select.Select()
+    } else {
+        $tab.SetFocus()
+        $target = Wait-For "the $PaneId pane or confirmed tab focus" {
+            $active = Find-VisibleDossierPane $PaneId
+            if ($active) { return $active }
+            $current = Find-Control -Id $TabId -Action
+            if ($current -and (Current-WindowIsForeground) -and [System.Windows.Automation.Automation]::Compare(
+                $current, [System.Windows.Automation.AutomationElement]::FocusedElement)) { return $current }
+        }
+        if ($target.Current.AutomationId -ceq $PaneId) { return $target }
+        Send-Focused $target '{ENTER}'
+    }
+    return Wait-For "the visible $PaneId pane" { Find-VisibleDossierPane $PaneId }
+}
+
 function Open-DossierCatalogue {
-    Invoke-Control 'tab-view-research' 'Research'
-    Invoke-Control 'research-tab-dossiers' 'Dossiers'
+    $null = Open-DossierPane 'tab-view-research' 'view-pane-research'
+    # Research normally opens the dossier catalogue directly.
+    return Open-DossierPane 'research-tab-dossiers' 'rtab-dossiers'
 }
 
 function Press-DossierControl($Control) {
@@ -383,9 +415,9 @@ function Test-DossierConfirmation {
     $question = "Withdraw $([char]0x201c)$title$([char]0x201d) from the active list? Its saved revisions, citations, and links remain in the archive."
     $result.stage = 'open dossier in the installed WebView'
     $result.webview = Start-VerifiedDesktop $config $ExpectedRevision
-    Open-DossierCatalogue
+    $catalogue = Open-DossierCatalogue
     $result.stage = 'open the seeded dossier entry'
-    $catalogue = Wait-For 'the dossier catalogue' { Find-Control -Id 'rtab-dossiers' }
+    $null = Wait-For 'the exact synthetic dossier card' { Find-Control -Name $title -Container $catalogue }
     $entry = Wait-For 'the seeded dossier entry button' {
         Find-Control -Name 'View entry' -Action -Button -Container $catalogue
     }
@@ -449,8 +481,8 @@ function Test-DossierConfirmation {
 
     $result.stage = 'reopen withdrawn dossier project'
     $result.reopened_webview = Start-VerifiedDesktop $config $ExpectedRevision
-    Open-DossierCatalogue
-    $null = Wait-For 'persisted active catalogue after reopening' { Find-Control -Name $empty }
+    $catalogue = Open-DossierCatalogue
+    $null = Wait-For 'persisted active catalogue after reopening' { Find-Control -Name $empty -Container $catalogue }
     Assert-UnchangedDossier $after 'reopened'
     Stop-VerifiedDesktop
     $result.dossier_id = $id
