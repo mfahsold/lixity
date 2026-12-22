@@ -1,13 +1,40 @@
 #!/usr/bin/env bash
-# Exercise an already installed, checksum-verified DEB in an isolated X11 session.
+# Exercise a checksum-verified DEB installation or AppImage in isolated X11.
 set -euo pipefail
 
 scripts=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+
+verify_appimage_mount() {
+  local launcher=$1 stage=$2 deadline=$((SECONDS + 35))
+  local pid executable mount mount_type
+  while kill -0 "$launcher" 2>/dev/null && (( SECONDS < deadline )); do
+    while IFS= read -r pid; do
+      executable=$(readlink "/proc/$pid/exe" 2>/dev/null) || continue
+      [[ $executable == /tmp/.mount_*/*/lixity-desktop ]] || continue
+      [[ -r /proc/$pid/environ ]] || continue
+      if ! tr '\0' '\n' < "/proc/$pid/environ" | grep -Fx "APPIMAGE=$LIXITY_QA_EXECUTABLE" > /dev/null; then
+        continue
+      fi
+      if ! tr '\0' '\n' < "/proc/$pid/environ" | grep -Fx "HOME=$HOME" > /dev/null; then
+        continue
+      fi
+      read -r mount mount_type < <(findmnt -rn -o TARGET,FSTYPE -T "$executable") || continue
+      [[ $mount == /tmp/.mount_* && $mount_type == fuse* ]] || continue
+      printf 'Desktop executable: %s\nMount target: %s\nMount type: %s\n' \
+        "$executable" "$mount" "$mount_type" > "$LIXITY_QA_OUTPUT/$stage-mount.txt"
+      return 0
+    done < <(pgrep -u "$UID" -x lixity-desktop || true)
+    sleep 1
+  done
+  echo 'The selected AppImage did not start its synthetic desktop process from a FUSE mount.' >&2
+  return 1
+}
 
 if [[ ${1:-} == --probe ]]; then
   stage=$2
   export LANG=C.UTF-8 LC_ALL=C.UTF-8 XDG_SESSION_TYPE=x11 GTK_A11Y=1 NO_AT_BRIDGE=0
   export LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1
+  unset APPIMAGE_EXTRACT_AND_RUN APPIMAGE_EXTRACT_AND_RUN_FALLBACK
   openbox > "$LIXITY_QA_OUTPUT/$stage-window-manager.log" 2>&1 &
   window_manager=$!
   if [[ $stage == control ]]; then
@@ -15,13 +42,16 @@ if [[ ${1:-} == --probe ]]; then
   elif [[ $stage == writing ]]; then
     /usr/bin/python3 "$scripts/smoke_linux_webview.py" fixture
     export LIXITY_LANG=en
-    command=(/usr/bin/lixity-desktop "$HOME/native-writing/lixity.toml")
+    command=("$LIXITY_QA_EXECUTABLE" "$HOME/native-writing/lixity.toml")
   else
-    command=(/usr/bin/lixity-desktop)
+    command=("$LIXITY_QA_EXECUTABLE")
   fi
   "${command[@]}" > "$LIXITY_QA_OUTPUT/$stage-app.log" 2>&1 &
   application=$!
   trap 'kill "$application" "$window_manager" 2>/dev/null || true' EXIT
+  if [[ $stage != control && $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then
+    verify_appimage_mount "$application" "$stage"
+  fi
   timeout 135 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$stage" "$LIXITY_QA_OUTPUT" \
     "$scripts/../../samples/first-look.md"
   exit
@@ -66,8 +96,8 @@ if [[ ${1:-} == --writing ]]; then
   shift
 fi
 
-if [[ $# -ne 3 || ! -f $1 || $1 != *.deb || ! $2 =~ ^[a-f0-9]{64}$ ]]; then
-  echo "Usage: $0 [--writing] /path/to/lixity-amd64.deb EXPECTED_SHA256 /path/to/new-evidence-directory" >&2
+if [[ $# -ne 3 || ! -f $1 || ( $1 != *.deb && $1 != *.AppImage ) || ! $2 =~ ^[a-f0-9]{64}$ ]]; then
+  echo "Usage: $0 [--writing] INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
   exit 2
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 || $EUID == 0 ]]; then
@@ -77,32 +107,42 @@ fi
 
 package=$(realpath -- "$1")
 printf '%s  %s\n' "$2" "$package" | sha256sum --strict -c -
-if [[ $(dpkg-deb -f "$package" Package) != lixity || $(dpkg-deb -f "$package" Architecture) != amd64 ]]; then
-  echo 'Expected a Lixity amd64 DEB.' >&2
-  exit 2
-fi
-version=$(dpkg-deb -f "$package" Version)
-if [[ $(dpkg-query -W -f='${Status} ${Version} ${Architecture}' lixity) != "install ok installed $version amd64" ]]; then
-  echo 'Install the verified DEB on the test system before running this check.' >&2
-  exit 2
-fi
-
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
-dpkg-deb --control "$package" "$temp/control"
-# Use the DEB's file inventory to catch stale or modified installed payloads.
-(cd / && md5sum --quiet --strict -c "$temp/control/md5sums")
+dependencies=(libwebkit2gtk-4.1-0)
+if [[ $package == *.deb ]]; then
+  if [[ $(dpkg-deb -f "$package" Package) != lixity || $(dpkg-deb -f "$package" Architecture) != amd64 ]]; then
+    echo 'Expected a Lixity amd64 DEB.' >&2
+    exit 2
+  fi
+  version=$(dpkg-deb -f "$package" Version)
+  if [[ $(dpkg-query -W -f='${Status} ${Version} ${Architecture}' lixity) != "install ok installed $version amd64" ]]; then
+    echo 'Install the verified DEB on the test system before running this check.' >&2
+    exit 2
+  fi
+  dpkg-deb --control "$package" "$temp/control"
+  # Use the DEB's file inventory to catch stale or modified installed payloads.
+  (cd / && md5sum --quiet --strict -c "$temp/control/md5sums")
+  executable=/usr/bin/lixity-desktop
+  dependencies=(lixity "${dependencies[@]}")
+else
+  [[ -c /dev/fuse ]] || { echo 'The AppImage check requires /dev/fuse.' >&2; exit 2; }
+  executable=$package
+  chmod u+x -- "$executable"
+  dependencies+=(libfuse2)
+fi
 mkdir -- "$3"
 output=$(realpath -- "$3")
 {
   printf 'Installer: %s\nSHA-256: %s\nArchitecture: %s\n' "$(basename -- "$package")" "$2" "$(uname -m)"
   cat /etc/os-release
-  dpkg-query -W lixity libwebkit2gtk-4.1-0
+  dpkg-query -W "${dependencies[@]}"
   printf 'Display: Xvfb with software rendering\n'
 } > "$output/environment.txt"
 
 # Add only loopback to a private network namespace and run GUI probes as the caller.
 sudo unshare --net -- bash -euc '
   ip link set lo up
-  exec runuser -u "$1" -- env LIXITY_QA_OUTPUT="$2" LIXITY_QA_TEMP="$3" bash "$4" --isolated "$5"
-' qa "$(id -un)" "$output" "$temp" "$scripts/smoke_linux_webview.sh" "$writing"
+  exec runuser -u "$1" -- env LIXITY_QA_OUTPUT="$2" LIXITY_QA_TEMP="$3" \
+    LIXITY_QA_EXECUTABLE="$4" bash "$5" --isolated "$6"
+' qa "$(id -un)" "$output" "$temp" "$executable" "$scripts/smoke_linux_webview.sh" "$writing"

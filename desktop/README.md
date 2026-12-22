@@ -314,6 +314,10 @@ hosted build provenance attestations:
   The workflow verifies the candidate inventory's build attestation before
   installing and records the exact source commit, installer byte size and
   SHA-256 in each writing receipt.
+  Dispatch with `linux_candidate_run=RUN_ID` to exercise the DEB and AppImage
+  from the same existing build on fresh Ubuntu runners. The AppImage check
+  records the FUSE mount used by the desktop process. Both runs exercise the
+  native writing journey with only loopback networking.
   [Desktop checks workflow](../.github/workflows/desktop.yml)
 - The desktop release build targets all four rows. Apple jobs sign the app
   before creating its DMG and smoke-test the runtime from the mounted image.

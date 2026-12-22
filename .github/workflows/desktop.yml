@@ -22,17 +22,21 @@ on:
         description: Completed desktop-release run on main whose Windows installers should be exercised
         type: string
         default: ""
+      linux_candidate_run:
+        description: Completed desktop-release run on main whose Linux packages should be exercised
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}-${{ inputs.windows_msi_run && format('msi-{0}', inputs.windows_msi_run) || inputs.writing_webview && inputs.writing_platform || 'all' }}
+  group: desktop-${{ github.ref }}-${{ (inputs.windows_msi_run || inputs.linux_candidate_run) && format('candidate-{0}-{1}', inputs.windows_msi_run, inputs.linux_candidate_run) || inputs.writing_webview && inputs.writing_platform || 'all' }}
   cancel-in-progress: true
 
 jobs:
   rust-supply-chain:
-    if: inputs.windows_msi_run == ''
+    if: inputs.windows_msi_run == '' && inputs.linux_candidate_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -49,7 +53,7 @@ jobs:
           command-arguments: ""
 
   desktop-matrix:
-    if: inputs.windows_msi_run == ''
+    if: inputs.windows_msi_run == '' && inputs.linux_candidate_run == ''
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     env:
@@ -275,5 +279,87 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Writing-WebView-Windows-${{ matrix.installer }}
+          path: ${{ runner.temp }}/lixity-writing-webview/
+          retention-days: 14
+
+  linux-candidate-writing:
+    if: inputs.linux_candidate_run != ''
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      attestations: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [deb, appimage]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify the Linux package inventory from the selected build
+        id: candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.linux_candidate_run }}
+        run: |
+          [[ "$CANDIDATE_RUN" =~ ^[1-9][0-9]+$ ]]
+          revision=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN" | jq -er \
+            --arg repo "$GITHUB_REPOSITORY" '
+              select(.path == ".github/workflows/desktop-release.yml"
+                     and .head_repository.full_name == $repo and .head_branch == "main"
+                     and .status == "completed" and .conclusion == "success")
+              | .head_sha | select(test("^[a-f0-9]{40}$"))')
+          output="$RUNNER_TEMP/linux-candidate"
+          gh run download "$CANDIDATE_RUN" --repo "$GITHUB_REPOSITORY" \
+            --name Lixity-Desktop-Linux-64-bit --dir "$output"
+          inventory="$output/desktop-artifacts-x86_64-unknown-linux-gnu.json"
+          gh attestation verify "$inventory" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/desktop-release.yml" \
+            --source-ref refs/heads/main --source-digest "$revision" --deny-self-hosted-runners
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+
+      - name: Exercise writing in the exact Linux package
+        shell: bash
+        env:
+          CANDIDATE_REVISION: ${{ steps.candidate.outputs.revision }}
+          PACKAGE_KIND: ${{ matrix.package }}
+        run: |
+          source="$RUNNER_TEMP/linux-candidate"
+          inventory="$source/desktop-artifacts-x86_64-unknown-linux-gnu.json"
+          filename=$(jq -er --arg kind "linux-$PACKAGE_KIND" '
+            [.artifacts[] | select(.kind == $kind)] | select(length == 1) | .[0].filename
+            | select(test("^Lixity_[A-Za-z0-9._+-]+_amd64[.](deb|AppImage)$"))' "$inventory")
+          package="$source/$filename"
+          digest=$(jq -er --arg file "$filename" '.artifacts[] | select(.filename == $file).sha256' "$inventory")
+          bytes=$(jq -er --arg file "$filename" '.artifacts[] | select(.filename == $file).bytes' "$inventory")
+          test "$(stat --format=%s "$package")" = "$bytes"
+          printf '%s  %s\n' "$digest" "$package" | sha256sum --strict -c -
+          packages=(xvfb xauth openbox xdotool dbus-x11 at-spi2-core
+            python3-gi python3-pyatspi gir1.2-webkit2-4.1 iproute2)
+          if [[ "$PACKAGE_KIND" == deb ]]; then
+            packages+=("$package")
+          else
+            packages+=(libfuse2 libasound2 libayatana-appindicator3-1)
+            if [[ ! -c /dev/fuse ]]; then sudo modprobe fuse; fi
+          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+          evidence="$RUNNER_TEMP/lixity-writing-webview"
+          status=0
+          bash desktop/scripts/smoke_linux_webview.sh --writing "$package" "$digest" "$evidence" || status=$?
+          mkdir -p "$evidence"
+          printf 'Source revision: %s\nInstaller bytes: %s\nExit status: %s\n' \
+            "$CANDIDATE_REVISION" "$bytes" "$status" > "$evidence/candidate.txt"
+          exit "$status"
+
+      - name: Upload native Linux candidate writing evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Writing-WebView-Linux-${{ matrix.package }}
           path: ${{ runner.temp }}/lixity-writing-webview/
           retention-days: 14
