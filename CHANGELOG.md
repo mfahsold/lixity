@@ -11,6 +11,11 @@ Changes in development and the current release. Earlier entries are in the
 - Confirm dossier withdrawal, draft discard and collection changes before
   applying them in the desktop app and browser. Keep the saved revisions
   and evidence when a dossier is withdrawn.
+- Confirm work-marker removal and rehearsal card deletion in the desktop app
+  and browser. Keep an unsaved card when cancelling a switch, and reject
+  marker removal against a changed manuscript.
+- Ask for a fresh reading when a saved language cue's quotation
+  context changes around an unchanged passage.
 - Keep the selected passage visible when WebKit lays out skipped chapters
   during a jump from analysis to the manuscript.
 - Keep the dossier transfer button clear of the focused selection's help and

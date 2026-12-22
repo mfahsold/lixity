@@ -2,12 +2,44 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
 from typing import Any
 
 from ..io import FileSizeLimitError, FileUtils
 from ..markers import add_marker, list_markers, remove_marker, reopen_marker, resolve_marker
 from ._base import ResponseMixin
 from .constants import MAX_DASHBOARD_SOURCE_BYTES
+
+
+def _marker_change(text: str, action: str, payload: dict[str, Any]) -> tuple[str, str]:
+    if action == "marker-add":
+        kind = str(payload.get("kind") or "pruefen").strip().lower()
+        try:
+            line = int(payload.get("line") or 0)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("Valid line number required") from exc
+        if line < 1:
+            raise ValueError("Valid line number required")
+        note = str(payload.get("note") or "").strip()
+        changed, marker = add_marker(text, kind, note, line)
+        return changed, f"Marker added: {marker.id} ({kind}) before line {line}"
+
+    if action == "marker-remove-done":
+        completed = [marker for marker in list_markers(text) if marker.state == "done"]
+        for marker in completed:
+            text = remove_marker(text, marker.id)
+        return text, f"Removed {len(completed)} completed marker(s)"
+
+    changes = {"marker-resolve": (resolve_marker, "completed"),
+               "marker-reopen": (reopen_marker, "reopened"),
+               "marker-remove": (remove_marker, "removed")}
+    if action not in changes:
+        raise ValueError(f"Unknown marker action: {action}")
+    marker_id = str(payload.get("id") or "").strip()
+    if not marker_id:
+        raise ValueError("Marker ID missing")
+    mutate, result = changes[action]
+    return mutate(text, marker_id), f"Marker {marker_id} {result}"
 
 
 class MarkerRoutesMixin(ResponseMixin):
@@ -28,6 +60,19 @@ class MarkerRoutesMixin(ResponseMixin):
         if src is None:
             return None
 
+        if "project_token" in payload:
+            expected_token = payload["project_token"]
+            if not isinstance(expected_token, str) or not expected_token:
+                self._error("A valid project token is required", 400)
+                return None
+            context = self._capture_manuscript_context()
+            if context is None:
+                return None
+            if context.token != expected_token:
+                self._error("The selected project changed; reload before removing markers", 409,
+                            error_code="stale-context")
+                return None
+
         try:
             raw, _ = FileUtils.read_bounded_regular_bytes(
                 src, maximum=MAX_DASHBOARD_SOURCE_BYTES, nofollow=False, verify_stable=True
@@ -40,67 +85,17 @@ class MarkerRoutesMixin(ResponseMixin):
             self._json({"ok": False, "message": f"Failed to read manuscript: {exc}"}, 500)
             return None
 
-        if action == "marker-add":
-            kind = str(payload.get("kind") or "pruefen").strip().lower()
-            try:
-                line = int(payload.get("line") or 0)
-            except (TypeError, ValueError, OverflowError):
-                line = 0
-            note = str(payload.get("note") or "").strip()
-            if line < 1:
-                self._json({"ok": False, "message": "Valid line number required"}, 400)
-                return None
+        if "expected_source_sha256" in payload and payload["expected_source_sha256"] != sha256(raw).hexdigest():
+            self._error("The manuscript changed; reload before removing markers", 409, error_code="stale-context")
+            return None
 
-            try:
-                new_text, marker = add_marker(text, kind, note, line)
-            except ValueError as exc:
-                self._json({"ok": False, "message": str(exc)}, 400)
-                return None
-            try:
-                FileUtils.atomic_write_bytes_if_changed(src, new_text.encode("utf-8"))
-            except OSError as exc:
-                self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
-                return None
-            return {
-                "ok": True,
-                "message": f"Marker added: {marker.id} ({kind}) before line {line}",
-                "reload": True,
-            }
-
-        if action == "marker-remove-done":
-            completed = [marker for marker in list_markers(text) if marker.state == "done"]
-            new_text = text
-            for marker in completed:
-                new_text = remove_marker(new_text, marker.id)
-            try:
-                FileUtils.atomic_write_bytes_if_changed(src, new_text.encode("utf-8"))
-            except OSError as exc:
-                self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
-                return None
-            return {
-                "ok": True,
-                "message": f"Removed {len(completed)} completed marker(s)",
-                "reload": True,
-            }
-
-        if action in ("marker-resolve", "marker-reopen", "marker-remove"):
-            marker_id = str(payload.get("id") or "").strip()
-            if not marker_id:
-                self._json({"ok": False, "message": "Marker ID missing"}, 400)
-                return None
-
-            if action == "marker-resolve":
-                new_text, message = resolve_marker(text, marker_id), f"Marker {marker_id} completed"
-            elif action == "marker-reopen":
-                new_text, message = reopen_marker(text, marker_id), f"Marker {marker_id} reopened"
-            else:
-                new_text, message = remove_marker(text, marker_id), f"Marker {marker_id} removed"
-            try:
-                FileUtils.atomic_write_bytes_if_changed(src, new_text.encode("utf-8"))
-            except OSError as exc:
-                self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
-                return None
-            return {"ok": True, "message": message, "reload": True}
-
-        self._json({"ok": False, "message": f"Unknown marker action: {action}"}, 400)
-        return None
+        try:
+            new_text, message = _marker_change(text, action, payload)
+            FileUtils.atomic_write_bytes_if_changed(src, new_text.encode("utf-8"))
+        except ValueError as exc:
+            self._error(str(exc), 400)
+            return None
+        except OSError as exc:
+            self._error(f"Failed to write manuscript: {exc}", 500)
+            return None
+        return {"ok": True, "message": message, "reload": True}

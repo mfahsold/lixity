@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory = $true)][string]$EvidenceDirectory,
     [ValidateSet('de-DE', 'en-US', IgnoreCase = $false)][string]$MsiLocale,
     [string]$BaselineInstallerDirectory,
-    [ValidatePattern('^[0-9a-f]{40}$')][string]$BaselineRevision
+    [ValidatePattern('^[0-9a-f]{40}$')][string]$BaselineRevision,
+    [switch]$DossierConfirmation
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,6 +67,9 @@ function Get-VerifiedInstaller([string]$Directory) {
 
 if ([bool]$BaselineInstallerDirectory -ne [bool]$BaselineRevision) {
     throw 'Supply both the baseline installer directory and its source revision.'
+}
+if ($DossierConfirmation -and $BaselineInstallerDirectory) {
+    throw 'Select either dossier confirmation or an installer transition.'
 }
 $candidate = Get-VerifiedInstaller $InstallerDirectory
 $baselineInstaller = $null
@@ -141,9 +145,11 @@ function Project-Window {
     }
 }
 
-function Find-Control([string]$Id = '', [string]$Name = '', [switch]$Action, [switch]$MatchPrefix, [switch]$Editor) {
+function Find-Control([string]$Id = '', [string]$Name = '', [switch]$Action, [switch]$MatchPrefix, [switch]$Editor,
+    $Container, [switch]$Button, [switch]$Dialog) {
     $window = Project-Window
     if (!$window) { return }
+    if ($Container) { $window = $Container }
     $nodes = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,
         [System.Windows.Automation.Condition]::TrueCondition)
     $named = @()
@@ -151,6 +157,12 @@ function Find-Control([string]$Id = '', [string]$Name = '', [switch]$Action, [sw
         try {
             $current = $node.Current
             if ($Action -and (!$current.IsEnabled -or !$current.IsKeyboardFocusable)) { continue }
+            if ($Button -and $current.ControlType -ne [System.Windows.Automation.ControlType]::Button) { continue }
+            if ($Dialog -and $current.AutomationId -cne 'action-confirmation' -and
+                $current.LocalizedControlType -cne 'dialog' -and
+                $current.ControlType -ne [System.Windows.Automation.ControlType]::Window) {
+                continue
+            }
             if ($Editor) {
                 $text = $null
                 if ($current.ControlType -ne [System.Windows.Automation.ControlType]::Edit -or
@@ -311,6 +323,130 @@ function Read-RetainedProject([string]$Mode) {
     return $receipt
 }
 
+function Read-DossierState([string]$Phase) {
+    $probe = Join-Path $PSScriptRoot 'smoke_linux_webview.py'
+    $response = & $expectedPython -I -B $probe 'dossier-state' $project
+    if ($LASTEXITCODE -ne 0) { throw "The installed dossier readback failed at $Phase." }
+    $observed = $response | ConvertFrom-Json
+    Write-Evidence "dossier-$Phase.json" $observed
+    return $observed
+}
+
+function Assert-UnchangedDossier($Before, [string]$Phase) {
+    $observed = Read-DossierState $Phase
+    if (($observed | ConvertTo-Json -Depth 20 -Compress) -cne ($Before | ConvertTo-Json -Depth 20 -Compress)) {
+        throw "The synthetic dossier state changed at $Phase."
+    }
+}
+
+function Open-DossierCatalogue {
+    Invoke-Control 'tab-view-research' 'Research'
+    Invoke-Control 'research-tab-dossiers' 'Dossiers'
+}
+
+function Open-DossierConfirmation([string]$Action, [string]$Question) {
+    $trigger = Wait-For 'the dossier withdrawal button' { Find-Control -Name $Action -Action -Button }
+    $trigger.SetFocus()
+    Send-Focused $trigger '{ENTER}'
+    return Wait-For 'the dossier confirmation dialog' { Find-Control -Name $Question -Dialog }
+}
+
+function Test-DossierConfirmation {
+    $script:windowTitle = "Lixity Synthetic Harbour $([char]0x2014) Lixity"
+    $config = Join-Path $project 'lixity.toml'
+    $withdraw = 'Withdraw dossier'
+    $result.journey = 'dossier confirmation'
+    $result.stage = 'seed dossier and linked evidence'
+    $seed = Read-RetainedProject 'seed'
+    Write-Evidence 'dossier-seed.json' $seed
+    if ($seed.runtime.bundle_target -cne $target -or $seed.runtime.lixity_version -cne $candidate.version) {
+        throw 'Unexpected installed runtime for the synthetic dossier.'
+    }
+    $before = Read-DossierState 'before'
+    $id = $seed.state.dossier_id
+    if (!$before.audit_ok -or $before.history.title -cne 'Harbour notes' -or $before.history.availability -cne 'active' -or
+        $before.history.revision -ne $seed.state.dossier_revision -or @($before.active_ids).Count -ne 1 -or
+        $before.active_ids[0] -cne $id -or @($before.tombstones).Count -ne 0 -or
+        $before.evidence.link_id -cne $seed.state.evidence_link_id -or $before.evidence.anchor_state -cne 'resolved') {
+        throw 'The seed must contain one active dossier with resolved manuscript evidence.'
+    }
+    $title = $before.history.title
+    $question = "Withdraw $([char]0x201c)$title$([char]0x201d) from the active list? Its saved revisions, citations, and links remain in the archive."
+    $result.stage = 'open dossier in the installed WebView'
+    $result.webview = Start-VerifiedDesktop $config $ExpectedRevision
+    Open-DossierCatalogue
+    $null = Wait-For 'the synthetic dossier title' { Find-Control -Name $title }
+    Invoke-Control -Name 'View details' -Expand
+
+    foreach ($phase in @('cancel', 'confirm')) {
+        $result.stage = "$phase dossier withdrawal"
+        $dialog = Open-DossierConfirmation $withdraw $question
+        $cancel = Wait-For 'the focused Cancel button inside the confirmation' {
+            $control = Find-Control -Name 'Cancel' -Container $dialog -Action -Button
+            if ($control -and [System.Windows.Automation.Automation]::Compare(
+                $control, [System.Windows.Automation.AutomationElement]::FocusedElement)) { $control }
+        }
+        Assert-UnchangedDossier $before "$phase-held"
+        Save-WindowCapture "dossier-$phase-prompt"
+        if ($phase -eq 'cancel') {
+            Send-Focused $cancel '{ENTER}'
+            $null = Wait-For 'focus returned to the dossier withdrawal button' {
+                $control = Find-Control -Name $withdraw -Action -Button
+                $control -and !(Find-Control -Name $question -Dialog) -and
+                    [System.Windows.Automation.Automation]::Compare(
+                        $control, [System.Windows.Automation.AutomationElement]::FocusedElement)
+            }
+            Assert-UnchangedDossier $before 'cancelled'
+        } else {
+            $confirm = Wait-For 'Withdraw dossier inside the confirmation' {
+                Find-Control -Name $withdraw -Container $dialog -Action -Button
+            }
+            $confirm.SetFocus()
+            Send-Focused $confirm '{ENTER}'
+        }
+    }
+
+    $result.stage = 'verify exact withdrawal and retained history'
+    $empty = 'No dossiers yet.'
+    $null = Wait-For 'the empty active dossier catalogue' { Find-Control -Name $empty }
+    $after = Read-DossierState 'confirmed'
+    $head = 'research/HEAD.json'
+    $tombstones = @($after.tombstones)
+    if (!$after.audit_ok -or $after.snapshot -ceq $before.snapshot -or $after.archive.$head -ceq $before.archive.$head -or
+        @($after.active_ids).Count -ne 0 -or $tombstones.Count -ne 1 -or $tombstones[0].id -cne $id -or
+        $tombstones[0].revision -ne $before.history.revision -or $tombstones[0].kind -cne 'dossier' -or
+        $tombstones[0].operation -cne 'withdraw' -or $after.history.availability -cne 'withdrawn' -or
+        $after.history.title -cne $title -or $after.history.body -cne $before.history.body -or
+        $after.history.revision -ne $before.history.revision) {
+        throw 'The confirmation did not withdraw exactly the selected dossier and retain its revision.'
+    }
+    foreach ($field in @('protected', 'evidence', 'records')) {
+        if ((ConvertTo-Json -InputObject $after.$field -Depth 20 -Compress) -cne
+            (ConvertTo-Json -InputObject $before.$field -Depth 20 -Compress)) {
+            throw "Confirmed withdrawal changed protected dossier data ($field)."
+        }
+    }
+    foreach ($record in $before.archive.PSObject.Properties) {
+        $retained = $after.archive.PSObject.Properties[$record.Name]
+        if ($record.Name -cne $head -and (!$retained -or $retained.Value -cne $record.Value)) {
+            throw "Confirmed withdrawal changed an existing archive object ($($record.Name))."
+        }
+    }
+    Save-WindowCapture 'dossier-withdrawn'
+    Stop-VerifiedDesktop
+
+    $result.stage = 'reopen withdrawn dossier project'
+    $result.reopened_webview = Start-VerifiedDesktop $config $ExpectedRevision
+    Open-DossierCatalogue
+    $null = Wait-For 'persisted active catalogue after reopening' { Find-Control -Name $empty }
+    Assert-UnchangedDossier $after 'reopened'
+    Stop-VerifiedDesktop
+    $result.dossier_id = $id
+    $result.dossier_cancel_preserved_project = $true
+    $result.dossier_withdrawal_preserved_history_and_evidence = $true
+    $result.dossier_reopen_verified = $true
+}
+
 function Test-ProjectTransition {
     $script:windowTitle = "Lixity Synthetic Harbour $([char]0x2014) Lixity"
     $config = Join-Path $project 'lixity.toml'
@@ -395,6 +531,13 @@ public static class LixityTestWindows {
     }
 
     Install-VerifiedInstaller $candidate $result 'msi-install.log'
+    if ($DossierConfirmation) {
+        Test-DossierConfirmation
+        $result.stage = 'complete'
+        $result.result = 'passed'
+        Write-Host 'Installed Windows WebView2 dossier confirmation preserved the historical dossier and linked evidence.'
+        return
+    }
     $result.stage = 'native startup'
     $config = Join-Path $project 'lixity.toml'
     $source = Join-Path $project 'book.md'

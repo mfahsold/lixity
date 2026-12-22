@@ -1,10 +1,12 @@
 const {selectMetric, setAnalysisOption} = require('./support/analysis-controls.cjs');
+const {openAnalysisSection} = require('./support/analysis-workflow.cjs');
 const {openProjectActions} = require('./support/project-actions.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {pythonFixture} = require('./support/python-fixture.cjs');
+const {startNativeServer} = require('./support/native-server.cjs');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
 const root = path.resolve(__dirname, '../..');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-minimal-workflows-'));
@@ -58,6 +60,9 @@ with tempfile.TemporaryDirectory() as directory:
       });
       const beforeGets=gets.length;
       await page.goto('http://lixity.test/');
+      for (const key of ['marker_remove', 'marker_remove_confirm', 'marker_remove_done', 'marker_remove_done_confirm']) {
+        assert.equal(await page.evaluate(key => window.uiLabel(key), key), data.fixtures[language].labels[key]);
+      }
       await page.locator('#research-dossiers-list .research-card').waitFor({state:'attached'});
       await page.waitForFunction(() => typeof researchClaimsSnapshot === 'string' && /^[0-9a-f]{64}$/.test(researchClaimsSnapshot));
       assert.deepEqual(gets.slice(beforeGets),['/api/research/status','/api/research/claims'],
@@ -128,7 +133,108 @@ with tempfile.TemporaryDirectory() as directory:
       }
       await page.close();
     }
+    await markerRemoval(browser);
     assert.deepEqual(errors,[]);
     console.log(`Minimal workflows: native marker Save/Cancel, actual HTTP400, pending/draft preservation, overview reuse, single refresh, reset, seven locales at1440/320 passed. Screenshots: ${artifacts}`);
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+async function markerRemoval(browser) {
+  const server = await startNativeServer(String.raw`
+import json, sys
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from lixity.markers import add_marker, resolve_marker
+from lixity.server import LixityServerHandler
+
+project = Path(sys.argv[1])
+source = project / 'marker-manuscript.md'
+text = '# Synthetic marker review\n\nA red lamp is lit.\n\nThe boat is still.\n'
+marked, done = add_marker(text, 'todo', 'Check the lamp', 3)
+marked, open_marker = add_marker(resolve_marker(marked, done.id), 'pruefen', 'Check the boat', 6)
+source.write_bytes(marked.encode())
+LixityServerHandler.workspace_root = str(project)
+LixityServerHandler.source_input = str(source)
+LixityServerHandler.refresh()
+with ThreadingHTTPServer(('127.0.0.1', 0), LixityServerHandler) as server:
+    print(json.dumps({'url': f'http://127.0.0.1:{server.server_port}', 'source': str(source),
+                      'open_id': open_marker.id, 'done_id': done.id}), flush=True)
+    server.serve_forever()
+`, artifacts);
+  const {url, source, open_id: openId, done_id: doneId} = server.fixture;
+  const page = await browser.newPage({viewport:{width:1280,height:900}});
+  try {
+    // The Tauri plugin exposes a Promise even when its answer is false.
+    await page.addInitScript(() => { window.confirm = () => Promise.resolve(false); });
+    const removals = [];
+    const isRemoval = request => request.method() === 'POST' && /\/marker-remove(?:-done)?$/.test(request.url());
+    page.on('request', request => { if (isRemoval(request)) removals.push(request); });
+    const modal = page.locator('#action-confirmation');
+    const cancel = modal.getByRole('button', {name:'Cancel', exact:true});
+    const bulk = page.locator('[data-marker-remove-done]');
+    const single = page.locator(`[data-marker-remove="${openId}"]`);
+    const snapshot = () => fs.readFileSync(source, 'utf8');
+    const original = snapshot();
+    async function openMarkers() {
+      await page.goto(url);
+      await openAnalysisSection(page, 'markers');
+    }
+    async function hold(trigger, requestCount, unchanged) {
+      await trigger.click();
+      await modal.waitFor();
+      await cancel.and(page.locator(':focus')).waitFor();
+      assert.equal(removals.length, requestCount);
+      assert.equal(snapshot(), unchanged);
+    }
+    async function confirm(trigger, status) {
+      const confirmButton = modal.locator('[value="confirm"]');
+      assert.equal(await confirmButton.textContent(), await trigger.textContent());
+      const [response] = await Promise.all([
+        page.waitForResponse(response => isRemoval(response.request())),
+        confirmButton.click(),
+      ]);
+      assert.equal(response.status(), status);
+    }
+    await openMarkers();
+    const selection = await page.locator('body').evaluate(({dataset}) => ({
+      project_token:dataset.manuscriptProjectToken, expected_source_sha256:dataset.manuscriptSourceSha256
+    }));
+    const wrongProject = await page.request.post(url + '/api/marker-remove-done', {
+      data:{...selection,project_token:'f'.repeat(64)}
+    });
+    assert.equal(wrongProject.status(), 409);
+    assert.equal((await wrongProject.json()).code, 'stale-context');
+    await hold(single, 0, original);
+    await page.keyboard.press('Escape');
+    await modal.waitFor({state:'detached'});
+    await hold(bulk, 0, original);
+    await cancel.click();
+    await modal.waitFor({state:'detached'});
+    assert.equal(removals.length, 0);
+    assert.equal(snapshot(), original);
+
+    await hold(bulk, 0, original);
+    const completed = await page.request.post(url + '/api/marker-resolve', {data:{id:openId}});
+    assert.equal(completed.status(), 200);
+    const newer = snapshot();
+    assert.notEqual(newer, original);
+    await confirm(bulk, 409);
+    assert.equal(snapshot(), newer, 'Bulk confirmation must not delete newly completed work');
+    await page.locator('[data-marker-resolve-feedback].err').waitFor();
+    const reopened = await page.request.post(url + '/api/marker-reopen', {data:{id:openId}});
+    assert.equal(reopened.status(), 200);
+
+    await openMarkers();
+    await hold(bulk, 1, snapshot());
+    await confirm(bulk, 200);
+    assert.equal(snapshot(), original.split('\n').filter(line => !line.includes(`id="${doneId}"`)).join('\n'));
+
+    await openMarkers();
+    await hold(single, 2, snapshot());
+    await confirm(single, 200);
+    assert.equal(snapshot(), '# Synthetic marker review\n\nA red lamp is lit.\n\nThe boat is still.\n');
+    await openMarkers();
+    assert.equal(await page.locator('#markers [data-marker-state]').count(), 0);
+    console.log('Work markers: explicit single and bulk confirmation, Cancel and Escape, stale project/source, retained prose and reopen passed.');
+  } finally { await page.close(); await server.close(); }
+}

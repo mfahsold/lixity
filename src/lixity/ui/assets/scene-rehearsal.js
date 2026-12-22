@@ -41,6 +41,18 @@
   const hasDraft = () => fieldNames.some(key => form.elements.namedItem(key).value !== initialFields[key]);
   const canWrite = () => !pending && state && !requireReload;
 
+  async function confirmCardAction(button, question, action) {
+    const displayed = state;
+    const selected = token();
+    const edited = editing;
+    const draft = readFields();
+    const confirmed = await components.confirmAction(question, action);
+    return confirmed && button.isConnected && button.getClientRects().length > 0 && !pending &&
+      state === displayed && token() === selected &&
+      displayed.source_sha256 === document.body.dataset.manuscriptSourceSha256 && editing === edited &&
+      fieldNames.every(key => form.elements.namedItem(key).value === draft[key]);
+  }
+
   function editConflict() {
     if (!editing || !state) return false;
     const latest = state.cards.find(card => card.id === editing.id);
@@ -266,11 +278,12 @@
         focusInBoard(editWarning.hidden ? scene : recoverDraft);
         return;
       }
-      if (!hasDraft() || window.confirm(label("discard_draft"))) edit(state.cards.find(card => card.id === id));
+      if (hasDraft() && !await confirmCardAction(button, label("discard_draft"), uiLabel("research_dossier_changes_discard"))) return;
+      edit(state.cards.find(card => card.id === id));
       return;
     }
     if (action === "delete") {
-      if (window.confirm(label("delete_confirm")) && await save({action, id})) {
+      if (canWrite() && await confirmCardAction(button, label("delete_confirm"), label("delete")) && await save({action, id})) {
         if (editing?.id === id && !hasDraft()) edit(null);
         focusInBoard(board.querySelector("summary"));
       }

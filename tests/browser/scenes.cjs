@@ -288,8 +288,19 @@ async function rehearse(page, url, directory, original) {
   const board = page.locator('#scene-rehearsal');
   const form = board.locator('form');
   const submit = form.locator('button[type="submit"]');
+  const intent = form.locator('[name="intent"]');
   const cards = board.locator('[data-intent-id]');
   const statePath = path.join(directory, '.lixity', 'analysis-intents.json');
+  const writes = [];
+  const isIntentWrite = request => request.method() === 'POST' && request.url().endsWith('/api/analysis-intents');
+  page.on('request', request => { if (isIntentWrite(request)) writes.push(request.postDataJSON()); });
+  async function confirmation(question) {
+    const dialog = page.getByRole('dialog', {name: question, exact: true});
+    await dialog.waitFor();
+    assert.equal(await dialog.evaluate(el => el.matches('dialog[open]:modal')), true);
+    await dialog.getByRole('button', {name:'Cancel', exact:true}).and(page.locator(':focus')).waitFor();
+    return dialog;
+  }
   async function openBoard() {
     await page.goto(url);
     await page.locator('#workbench-overview-open').click();
@@ -423,17 +434,36 @@ async function rehearse(page, url, directory, original) {
   const [first, second] = edited.cards;
   await cards.first().locator('[data-intent-action="edit"]').click();
   await form.locator('[name="scene_id"]').selectOption('1:1');
-  await form.locator('[name="intent"]').fill('Local rehearsal draft');
-  page.once('dialog', dialog => dialog.dismiss());
-  await cards.last().locator('[data-intent-action="edit"]').click();
-  assert.equal(await form.locator('[name="intent"]').inputValue(), 'Local rehearsal draft',
+  await intent.fill('Local rehearsal draft');
+  const beforeSwitch = fs.readFileSync(statePath), beforeSwitchWrites = writes.length;
+  const switchCard = cards.last().locator('[data-intent-action="edit"]');
+  await switchCard.press('Enter');
+  const discard = await confirmation('Discard unsaved changes to this card?');
+  assert.equal(await intent.inputValue(), 'Local rehearsal draft');
+  await discard.getByRole('button', {name:'Cancel', exact:true}).click();
+  await discard.waitFor({state:'hidden'});
+  await switchCard.and(page.locator(':focus')).waitFor();
+  assert.equal(await intent.inputValue(), 'Local rehearsal draft',
     'Dismissing the change-of-card confirmation keeps the unsaved draft');
+  assert.deepEqual(fs.readFileSync(statePath), beforeSwitch);
+  assert.equal(writes.length, beforeSwitchWrites);
+
+  await switchCard.click();
+  await discard.waitFor();
+  await discard.getByRole('button', {name:'Discard changes', exact:true}).click();
+  await discard.waitFor({state:'hidden'});
+  await page.waitForFunction(value => document.querySelector('#scene-intent-form [name="intent"]').value === value, second.intent);
+  assert.deepEqual(fs.readFileSync(statePath), beforeSwitch);
+  assert.equal(writes.length, beforeSwitchWrites);
+  await cards.first().locator('[data-intent-action="edit"]').click();
+  await form.locator('[name="scene_id"]').selectOption('1:1');
+  await intent.fill('Local rehearsal draft');
   await saveElsewhere(edited, {action: 'save', id: first.id, scene_id: '1:1', kind: first.kind,
     intent: 'Changed elsewhere', hypothesis: first.hypothesis, voice: first.voice});
   await submit.click();
   await reload.waitFor();
   assert.equal(await submit.isDisabled(), true);
-  await reload.click();
+  await reload.press('Enter');
   const useDraft = board.locator('[data-intent-action="save_as_new"]');
   await useDraft.waitFor();
   assert.equal(await useDraft.evaluate(el => document.activeElement === el), true);
@@ -447,4 +477,46 @@ async function rehearse(page, url, directory, original) {
   assert.deepEqual(recovered.cards.map(card => card.intent),
     ['Changed elsewhere', second.intent, 'Local rehearsal draft'],
     'Preserving a draft never overwrites the other window’s card without review');
+
+  const target = recovered.cards.at(-1);
+  const targetRow = board.locator(`[data-intent-id="${target.id}"]`);
+  const removeCard = targetRow.getByRole('button', {name:'Delete card', exact:true});
+  const beforeDelete = fs.readFileSync(statePath), beforeDeleteWrites = writes.length;
+  await removeCard.press('Enter');
+  const deletion = await confirmation('Delete this intent card?');
+  assert.deepEqual(fs.readFileSync(statePath), beforeDelete);
+  assert.equal(writes.length, beforeDeleteWrites, 'Opening a deletion dialog must not submit');
+  await deletion.getByRole('button', {name:'Cancel', exact:true}).click();
+  await deletion.waitFor({state:'hidden'});
+  await removeCard.and(page.locator(':focus')).waitFor();
+  assert.deepEqual(fs.readFileSync(statePath), beforeDelete);
+  assert.equal(writes.length, beforeDeleteWrites, 'Cancelling a deletion must not submit');
+
+  await removeCard.click();
+  await deletion.waitFor();
+  await saveElsewhere(recovered, {action:'save', id:target.id, scene_id:target.scene_id, kind:target.kind,
+    intent:'This card was revised in another window', hypothesis:target.hypothesis, voice:target.voice});
+  const competing = await savedCards();
+  const afterCompetingSave = fs.readFileSync(statePath);
+  assert.notDeepEqual(afterCompetingSave, beforeDelete);
+  const staleDelete = page.waitForResponse(response => isIntentWrite(response.request()));
+  await deletion.getByRole('button', {name:'Delete card', exact:true}).click();
+  assert.equal((await staleDelete).status(), 409);
+  await reload.waitFor();
+  assert.deepEqual(fs.readFileSync(statePath), afterCompetingSave);
+  assert.equal(writes.length, beforeDeleteWrites + 1);
+  assert.equal(writes.at(-1).expected_intents_sha256, recovered.intents_sha256);
+
+  await reload.click();
+  await targetRow.getByText('This card was revised in another window', {exact:true}).waitFor();
+  await removeCard.click();
+  await deletion.waitFor();
+  const confirmedDelete = page.waitForResponse(response => isIntentWrite(response.request()));
+  await deletion.getByRole('button', {name:'Delete card', exact:true}).click();
+  assert.equal((await confirmedDelete).status(), 200);
+  await targetRow.waitFor({state:'detached'});
+  assert.equal(writes.length, beforeDeleteWrites + 2);
+  assert.equal(writes.at(-1).expected_intents_sha256, competing.intents_sha256);
+  assert.deepEqual((await savedCards()).cards, competing.cards.filter(card => card.id !== target.id));
+  assert.deepEqual(fs.readFileSync(path.join(directory, 'manuscript.md')), revised);
 }

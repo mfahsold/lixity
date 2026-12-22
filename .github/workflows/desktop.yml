@@ -30,6 +30,10 @@ on:
         description: Optional earlier desktop-release run for a Windows or Linux version upgrade or same-version replacement
         type: string
         default: ""
+      dossier_confirmation:
+        description: Check explicit dossier withdrawal in the selected Windows or Linux candidate installers
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -273,12 +277,13 @@ jobs:
             "baseline_revision=$baseline" >> $env:GITHUB_OUTPUT
           }
 
-      - name: Exercise Windows native writing or a retained project transition
+      - name: Exercise Windows candidate in the installed app
         shell: powershell
         env:
           CANDIDATE_REVISION: ${{ steps.candidate.outputs.revision }}
           BASELINE_REVISION: ${{ steps.candidate.outputs.baseline_revision }}
           MSI_LOCALE: ${{ matrix.msi_locale }}
+          DOSSIER_CONFIRMATION: ${{ inputs.dossier_confirmation }}
         run: |
           $arguments = @{
             InstallerDirectory = Join-Path $env:RUNNER_TEMP 'windows-candidate'
@@ -290,6 +295,7 @@ jobs:
             $arguments.BaselineInstallerDirectory = Join-Path $env:RUNNER_TEMP 'windows-baseline'
             $arguments.BaselineRevision = $env:BASELINE_REVISION
           }
+          if ($env:DOSSIER_CONFIRMATION -eq 'true') { $arguments.DossierConfirmation = $true }
           & ./desktop/scripts/smoke_windows_webview.ps1 @arguments
 
       - name: Upload native Windows candidate writing evidence
@@ -357,7 +363,12 @@ jobs:
           CANDIDATE_REVISION: ${{ steps.candidate.outputs.revision }}
           BASELINE_REVISION: ${{ steps.candidate.outputs.baseline_revision }}
           PACKAGE_KIND: ${{ matrix.package }}
+          DOSSIER_CONFIRMATION: ${{ inputs.dossier_confirmation }}
         run: |
+          if [[ "$DOSSIER_CONFIRMATION" == true && -n "$BASELINE_REVISION" ]]; then
+            echo 'Run the dossier confirmation probe without a transition baseline.' >&2
+            exit 2
+          fi
           select_package() {
             local source=$1 filename inventory="$1/desktop-artifacts-x86_64-unknown-linux-gnu.json"
             filename=$(jq -er --arg kind "linux-$PACKAGE_KIND" '
@@ -394,6 +405,9 @@ jobs:
               "$BASELINE_REVISION" "$baseline_bytes" "$baseline_digest" > "$evidence/baseline.txt"
             bash desktop/scripts/smoke_linux_transition.sh "$baseline_package" "$baseline_digest" \
               "$package" "$digest" "$evidence/transition" || status=$?
+          elif [[ "$DOSSIER_CONFIRMATION" == true ]]; then
+            bash desktop/scripts/smoke_linux_webview.sh --dossier-confirmation \
+              "$package" "$digest" "$evidence" || status=$?
           else
             bash desktop/scripts/smoke_linux_webview.sh --writing --scene-witness \
               "$package" "$digest" "$evidence" || status=$?

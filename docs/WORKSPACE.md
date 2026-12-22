@@ -349,7 +349,9 @@ Close the passage navigator to return to the same comparison selection.
 Open a passage to save a reading or add it to a dossier. Use **Review passages
 → Saved reading decisions** to see your decisions for this edition after
 the examples or manuscript have changed. If a passage needs another look,
-read the current text and save a new decision when appropriate. Use **Remove
+read the current text and save a new decision when appropriate. A decision about
+a language cue can need review when the surrounding quotation changes, even when
+the words of the paragraph stay the same. Use **Remove
 old decision** on the outdated entry to clear it from the review list. Any
 new decision and existing dossier entries stay available. See the
 [method](METHODS.md#literary-traces) and [interpretation limits](STABILITY.md#literary-traces)
@@ -791,6 +793,8 @@ Write what that beat should disclose and, optionally, which voice it belongs
 to and what effect you want to investigate. Save to retain the card with the
 project. Move cards up or down to try a different order, then either reset it
 or explicitly save it. The measurement rows keep the manuscript's order.
+Deleting a card or switching cards with an unsaved draft asks for confirmation.
+Cancel to keep the draft and the saved cards.
 
 After a change to the source or analysis, a saved card can show that it needs
 review. Open the current scene, select it in the card and save again to confirm
@@ -1418,6 +1422,9 @@ recoverable old quoted notes in place and keeps the original comment until an
 explicit edit.
 **Cancel** or Escape discards the note. Failed saves show an error and retain
 your text; pending requests disable repeated submission.
+Confirm **Remove** or **Remove all completed** before deleting markers. If the
+manuscript changes before deletion, reload the view and review the current
+markers before confirming again.
 Open the paragraph's **…** menu and choose a marker kind; this targets the exact
 source line. Programmatic access: `api.markers(text)`,
 `api.add_marker(text, kind, note, line)`, `api.resolve_marker(text,

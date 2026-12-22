@@ -158,12 +158,12 @@ def test_revision_keeps_deleted_paragraph_unlinked(store):
     assert not last["edits"]
 
 
-def _marker_choice(report):
-    group = next(group for group in report["markers"] if group["name"] == "sehe" and group["context"] == "outside")
+def _marker_choice(report, name="sehe", context="outside"):
+    group = next(group for group in report["markers"] if group["name"] == name and group["context"] == context)
     index, start, end = group["hits"][0]
     return Choice(schema_version="lixity-trace-choice/2", source=report["source_sha256"],
                   revision=report["reviews"]["revision"], analysis=report["reviews"]["analysis"],
-                  paragraph=sha256(TEXT.splitlines()[2].encode()).hexdigest(),
+                  paragraph=report["reviews"]["evidence"][index][0],
                   scope=dumps_bytes(["markers", group["kind"], group["context"], group["name"], False]).decode(),
                   index=index, start=start, end=end, role="voice", status="keep")
 
@@ -189,6 +189,63 @@ def test_trace_choice_survives_restart_and_rejects_stale_writes(store):
     later = literary_traces(store, sha256(edited.encode()).hexdigest())["reviews"]
     assert later["anchors"][1][0] == updated["items"][0]["anchor"]
     assert path.read_bytes() == saved and store.source.read_text() == edited
+
+
+def test_saved_marker_rechecks_an_unchanged_paragraph_when_quotation_context_changes(store):
+    base = "## Hafen\n\nMara dachte nach.\n\nDer Hafen riecht nach Salz.\n\nDann ging sie.\n"
+    store.source.write_text(base)
+    old_digest = store.open()["revision"]
+    initial = literary_traces(store, old_digest)
+    old = _marker_choice(initial, "riecht")
+    # Older saved scopes may contain equivalent whitespace in their JSON.
+    old = old.model_copy(update={"scope": old.scope.replace(",", ", ")})
+    saved = record_trace_choice(store, old_digest, old)
+    assert saved["queue"][0]["state"] == "current"
+
+    updated = base.replace("Mara dachte", "„Mara dachte").replace("Dann ging sie.", "Dann ging sie.“")
+    digest = store.save(store.document, old_digest, "c" * 32, updated)["revision"]
+    current = literary_traces(store, digest)
+    fresh = current["reviews"]
+    choice = _marker_choice(current, "riecht", "inside")
+    assert initial["reviews"]["anchors"][old.index] == fresh["anchors"][choice.index]
+    assert (choice.index, choice.start, choice.end) == (old.index, old.start, old.end)
+    assert fresh["queue"] == [{"item": saved["items"][0], "state": "changed", "hit": None, "candidate": old.index}]
+    assert fresh["revision"] == saved["revision"]
+    with pytest.raises(ValueError, match="Unlisted literary passage"):
+        record_trace_choice(store, digest, choice.model_copy(update={"scope": old.scope}))
+
+    both = record_trace_choice(store, digest, choice.model_copy(update={"status": "reviewed"}))
+    assert [entry["state"] for entry in both["queue"]] == ["changed", "current"]
+    discard = Discard(source=digest, analysis=fresh["analysis"], revision=both["revision"], entry=0)
+    removed = discard_trace_choice(store, digest, discard)
+    assert removed["queue"] == both["queue"][1:]
+    reopened = ManuscriptStore(store.root, store.source, language="de", project_config=store.project_config)
+    assert literary_traces(reopened, digest)["reviews"]["queue"] == removed["queue"]
+
+
+def test_saved_marker_with_current_context_can_leave_the_sample(store):
+    base = "## Hafen\n\nDer Hafen riecht nach Salz.\n\nAlles riecht nach Fisch.\n"
+    store.source.write_text(base)
+    old_digest = store.open()["revision"]
+    old = _marker_choice(literary_traces(store, old_digest), "riecht")
+    record_trace_choice(store, old_digest, old)
+
+    shifted = base.replace("Der Hafen", "Es riecht nach Regen.\n\n" * 24 + "Der Hafen")
+    digest = store.save(store.document, old_digest, "d" * 32, shifted)["revision"]
+    current = literary_traces(store, digest)
+    fresh = current["reviews"]
+    entry, = fresh["queue"]
+    assert entry["state"] == "moved"
+    group = next(group for group in current["markers"] if group["name"] == "riecht")
+    assert tuple(entry["hit"]) not in group["hits"]
+    index, start, end = entry["hit"]
+    choice = old.model_copy(update={
+        "index": index, "start": start, "end": end, "source": digest,
+        "revision": fresh["revision"], "analysis": fresh["analysis"],
+        "paragraph": fresh["evidence"][index][0], "status": "reviewed",
+    })
+    saved = record_trace_choice(store, digest, choice)
+    assert len(saved["queue"]) == 1 and saved["queue"][0]["item"]["status"] == "reviewed"
 
 
 def test_trace_choice_revalidates_projection_and_hit(store):

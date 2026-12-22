@@ -302,11 +302,21 @@ with LoopbackServer(handler) as server:
       await p.reload();
       if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
       const area = await openTraces("markers");
-      await area.locator(".lt-choice > summary").filter({hasText:expected}).first().waitFor();
+      if (expected) await area.locator(".lt-choice > summary").filter({hasText:expected}).first().waitFor();
+      return area;
     }
     await checkRevision(manuscript.replace("## Ankunft","## Ankunft\n\nRegen."),"Bewusst beibehalten");
     await checkRevision(manuscript.replace("nach Salz","nach Holz"),"Erneut prüfen");
-    const shortcut = p.locator("#trace-markers").getByRole("button",{name:"Gespeicherte Leseentscheidungen"});
+    // Both quotation marks are outside the saved marker's unchanged paragraph.
+    const quoted = manuscript.replace("## Ankunft\n\n", "## Ankunft\n\n„Mara dachte nach.\n\n")
+      .replace("\n\n---\n\n", "\n\nDann ging sie.“\n\n---\n\n");
+    const quotationMarkers = await checkRevision(quoted);
+    const markerPicker = quotationMarkers.getByRole("combobox",{name:"Fundstellen",exact:true});
+    const quotedRiecht = markerPicker.locator("option").filter({hasText:/^riecht × \d+ · Im Zitat/});
+    await markerPicker.selectOption({label:await quotedRiecht.textContent()});
+    await quotationMarkers.locator("article").filter({hasText:"Der Hafen riecht nach Salz"})
+      .locator(".lt-choice > summary").filter({hasText:"Offen"}).waitFor();
+    const shortcut = quotationMarkers.getByRole("button",{name:"Gespeicherte Leseentscheidungen"});
     await shortcut.click();
     const changedQueue = await openTraces("queue");
     const stale = changedQueue.locator('article[data-review-state="changed"]');

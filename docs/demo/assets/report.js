@@ -5151,8 +5151,19 @@ document.addEventListener("click", async function(event) {
   var kind = action.hasAttribute("data-marker-resolve") ? "resolve" :
     action.hasAttribute("data-marker-reopen") ? "reopen" :
     action.hasAttribute("data-marker-remove") ? "remove" : "remove-done";
-  if ((kind === "remove" && !window.confirm(uiLabel("marker_remove_confirm"))) ||
-      (kind === "remove-done" && !window.confirm(uiLabel("marker_remove_done_confirm")))) return;
+  var payload = {_action: kind};
+  var id = action.dataset.markerResolve || action.dataset.markerReopen || action.dataset.markerRemove;
+  if (id) payload.id = id;
+  if (kind === "remove" || kind === "remove-done") {
+    var label = kind === "remove" ? "marker_remove" : "marker_remove_done";
+    var selected = document.body.dataset;
+    payload.project_token = selected.manuscriptProjectToken;
+    payload.expected_source_sha256 = selected.manuscriptSourceSha256;
+    var confirmed = await window.LixityComponents.confirmAction(uiLabel(label + "_confirm"), uiLabel(label));
+    if (!confirmed || !action.isConnected || action.disabled ||
+        selected.manuscriptProjectToken !== payload.project_token ||
+        selected.manuscriptSourceSha256 !== payload.expected_source_sha256) return;
+  }
   action.disabled = true;
   action.setAttribute("aria-busy", "true");
   var feedback = action.parentElement.querySelector("[data-marker-resolve-feedback]");
@@ -5164,14 +5175,12 @@ document.addEventListener("click", async function(event) {
     action.after(feedback);
   }
   feedback.textContent = uiLabel("marker_saving");
-  var payload = {_action: kind};
-  var id = action.dataset.markerResolve || action.dataset.markerReopen || action.dataset.markerRemove;
-  if (id) payload.id = id;
   var data = await markerApi(payload);
   action.removeAttribute("aria-busy");
   action.disabled = Boolean(data.ok);
   feedback.className = "ctl-status " + (data.ok ? "ok" : "err");
   feedback.textContent = data.ok ? uiLabel("marker_saved") :
+    data.code === "stale-context" ? uiLabel("settings_stale_context") :
     uiFormat("marker_save_failed", {reason: data.message || uiLabel("wizard_unknown_error")});
 });
 var API = document.body.dataset.api || "";

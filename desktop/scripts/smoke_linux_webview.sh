@@ -30,6 +30,19 @@ verify_appimage_mount() {
   return 1
 }
 
+bundled_python() {
+  local runtime=/usr/lib/Lixity/runtime
+  if [[ $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then
+    # Read the candidate's bundled runtime. The app itself still starts through FUSE.
+    (
+      cd -- "$HOME"
+      "$LIXITY_QA_EXECUTABLE" --appimage-extract 'usr/lib/Lixity/runtime/*'
+    ) > "$LIXITY_QA_OUTPUT/$stage-seed.log" 2>&1 || return
+    runtime="$HOME/squashfs-root/usr/lib/Lixity/runtime"
+  fi
+  printf '%s\n' "$runtime/python/bin/python3.12"
+}
+
 if [[ ${1:-} == --probe ]]; then
   stage=$2
   sample="$scripts/../../samples/first-look.md"
@@ -43,19 +56,21 @@ if [[ ${1:-} == --probe ]]; then
     export LIXITY_LANG=en
     command=("$LIXITY_QA_EXECUTABLE" "$HOME/native-writing/lixity.toml")
   elif [[ $stage == scene ]]; then
-    runtime=/usr/lib/Lixity/runtime
-    if [[ $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then
-      # Use the same candidate's Python to seed history. The GUI launch below still requires FUSE.
-      (
-        cd -- "$HOME"
-        "$LIXITY_QA_EXECUTABLE" --appimage-extract 'usr/lib/Lixity/runtime/*'
-      ) > "$LIXITY_QA_OUTPUT/$stage-seed.log" 2>&1
-      runtime="$HOME/squashfs-root/usr/lib/Lixity/runtime"
-    fi
-    "$runtime/python/bin/python3.12" -I -B "$scripts/smoke_linux_webview.py" scene-fixture \
+    engine=$(bundled_python)
+    "$engine" -I -B "$scripts/smoke_linux_webview.py" scene-fixture \
       >> "$LIXITY_QA_OUTPUT/$stage-seed.log" 2>&1
     export LIXITY_LANG=en
     command=("$LIXITY_QA_EXECUTABLE" "$HOME/native-scene/lixity.toml")
+  elif [[ $stage == dossier ]]; then
+    LIXITY_QA_PYTHON=$(bundled_python)
+    export LIXITY_QA_PYTHON LIXITY_LANG=en
+    project="$HOME/native-dossier"
+    "$LIXITY_QA_PYTHON" -I -B "$scripts/smoke_desktop_project_transition.py" seed "$project" \
+      > "$LIXITY_QA_OUTPUT/dossier-seed.json" 2>> "$LIXITY_QA_OUTPUT/$stage-seed.log"
+    "$LIXITY_QA_PYTHON" -I -B "$scripts/smoke_linux_webview.py" dossier-state "$project" \
+      > "$LIXITY_QA_OUTPUT/dossier-before.json"
+    sample="$project/harbour-manuscript.md"
+    command=("$LIXITY_QA_EXECUTABLE" "$project/lixity.toml")
   elif [[ $stage == transition ]]; then
     export LIXITY_LANG=en
     sample="$LIXITY_QA_PROJECT/harbour-manuscript.md"
@@ -103,6 +118,12 @@ if [[ ${1:-} == --isolated ]]; then
     run_stage transition
     exit
   fi
+  if [[ $LIXITY_QA_DOSSIER == 1 ]]; then
+    result=0
+    run_stage dossier || result=$?
+    printf 'Lixity installed dossier confirmation exit: %s\n' "$result" > "$LIXITY_QA_OUTPUT/result.txt"
+    exit "$result"
+  fi
 
   control=0
   lixity=0
@@ -126,6 +147,7 @@ fi
 
 writing=0
 scene=0
+dossier=0
 project=
 while [[ ${1:-} == --writing || ${1:-} == --scene-witness ]]; do
   if [[ $1 == --writing ]]; then
@@ -135,8 +157,13 @@ while [[ ${1:-} == --writing || ${1:-} == --scene-witness ]]; do
   fi
   shift
 done
+if [[ ${1:-} == --dossier-confirmation ]]; then
+  [[ $writing == 0 && $scene == 0 ]] || { echo 'Run the dossier confirmation probe separately.' >&2; exit 2; }
+  dossier=1
+  shift
+fi
 if [[ ${1:-} == --retained-project ]]; then
-  [[ $writing == 0 && $scene == 0 && -n ${2:-} && -f $2/lixity.toml &&
+  [[ $writing == 0 && $scene == 0 && $dossier == 0 && -n ${2:-} && -f $2/lixity.toml &&
     -f $2/harbour-manuscript.md && -f $2/desktop-transition-receipt.json ]] || {
     echo 'Expected a prepared synthetic project for the package transition.' >&2
     exit 2
@@ -148,6 +175,7 @@ fi
 if [[ $# -ne 3 || ! -f $1 || ( $1 != *.deb && $1 != *.AppImage ) || ! $2 =~ ^[a-f0-9]{64}$ ]]; then
   echo "Usage: $0 [--writing] [--scene-witness] INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
   echo "       $0 --retained-project PROJECT INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
+  echo "       $0 --dossier-confirmation INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
   exit 2
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 || $EUID == 0 ]]; then
@@ -194,5 +222,5 @@ output=$(realpath -- "$3")
 sudo unshare --net -- bash -euc '
   ip link set lo up
   exec runuser -u "$1" -- env LIXITY_QA_OUTPUT="$2" LIXITY_QA_TEMP="$3" \
-    LIXITY_QA_EXECUTABLE="$4" LIXITY_QA_PROJECT="$8" bash "$5" --isolated "$6" "$7"
-' qa "$(id -un)" "$output" "$temp" "$executable" "$scripts/smoke_linux_webview.sh" "$writing" "$scene" "$project"
+    LIXITY_QA_EXECUTABLE="$4" LIXITY_QA_PROJECT="$8" LIXITY_QA_DOSSIER="$9" bash "$5" --isolated "$6" "$7"
+' qa "$(id -un)" "$output" "$temp" "$executable" "$scripts/smoke_linux_webview.sh" "$writing" "$scene" "$project" "$dossier"

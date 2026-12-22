@@ -332,6 +332,11 @@ hosted build provenance attestations:
   evidence in both versions. AppImage opens the project with each exact
   bundle. For two builds of the same version, the runner also restores the
   earlier build and checks a saved reading in all three launches.
+  Select `dossier_confirmation=true` with a Windows or Linux candidate run
+  to verify withdrawal in its installed WebView. Leave the transition
+  baseline empty. The probe opens and cancels the dialog before confirming
+  withdrawal. It checks the original dossier revision, its text link and the
+  manuscript, settings and saved reading on disk.
   [Desktop checks workflow](../.github/workflows/desktop.yml)
 - The desktop release build targets all four rows. Apple jobs sign the app
   before creating its DMG and smoke-test the runtime from the mounted image.

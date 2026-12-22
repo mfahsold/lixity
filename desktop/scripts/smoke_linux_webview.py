@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -283,6 +284,110 @@ def _scene_journey(wait_for: Any, click: Any, verify_witness: Any) -> None:
     print(json.dumps({"scene_witness_returned_to_split": True}), flush=True)
 
 
+def _dossier_state(project: Path) -> dict[str, Any]:
+    # This mode runs under the bundled Python, not the AT-SPI observer's Python.
+    from lixity.research import api
+    from lixity.research.repository import Repository
+    from lixity.trace_reviews import review_path
+
+    seed = json.loads((project / "desktop-transition-receipt.json").read_bytes())["state"]
+    dossier_id, revision = seed["dossier_id"], seed["dossier_revision"]
+    source = seed["source"]
+    snapshot = Repository(project).snapshot()
+    history = api.get_dossier(project, dossier_id, revision=revision)
+    evidence = api.dossier_manuscript_evidence(project, dossier_id, manuscript=project / source)
+    link, = [item for item in evidence["quote_links"] if item["link_id"] == seed["evidence_link_id"]]
+    return {
+        "snapshot": snapshot.digest,
+        "archive": {
+            path.relative_to(project).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in (project / "research").rglob("*") if path.is_file()
+        },
+        "protected": {
+            path: hashlib.sha256((project / path).read_bytes()).hexdigest()
+            for path in (source, "lixity.toml", review_path(source))
+        },
+        "history": {
+            **{key: history[key] for key in ("title", "body", "revision")},
+            "availability": history.get("availability", "active"),
+        },
+        "evidence": {key: link[key] for key in ("link_id", "anchor", "anchor_state")},
+        "active_ids": sorted(item["id"] for item in api.list_dossiers(project)["dossiers"]),
+        "records": sorted((item.id, item.revision) for item in snapshot.records.values()
+                          if item.kind != "tombstone"),
+        "tombstones": [
+            {"id": item.target_ref.id, "revision": item.target_ref.revision,
+             "kind": item.target_kind, "operation": item.operation}
+            for item in snapshot.records.values() if item.kind == "tombstone"
+        ],
+        "audit_ok": api.audit(project)["ok"],
+    }
+
+
+def _dossier_journey(wait_for: Any, click: Any, output: Path, project: Path) -> None:
+    seed = json.loads((project / "desktop-transition-receipt.json").read_bytes())["state"]
+    before = json.loads((output / "dossier-before.json").read_bytes())
+    title = before["history"]["title"]
+    withdraw = "Withdraw dossier"
+    question = f"Withdraw “{title}” from the active list?"
+
+    def observe_state(name: str) -> dict[str, Any]:
+        result = subprocess.run(  # noqa: S603 - checksum-verified bundled Python, synthetic fixture path
+            [os.environ["LIXITY_QA_PYTHON"], "-I", "-B", str(Path(__file__).resolve()),
+             "dossier-state", str(project)],
+            stdout=subprocess.PIPE, timeout=15, check=True,
+        )
+        (output / f"dossier-{name}.json").write_bytes(result.stdout)
+        return json.loads(result.stdout)
+
+    def open_confirmation(name: str) -> Any:
+        trigger = wait_for(f"dossier-{name}-trigger", withdraw, button=True, bring_into_view=True)
+        trigger.queryComponent().grabFocus()
+        wait_for(f"dossier-{name}-trigger-focused", withdraw, button=True, focused=True)
+        _keyboard("key", "--clearmodifiers", "Return")
+        return wait_for(f"dossier-{name}-prompt", question, prefix=True, role_name="dialog")
+
+    click(wait_for("dossier-research", "Research", exact=True, role_name="page tab"))
+    click(wait_for("dossier-tab", "Dossiers", exact=True, role_name="page tab"))
+    wait_for("dossier-target", title, exact=True, bring_into_view=True)
+    click(wait_for("dossier-details", "View details", exact=True, bring_into_view=True))
+
+    dialog = open_confirmation("first")
+    cancel = wait_for("dossier-cancel-focused", "Cancel", button=True, focused=True, scope=dialog)
+    if observe_state("held") != before:
+        raise AssertionError("Opening the dossier confirmation changed the project")
+    click(cancel)
+    wait_for("dossier-cancel-return", withdraw, button=True, focused=True)
+    if observe_state("cancelled") != before:
+        raise AssertionError("Cancelling dossier withdrawal changed the project")
+
+    dialog = open_confirmation("second")
+    wait_for("dossier-confirm-default", "Cancel", button=True, focused=True, scope=dialog)
+    if observe_state("held-again") != before:
+        raise AssertionError("Reopening dossier confirmation changed the project")
+    click(wait_for("dossier-explicit-confirm", withdraw, button=True, scope=dialog))
+    wait_for("dossier-active-list", "No dossiers yet.")
+    after = observe_state("confirmed")
+    expected_tombstone = {"id": seed["dossier_id"], "revision": seed["dossier_revision"],
+                          "kind": "dossier", "operation": "withdraw"}
+    head = "research/HEAD.json"
+    immutable = {path: digest for path, digest in before["archive"].items() if path != head}
+    if not (
+        before["active_ids"] == [seed["dossier_id"]] and not before["tombstones"]
+        and before["evidence"]["anchor_state"] == "resolved" and before["audit_ok"]
+        and after["snapshot"] != before["snapshot"] and after["tombstones"] == [expected_tombstone]
+        and after["archive"][head] != before["archive"][head]
+        and all(after["archive"].get(path) == digest for path, digest in immutable.items())
+        and after["protected"] == before["protected"] and after["records"] == before["records"]
+        and after["history"] == {**before["history"], "availability": "withdrawn"}
+        and after["evidence"] == before["evidence"] and not after["active_ids"] and after["audit_ok"]
+    ):
+        raise AssertionError("Confirmed withdrawal did not preserve the exact dossier revision and linked evidence")
+    print(json.dumps({"dossier_hold_and_cancel_preserved_bytes": True,
+                      "only_target_withdrawn": seed["dossier_id"],
+                      "retained_evidence_link": seed["evidence_link_id"]}), flush=True)
+
+
 def _observe(stage: str, output: Path, sample: Path) -> None:
     import gi
     import pyatspi
@@ -336,14 +441,15 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
     def wait_for_visible(
         name: str, label: str, *, button: bool = False, exact: bool = False, prefix: bool = False,
         focused: bool = False, editor: bool = False, highlight: bool = False, pressed: bool | None = None,
-        role_name: str | None = None, bring_into_view: bool = False,
+        role_name: str | None = None, bring_into_view: bool = False, scope: Any = None,
     ) -> Any:
         # Icons can paint fewer pixels than the stock control's visibility test requires.
-        check_pixels = highlight or stage in ("control", "lixity", "transition")
+        check_pixels = highlight or stage in ("control", "lixity", "transition", "dossier")
         deadline = time.monotonic() + 25
         rows = []
         while time.monotonic() < deadline:
-            rows = list(_descendants(pyatspi.Registry.getDesktop(0)))
+            root = pyatspi.Registry.getDesktop(0) if scope is None else scope
+            rows = list(_descendants(root))
             for _, role, accessible_text, node in rows:
                 text = accessible_text
                 if highlight:
@@ -466,6 +572,9 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
     if stage == "scene":
         _scene_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), verify_scene_witness)
         return
+    if stage == "dossier":
+        _dossier_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), output, sample.parent)
+        return
     if stage == "transition":
         expected = sample.read_bytes()
         passage = re.search(r"^## .+\n\n([^\n]+)", expected.decode(), re.MULTILINE)
@@ -501,5 +610,7 @@ if __name__ == "__main__":
         _create_writing_fixture()
     elif sys.argv[1:] == ["scene-fixture"]:
         _create_scene_fixture()
+    elif len(sys.argv) == 3 and sys.argv[1] == "dossier-state":
+        print(json.dumps(_dossier_state(Path(sys.argv[2]))))
     else:
         _observe(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]))

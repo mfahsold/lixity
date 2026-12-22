@@ -13,6 +13,7 @@ from .io import FileUtils
 from .language import ResolvedLanguage, compile_pattern, compile_word_pattern
 from .manuscript_editing import ManuscriptStore
 from .models import CorpusConfig
+from .paragraph_evidence import LayerEvidence, ParagraphEvidence
 from .pipeline import profile_document, resolve_document_config
 from .research.repository import ResearchConflictError
 from .revision_passages import revision_passages
@@ -22,7 +23,9 @@ from .style_profile import ParagraphProfile
 from .terms import derive_manuscript_term_occurrences, parse_terms
 from .trace_reviews import (
     Choice,
+    Decision,
     Discard,
+    SavedScopeMatcher,
     discard_outdated_choice,
     review_data,
     save_verified_choice,
@@ -35,6 +38,7 @@ CONTEXT_TERMS = 5
 MAX_GROUPS = 100
 MAX_EXAMPLES = 12
 METRICS = ("tokens", "asl", "staccato_pct", "filter_density", "sensory_density", "mattr", "start_entropy")
+MARKER_KINDS = ("filter", "sensory", "modal")
 Hit = tuple[int, int, int]
 Index = dict[str, list[Hit]]
 
@@ -152,17 +156,44 @@ def _configured(store: ManuscriptStore, config: CorpusConfig, paragraphs: list[P
     return groups
 
 
-def _markers(paragraphs: list[ParagraphProfile], evidence: dict[int, Any]) -> list[dict[str, Any]]:
+def _marker_context(dialogue: LayerEvidence, start: int, end: int) -> str:
+    if any(q["start"] <= start and q["end"] >= end for q in dialogue["spans"]):
+        return "inside"
+    return "unknown" if dialogue["count"] is None else "outside"
+
+
+def _saved_marker_matcher(paragraphs: list[ParagraphProfile], evidence: dict[int, ParagraphEvidence]) -> SavedScopeMatcher:
+    """Recheck marker scopes against full evidence, including unsampled occurrences."""
+    def matches(item: Decision, index: int) -> bool:
+        try:
+            scope = _json.loads(item.scope)
+        except (ValueError, RecursionError):
+            return True
+        if not isinstance(scope, list) or len(scope) != 5 or scope[0] != "markers":
+            return True
+        _, kind, context, name, configured = scope
+        if kind not in MARKER_KINDS or context not in ("inside", "outside", "unknown") or configured is not False:
+            return True
+        layers = evidence[index]["layers"]
+        start, end = item.start, item.end
+        return (
+            name == paragraphs[index].text[start:end].lower()
+            and _marker_context(layers["dialogue"], start, end) == context
+            and any(span["start"] == start and span["end"] == end for span in layers[kind]["spans"])
+        )
+
+    return matches
+
+
+def _markers(paragraphs: list[ParagraphProfile], evidence: dict[int, ParagraphEvidence]) -> list[dict[str, Any]]:
     groups: dict[tuple[str, str, str], list[Hit]] = defaultdict(list)
     for i, p in enumerate(paragraphs):
         layers = evidence[i]["layers"]
         dialogue = layers["dialogue"]
-        for kind in ("filter", "sensory", "modal"):
+        for kind in MARKER_KINDS:
             for span in layers[kind]["spans"]:
                 a, b = span["start"], span["end"]
-                context = "unknown" if dialogue["count"] is None else "outside"
-                if any(q["start"] <= a and q["end"] >= b for q in dialogue["spans"]):
-                    context = "inside"
+                context = _marker_context(dialogue, a, b)
                 groups[kind, context, p.text[a:b].lower()].append((i, a, b))
     return [dict(_group(name, hits, paragraphs), context=context, kind=kind)
             for (kind, context, name), hits in sorted(groups.items(), key=lambda pair: -len(pair[1]))]
@@ -192,7 +223,7 @@ def _scene_rows(text: str, config: CorpusConfig, settings: Any,
 
 
 def _catalogue(store: ManuscriptStore, config: CorpusConfig, language: ResolvedLanguage,
-               paragraphs: list[ParagraphProfile], evidence: dict[int, Any], digest: str,
+               paragraphs: list[ParagraphProfile], evidence: dict[int, ParagraphEvidence], digest: str,
                last: int | None) -> dict[str, list[dict[str, Any]]]:
     frames, words = _lexical(paragraphs, language)
     configured = _configured(store, config, paragraphs, digest)
@@ -230,10 +261,11 @@ def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *
     if not isinstance(scope, list) or len(scope) != 5 or scope[0] not in ("patterns", "markers", "motifs", "ending"):
         raise ValueError("Invalid literary review scope")
     config, language = resolve_document_config(text, store.language, project_config=store.project_config)
-    evidence: dict[int, Any] = {}
+    evidence: dict[int, ParagraphEvidence] = {}
     paragraphs, chapters = profile_document(
         text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True)
-    current = review_data(store, paragraphs, expected)
+    matches_scope = _saved_marker_matcher(paragraphs, evidence)
+    current = review_data(store, paragraphs, expected, matches_scope=matches_scope)
     if not current["available"] or choice.analysis != current["analysis"]:
         raise ResearchConflictError("Refresh the literary evidence")
     if choice.revision != current["revision"]:
@@ -257,7 +289,8 @@ def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *
         groups = _catalogue(store, config, language, paragraphs, evidence, expected, last)
         if not _contains_choice(choice, scope, groups[scope[0]]):
             raise ValueError("Unlisted literary passage")
-    return save_verified_choice(store, choice, paragraphs, settings=settings, verify_context=verify_context)
+    return save_verified_choice(store, choice, paragraphs, settings=settings, verify_context=verify_context,
+                                matches_scope=matches_scope)
 
 
 def discard_trace_choice(store: ManuscriptStore, expected: str, discard: Discard, *,
@@ -266,8 +299,10 @@ def discard_trace_choice(store: ManuscriptStore, expected: str, discard: Discard
     settings = read_explicit_project_config(store.root)
     text = _review_source(store, expected, discard.source)
     config, _ = resolve_document_config(text, store.language, project_config=store.project_config)
-    paragraphs, _ = profile_document(text, config, FingerprintThresholds(), include_reader_details=True)
-    return discard_outdated_choice(store, discard, paragraphs, settings=settings, verify_context=verify_context)
+    evidence: dict[int, ParagraphEvidence] = {}
+    paragraphs, _ = profile_document(text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True)
+    return discard_outdated_choice(store, discard, paragraphs, settings=settings, verify_context=verify_context,
+                                   matches_scope=_saved_marker_matcher(paragraphs, evidence))
 
 
 def literary_traces(store: ManuscriptStore, expected: str, base: str | None = None) -> dict[str, Any]:
@@ -287,7 +322,7 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
         if prior is not None:
             result["passages"] = revision_passages(prior, text, config, language)
         return result
-    evidence: dict[int, Any] = {}
+    evidence: dict[int, ParagraphEvidence] = {}
     trends: list[dict[str, int]] = []
     paragraphs, chapters = profile_document(
         text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True, _reader_trends=trends)
@@ -297,7 +332,7 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
     last = chapters[-1].num if chapters else None
     result.update(
         metrics=_metrics(text, config),
-        reviews=review_data(store, paragraphs, digest),
+        reviews=review_data(store, paragraphs, digest, matches_scope=_saved_marker_matcher(paragraphs, evidence)),
         revisions=[row for row in reversed(revisions) if row["revision"] != digest],
         chapters=[{"n": ch.num, "title": ch.title, "words": ch.words, "asl": ch.asl if totals[ch.num]["asl"] else None,
                    "short": (100 * totals[ch.num]["short"] / totals[ch.num]["asl"]

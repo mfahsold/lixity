@@ -60,6 +60,9 @@ class Decision(PassageChoice):
     location: Digest
 
 
+SavedScopeMatcher = Callable[[Decision, int], bool]
+
+
 class Reviews(StrictModel):
     schema_version: Literal["lixity-trace-reviews/1"] = "lixity-trace-reviews/1"
     items: list[Decision] = Field(default_factory=list, max_length=10000)
@@ -114,7 +117,8 @@ def _resolve_saved(item: Decision, source_digest: str, anchors: list[tuple[str, 
 
 
 def _review_payload(state: Reviews, source_digest: str, anchors: list[tuple[str, str]],
-                    paragraphs: list[ParagraphProfile]) -> dict[str, Any]:
+                    paragraphs: list[ParagraphProfile], *,
+                    matches_scope: SavedScopeMatcher | None = None) -> dict[str, Any]:
     serialized = state.model_dump()
     items = serialized["items"]
     by_anchor: dict[str, list[int]] = defaultdict(list)
@@ -126,11 +130,14 @@ def _review_payload(state: Reviews, source_digest: str, anchors: list[tuple[str,
     queue: list[QueueEntry] = []
     for item, payload in zip(state.items, items, strict=True):
         status, hit, candidate = _resolve_saved(item, source_digest, anchors, by_anchor, by_location, lengths)
+        if hit is not None and matches_scope is not None and not matches_scope(item, hit[0]):
+            status, candidate, hit = "changed", hit[0], None
         queue.append({"item": payload, "state": status, "hit": hit, "candidate": candidate})
     return {"available": True, "items": items, "queue": queue, "revision": _hash(serialized)}
 
 
-def review_data(store: ManuscriptStore, paragraphs: list[ParagraphProfile], source_digest: str) -> dict[str, Any]:
+def review_data(store: ManuscriptStore, paragraphs: list[ParagraphProfile], source_digest: str, *,
+                matches_scope: SavedScopeMatcher | None = None) -> dict[str, Any]:
     anchors = _anchors(paragraphs)
     identities = [paragraph_identity(p) for p in paragraphs]
     try:
@@ -138,7 +145,7 @@ def review_data(store: ManuscriptStore, paragraphs: list[ParagraphProfile], sour
     except (OSError, ValueError):
         saved = {"available": False, "items": [], "queue": [], "revision": None}
     else:
-        saved = _review_payload(state, source_digest, anchors, paragraphs)
+        saved = _review_payload(state, source_digest, anchors, paragraphs, matches_scope=matches_scope)
     return {**saved, "anchors": anchors, "analysis": _analysis_digest(store, anchors),
             "evidence": [(item["paragraph_sha256"], item["start_line"]) for item in identities]}
 
@@ -173,7 +180,8 @@ def _update_reviews(store: ManuscriptStore, request: Choice | Discard, update: C
 
 
 def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: list[ParagraphProfile],
-                         *, settings: dict[str, Any], verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
+                         *, settings: dict[str, Any], verify_context: Callable[[], None] | None = None,
+                         matches_scope: SavedScopeMatcher | None = None) -> dict[str, Any]:
     """Persist a choice whose catalogue or saved evidence has already been checked."""
     if choice.index >= len(paragraphs) or not choice.start < choice.end <= len(paragraphs[choice.index].text):
         raise ValueError("Invalid literary passage")
@@ -199,11 +207,12 @@ def save_verified_choice(store: ManuscriptStore, choice: Choice, paragraphs: lis
         return Reviews(items=[*items, decision])
 
     updated = _update_reviews(store, choice, update, settings=settings, verify_context=verify_context)
-    return _review_payload(updated, choice.source, anchors, paragraphs)
+    return _review_payload(updated, choice.source, anchors, paragraphs, matches_scope=matches_scope)
 
 
 def discard_outdated_choice(store: ManuscriptStore, discard: Discard, paragraphs: list[ParagraphProfile],
-                            *, settings: dict[str, Any], verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
+                            *, settings: dict[str, Any], verify_context: Callable[[], None] | None = None,
+                            matches_scope: SavedScopeMatcher | None = None) -> dict[str, Any]:
     """Remove only the unverified entry selected in the displayed review state."""
     anchors = _anchors(paragraphs)
     if discard.analysis != _analysis_digest(store, anchors):
@@ -214,10 +223,10 @@ def discard_outdated_choice(store: ManuscriptStore, discard: Discard, paragraphs
         if index >= len(state.items):
             raise ValueError("Unknown literary decision")
         selected = Reviews(items=[state.items[index]])
-        entry = _review_payload(selected, discard.source, anchors, paragraphs)["queue"][0]
+        entry = _review_payload(selected, discard.source, anchors, paragraphs, matches_scope=matches_scope)["queue"][0]
         if entry["hit"] is not None:
             raise ValueError("Only outdated literary decisions can be discarded")
         return Reviews(items=state.items[:index] + state.items[index + 1:])
 
     updated = _update_reviews(store, discard, update, settings=settings, verify_context=verify_context)
-    return _review_payload(updated, discard.source, anchors, paragraphs)
+    return _review_payload(updated, discard.source, anchors, paragraphs, matches_scope=matches_scope)

@@ -566,6 +566,10 @@ token to read a prior entry even when the stored token differs.
 - `POST /api/marker-reopen`: `{"id": "m-abcd1234"}`
 - `POST /api/marker-remove`: `{"id": "m-abcd1234"}` (deletes the line; later line anchors shift)
 - `POST /api/marker-remove-done`: `{}` (explicit cleanup of every completed marker)
+  The workbench sends `project_token` and `expected_source_sha256` for both
+  removals. When supplied, they must match the selected manuscript context
+  and the exact source bytes. Stale values return HTTP 409 with
+  `code: "stale-context"` before the file changes.
 - `POST /api/excerpt`: `{"project_token": "…", "expected_source_sha256": "…",
   "selection": {"kind": "paragraph", "paragraph": 3},
   "options": {"context": 1, "marks": ["markers"], "format": "json"}}`.
