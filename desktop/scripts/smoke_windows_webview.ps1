@@ -195,8 +195,10 @@ function Send-Focused($Control, [string]$Keys) {
 }
 
 function Invoke-Control([string]$Id = '', [string]$Name = '', [switch]$MatchPrefix, [switch]$Expand,
-    $Container) {
-    $node = Wait-For "$Id $Name" { Find-Control $Id $Name -Action -MatchPrefix:$MatchPrefix -Container $Container }
+    $Container, [switch]$Button) {
+    $node = Wait-For "$Id $Name" {
+        Find-Control $Id $Name -Action -MatchPrefix:$MatchPrefix -Container $Container -Button:$Button
+    }
     if ($Expand) {
         $pattern = $null
         if ($node.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
@@ -698,7 +700,7 @@ function Test-LiteraryReview {
     $null = Wait-For 'the saved literary dossier draft to close' { !(Find-Control -Id 'research-revision-field-body') }
 
     $result.stage = 'return from the saved dossier to its original manuscript passage'
-    Invoke-Control -Name 'Dossier' -Container $motifs
+    Invoke-Control -Name 'Dossier' -Container $motifs -Button
     $dossier = Wait-For 'the saved observation in the linked dossier' {
         $panel = Find-Control -Id 'workspace-reader-panel'
         if ($panel -and (Test-LiteraryText $panel 'Keep intentionally')) { return $panel }
