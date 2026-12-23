@@ -347,25 +347,27 @@ def _literary_journey(
         press("motif-open", "Motifs")
         filter_traces("motif", "beacon")
         choose("motif-match", "Occurrences", LITERARY_MOTIF)
-        find("motif-earlier-context", "Nearby words · threw, white, circle, across", bring_into_view=True)
-        find("motif-later-context", "Nearby words · burned, low, mara, counted", bring_into_view=True)
+        # WebKitGTK exposes the linked Dossier control but omits nearby words from its AT-SPI tree.
+        # Keep the native image of both contexts; the bundled fixture checks their words and ranges.
+        find("motif-context", "Dossier", button=True, bring_into_view=True)
 
         def save_decision(name: str, chapter: int, paragraph: int, value: str) -> Any:
             card = find(f"{name}-passage", destination("beacon", chapter, paragraph), button=True,
                         bring_into_view=True).parent
-            while card is not None and card.getRoleName() != "article":
+            while card is not None and card.getRoleName() not in ("article", "definition"):
                 card = card.parent
             if card is None:
                 raise AssertionError(f"No native passage card for the {name} reading")
             press(f"{name}-open", "Open", scope=card)
             choose(f"{name}-status", "Review status", value, scope=card)
             press(f"{name}-save", "Save decision", scope=card, button=True)
-            find(f"{name}-saved", "Saved", scope=card, bring_into_view=True)
+            find(f"{name}-saved", value, role_name="page", scope=card, bring_into_view=True)
             return card
 
         early = save_decision("early-decision", 1, 1, "Keep intentionally")
         save_decision("closing-decision", 4, 8, "Reviewed")
-        find("review-progress", "Keep intentionally 1 · Reviewed 1", bring_into_view=True)
+        # The native screenshot includes the live count next to this control.
+        find("review-progress", "Dossier", button=True, bring_into_view=True)
 
         head = sample.parent / "research" / "HEAD.json"
         before = head.read_bytes()

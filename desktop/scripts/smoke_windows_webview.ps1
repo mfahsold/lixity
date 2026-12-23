@@ -522,11 +522,25 @@ function Open-LiterarySection([string]$Id, [string]$Workflow, [string]$Section, 
     return Wait-For "the $Disclosure disclosure in WebView2" { Find-Control -Id "trace-$Id" }
 }
 
+function Focus-LiteraryControl([string]$Name, $Pane) {
+    return Wait-For "verified focus on $Name in the literary review" {
+        if (!(Current-WindowIsForeground)) { return }
+        $node = Find-Control -Name $Name -Action -Container $Pane
+        if (!$node) { return }
+        $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+        if (!$focused -or ![System.Windows.Automation.Automation]::Compare($node, $focused)) {
+            try { $node.SetFocus() }
+            catch [System.Management.Automation.MethodInvocationException] { return }
+            # The WebView2 provider can publish the focused node after SetFocus returns.
+            $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+        }
+        if ($focused -and [System.Windows.Automation.Automation]::Compare($node, $focused)) { return $node }
+    }
+}
+
 function Filter-LiteraryTraces($Pane, [string]$Query) {
-    $filter = Wait-For 'the trace search field' { Find-Control -Name 'Filter traces' -Action -Container $Pane }
-    $filter.SetFocus()
-    Send-Focused $filter '^a'
-    Send-Focused $filter $Query
+    $filter = Focus-LiteraryControl 'Filter traces' $Pane
+    Send-Focused $filter ('^a' + $Query)
 }
 
 function Get-LiterarySelection($Control) {
@@ -541,12 +555,16 @@ function Get-LiterarySelection($Control) {
     }
 }
 
-function Select-LiteraryOption($Control, [string]$Option, [string]$Keys) {
-    if ((Get-LiterarySelection $Control) -cne $Option) {
-        $Control.SetFocus()
-        Send-Focused $Control $Keys
+function Select-LiteraryOption($Pane, [string]$Name, [string]$Option, [string]$Keys) {
+    $control = Wait-For "the $Name selector" { Find-Control -Name $Name -Action -Container $Pane }
+    if ((Get-LiterarySelection $control) -cne $Option) {
+        $control = Focus-LiteraryControl $Name $Pane
+        if ((Get-LiterarySelection $control) -cne $Option) { Send-Focused $control $Keys }
     }
-    $null = Wait-For "the selected option $Option" { (Get-LiterarySelection $Control) -ceq $Option }
+    $null = Wait-For "the selected option $Option" {
+        $current = Find-Control -Name $Name -Action -Container $Pane
+        $current -and (Get-LiterarySelection $current) -ceq $Option
+    }
 }
 
 function Test-LiteraryText($Pane, [string]$Text, [switch]$Visible) {
@@ -579,10 +597,7 @@ function Find-LiteraryCard($Pane, [string]$PassageButton, [string]$ControlName) 
 function Save-LiteraryDecision($Pane, [string]$PassageButton, [string]$Status, [string]$Keys) {
     $card = Wait-For 'the identified open motif reading' { Find-LiteraryCard $Pane $PassageButton 'Open' }
     Invoke-Control -Name 'Open' -Expand -Container $card
-    $review = Wait-For 'the motif review status field' {
-        Find-Control -Name 'Review status' -Action -Container $card
-    }
-    Select-LiteraryOption $review $Status $Keys
+    Select-LiteraryOption $card 'Review status' $Status $Keys
     Invoke-Control -Name 'Save decision' -Container $card
     $null = Wait-For "the persisted $Status motif reading" { Find-Control -Name $Status -Action -Container $card }
     return $card
@@ -614,49 +629,43 @@ function Test-LiteraryReview {
     $script:windowTitle = "The Harbour Light $([char]0x2014) Lixity"
     $config = Join-Path $project 'lixity.toml'
     $dot = [char]0x00b7
-    $times = [char]0x00d7
     $ellipsis = [char]0x2026
     $arrow = [char]0x2192
+    $paragraph = [char]0x00b6
     $early = 'The beacon threw a white circle across the wet stone.'
     $closing = 'The beacon burned low while Mara counted the boats home.'
-    $earlyButton = "Show in manuscript $dot beacon $dot Chapters 1 $dot "
-    $closingButton = "Show in manuscript $dot beacon $dot Chapters 4 $dot "
+    $earlyButton = "Show in manuscript $dot beacon $dot Chapters 1 $dot $paragraph 1"
+    $closingButton = "Show in manuscript $dot beacon $dot Chapters 4 $dot $paragraph 8"
 
     $result.stage = 'open phrase patterns in the installed WebView'
     $result.webview = Start-VerifiedDesktop $config $ExpectedRevision
     $firstPid = $appProcess.Id
     $patterns = Open-LiterarySection 'patterns' 'Explore patterns' 'Motifs & repetition' 'Phrase patterns'
     Filter-LiteraryTraces $patterns 'ropes'
-    $patternPicker = Wait-For 'the variable phrase catalogue' {
-        Find-Control -Name 'Occurrences' -Action -Container $patterns
-    }
-    Select-LiteraryOption $patternPicker "harbour $ellipsis ropes $times 2" '{HOME}'
     $null = Wait-For 'the two variable phrase examples' {
-        (Test-LiteraryText $patterns 'harbour kept ropes') -and
-        (Test-LiteraryText $patterns 'harbour kept three spare ropes')
+        (Find-Control -Name "Show in manuscript $dot harbour $ellipsis ropes $dot Chapters 1 $dot $paragraph 2" `
+            -Action -Container $patterns) -and
+            (Test-LiteraryText $patterns 'harbour kept ropes') -and
+            (Test-LiteraryText $patterns 'harbour kept three spare ropes')
     }
     Save-WindowCapture 'literary-patterns'
     Filter-LiteraryTraces $patterns 'salt dried'
     $null = Wait-For 'the adjacent repeated phrase' {
-        $picker = Find-Control -Name 'Occurrences' -Action -Container $patterns
-        $picker -and (Get-LiterarySelection $picker) -ceq "salt dried $times 2"
-    }
-    if (!(Test-LiteraryText $patterns 'Salt dried on the landing') -or
-        !(Test-LiteraryText $patterns 'Salt dried on her sleeves')) {
-        throw 'The repeated phrase did not expose both exact examples in WebView2.'
+        (Find-Control -Name "Show in manuscript $dot salt dried $dot Chapters 1 $dot $paragraph 2" `
+            -Action -Container $patterns) -and
+            (Test-LiteraryText $patterns 'Salt dried on the landing') -and
+            (Test-LiteraryText $patterns 'Salt dried on her sleeves')
     }
 
     $result.stage = 'compare the closing echo in the installed WebView'
     $ending = Open-LiterarySection 'ending' 'Explore patterns' 'Scenes & style registers' 'Ending echoes'
-    Filter-LiteraryTraces $ending 'beacon'
     $null = Wait-For 'the early and closing beacon passages beside each other' {
         (Test-LiteraryText $ending $early) -and (Test-LiteraryText $ending $closing)
     }
-    Read-LiteraryPassage $ending $closingButton "beacon $dot " $closing 'literary-ending'
+    Read-LiteraryPassage $ending $closingButton "beacon $dot 2 / 2" $closing 'literary-ending'
 
     $result.stage = 'save planned motif readings and the dossier observation'
     $motifs = Open-LiterarySection 'motifs' 'Explore patterns' 'Motifs & repetition' 'Motifs'
-    Filter-LiteraryTraces $motifs 'beacon'
     $null = Wait-For 'the nearby-word context of both beacon passages' {
         (Test-LiteraryText $motifs 'Nearby words') -and
         (Test-LiteraryText $motifs 'white') -and (Test-LiteraryText $motifs 'counted') -and
@@ -668,10 +677,7 @@ function Test-LiteraryReview {
         (Test-LiteraryText $motifs 'Keep intentionally 1') -and (Test-LiteraryText $motifs 'Reviewed 1')
     }
     Invoke-Control -Name 'Add to dossier' -Container $earlyCard
-    $dossierPicker = Wait-For 'the existing dossier picker' {
-        Find-Control -Name 'Dossier' -Action -Container $earlyCard
-    }
-    Select-LiteraryOption $dossierPicker 'Harbour notes' '{HOME}'
+    Select-LiteraryOption $earlyCard 'Dossier' 'Harbour notes' '{HOME}'
     Invoke-Control -Name 'Add to dossier' -Container $earlyCard
     Invoke-Control -Name 'Edit dossier text'
     $null = Wait-For 'the exact observation in the staged dossier body' {
@@ -682,7 +688,7 @@ function Test-LiteraryReview {
                 $value.Current.Value.Contains('Keep intentionally') -and $value.Current.Value.Contains('Lixity/2')
         }
     }
-    Invoke-Control 'research-revision-save' 'Save new version'
+    Invoke-Control 'research-revision-save' 'Save dossier version'
     $null = Wait-For 'the saved literary dossier draft to close' { !(Find-Control -Id 'research-revision-field-body') }
 
     $result.stage = 'return from the saved dossier to its original manuscript passage'
@@ -691,7 +697,6 @@ function Test-LiteraryReview {
         $panel = Find-Control -Id 'workspace-reader-panel'
         if ($panel -and (Test-LiteraryText $panel 'Keep intentionally')) { return $panel }
     }
-    $paragraph = [char]0x00b6
     $dossierButton = "Show in manuscript $dot $paragraph 1"
     Read-LiteraryPassage $dossier $dossierButton "beacon $dot 1 / 1" $early 'literary-dossier-return'
     Invoke-Control -Id 'workspace-reader-close'
@@ -703,12 +708,14 @@ function Test-LiteraryReview {
         ([string](Get-LiterarySelection $chapter)).StartsWith("2 $dot The Pump House $dot ")
     }
     $alignment = "Possible scene alignment $dot 1 $arrow 1 + 2"
-    $scope = Wait-For 'the scene alignment selector' { Find-Control -Name 'Compare by' -Action -Container $versions }
-    Select-LiteraryOption $scope $alignment '{HOME}{DOWN}'
+    Select-LiteraryOption $versions 'Compare by' $alignment '{HOME}{DOWN}'
     $sceneButton = "Show in manuscript $dot $alignment $dot Chapters 2 $dot $paragraph 4"
     Read-LiteraryPassage $versions $sceneButton "$alignment $dot 2 / 2" `
         'The tally board rattled against the blue door.' 'literary-scene-return'
-    if ((Get-LiterarySelection $scope) -cne $alignment) { throw 'Returning lost the selected scene alignment.' }
+    $null = Wait-For 'the retained scene alignment after returning' {
+        $scope = Find-Control -Name 'Compare by' -Action -Container $versions
+        $scope -and (Get-LiterarySelection $scope) -ceq $alignment
+    }
     Stop-VerifiedDesktop
 
     $result.stage = 'verify saved reading and dossier before revising the synthetic manuscript'
@@ -885,6 +892,7 @@ public static class LixityTestWindows {
     $result.result = 'passed'
 } catch {
     $result.failure = $_.Exception.Message
+    if ($LiteraryReview) { $result.failure_stack = $_.ScriptStackTrace }
     if ($appProcess -and !$appProcess.HasExited) {
         try { Save-WindowCapture 'failure' } catch { Write-Warning 'The failure screenshot could not be captured.' }
         $result.windowTitle = $appProcess.MainWindowTitle
