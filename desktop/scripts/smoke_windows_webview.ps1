@@ -508,7 +508,12 @@ function Read-LiteraryState([string]$Phase) {
 }
 
 function Open-LiterarySection([string]$Id, [string]$Workflow, [string]$Section, [string]$Disclosure) {
-    if (Find-Control -Id 'workbench-overview-open' -Action) {
+    $navigation = Wait-For 'the installed reader or analysis overview' {
+        $overview = Find-Control -Id 'workbench-overview-back' -Action
+        if ($overview) { return $overview }
+        Find-Control -Id 'workbench-overview-open' -Action
+    }
+    if ($navigation.Current.AutomationId -ceq 'workbench-overview-open') {
         Invoke-Control 'workbench-overview-open' 'Analysis overview'
     }
     Invoke-Control -Name $Workflow

@@ -282,10 +282,10 @@ def _literary_journey(
         click_at_bounds(find(f"{name}-option", option, scope=None, prefix=prefix, role_name="table cell"))
 
     def filter_traces(name: str, term: str) -> None:
-        field = find(f"{name}-filter", "Filter traces", editor=True, bring_into_view=True)
+        field = find(f"{name}-filter", "Filter traces", role_name="embedded", bring_into_view=True)
         _require_foreground(title)
         field.queryComponent().grabFocus()
-        find(f"{name}-filter-focus", "Filter traces", editor=True, focused=True)
+        find(f"{name}-filter-focus", "Filter traces", role_name="embedded", focused=True)
         _x11_input("key", "--clearmodifiers", "ctrl+a")
         _x11_input("type", "--clearmodifiers", "--delay", "15", term)
 
@@ -331,7 +331,6 @@ def _literary_journey(
         find("variable-phrase-earlier", destination("harbour … ropes", 1, 2), button=True, bring_into_view=True)
         find("variable-phrase-later", destination("harbour … ropes", 4, 7), button=True, bring_into_view=True)
         filter_traces("fixed-phrase", "salt dried")
-        choose("fixed-phrase", "Occurrences", "salt dried \N{MULTIPLICATION SIGN}", prefix=True)
         find("fixed-phrase-earlier", destination("salt dried", 1, 2), button=True, bring_into_view=True)
         find("fixed-phrase-later", destination("salt dried", 4, 7), button=True, bring_into_view=True)
         press("phrases-close", "Phrase patterns")
@@ -374,12 +373,12 @@ def _literary_journey(
         choose("dossier-target", "Dossier", "Harbour notes", scope=early)
         press("dossier-preview", "Add to dossier", scope=early, button=True)
         press("dossier-preview-edit", "Edit dossier text", button=True)
-        press("dossier-cancel", "Cancel", button=True)
+        press("dossier-cancel", "Discard draft", button=True)
         if head.read_bytes() != before:
             raise AssertionError("Cancelling the dossier observation changed the archive")
         press("dossier-preview-again", "Add to dossier", scope=early, button=True)
         press("dossier-edit", "Edit dossier text", button=True)
-        press("dossier-commit", "Save new version", button=True)
+        press("dossier-commit", "Save dossier version", button=True)
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline and head.read_bytes() == before:
             time.sleep(0.1)
