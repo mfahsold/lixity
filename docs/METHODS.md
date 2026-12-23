@@ -2160,7 +2160,10 @@ candidates, preferring chapter coverage, then frequency, then earlier onset.
 Ending candidates require a final-chapter occurrence and prefer later last
 paragraphs, fewer matching chapters and earlier onset. Each automatic list
 retains up to 100 groups per kind. Project terms use the term matcher, and
-configured motif expressions use non-empty matches in reader text.
+configured motif expressions use non-empty matches in reader text. In
+literary review, an expression and a project term with the same name share
+one group. Count each distinct paragraph, start and end combination once.
+Keep the term's dossier and declared search forms.
 
 Marker groups combine layer, lowercase form and containment within a marked
 quotation span. Up to 12 occurrences per group are sampled at evenly spaced

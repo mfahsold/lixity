@@ -21,7 +21,8 @@ linked = api.create_dossier(root, title="Der Kutter", body="Die rote Kajüte.")[
 with (root / "lixity.toml").open("a") as out:
     out.write('[terms.Boot]\ndossier_id="' + linked + '"\naliases=["Kutter"]\n')
     out.write('[terms.Truhe]\ndossier_id="' + linked + '"\naliases=["Kiste","Nussschale"]\n'
-              '[terms.Kasten]\naliases=["Kiste","Nussschale"]\n')
+              '[terms.Kasten]\naliases=["Kiste","Nussschale"]\n'
+              "[motif_regexes]\nBoot = '\\bBoot\\b'\n")
 from lixity.manuscript_editing import ManuscriptStore
 source = root / "book.md"
 stages = "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24))
@@ -307,6 +308,7 @@ with LoopbackServer(handler) as server:
     await motifQuery.fill(" boot ");
     await motifPicker.waitFor();
     assert.equal(await dossierLink.count(),1,"Searching a configured motif keeps its linked dossier selected");
+    assert.equal(await motifPicker.getByRole("option",{name:/ · Projektmotiv$/}).count(),1);
     assert.equal(await motifPicker.locator("option:checked").textContent(),"Boot × 3 · Projektmotiv");
     assert.deepEqual(await motifs.locator("article mark").allTextContents(), ["Boot","Boot","Kutter"]);
     assert.match(await motifs.locator("article p.ctl-note").first().innerText(),/Wörter im Umfeld/);

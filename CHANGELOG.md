@@ -11,6 +11,8 @@ Changes in development and the current release. Earlier entries are in the
 - Find project motifs and their dossiers by name or by an alternative assigned
   to one term. Choose the project result explicitly when terms share an
   alternative. Identify result types when the same name appears more than once.
+- Show one project motif when a term and a motif expression share a name.
+  Keep the term's dossier link and count identical text matches once.
 - Open a unique, unchanged dossier passage in the current manuscript after
   other text has changed. Retain the original version reference.
 - Remove an outdated reading from the review queue after an explicit

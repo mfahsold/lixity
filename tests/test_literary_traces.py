@@ -335,6 +335,45 @@ def test_configured_motif_search_forms_keep_declared_ownership(tmp_path):
     assert "Kasten" not in configured  # The shared form still has two declared owners.
 
 
+def test_named_term_and_regex_share_a_single_motif_and_review_scope(tmp_path):
+    text = (
+        "## Start\n\nDas Boot kam heim. Ein Fisch sprang.\n\n"
+        "## Mitte\n\nDer Kutter ging unter.\n\n"
+        "## Ende\n\nDas Schiff fuhr weiter.\n"
+    )
+    source = tmp_path / "book.md"
+    source.write_text(text)
+    dossier_id = "urn:uuid:11111111-1111-4111-8111-111111111111"
+    store = ManuscriptStore(tmp_path, source, language="de", project_config={
+        "terms": {"Boot": {"aliases": ["Kutter"], "dossier_id": dossier_id}},
+        "motif_regexes": {"Boot": "Boot|Schiff"},
+    })
+    digest = sha256(text.encode()).hexdigest()
+    report = literary_traces(store, digest)
+
+    for catalogue in ("motifs", "ending"):
+        group, = (group for group in report[catalogue] if group["name"] == "Boot" and group.get("configured"))
+        assert group["hits"] == [(0, 4, 8), (1, 4, 10), (2, 4, 10)]
+        assert group["count"] == 3
+        assert group["chapters"] == {1: 1, 2: 1, 3: 1}
+        assert group["dossier"] == dossier_id
+        assert group["search_forms"] == {"Kutter": True}
+        for chapter, word in [(1, "kam"), (2, "ging"), (3, "fuhr")]:
+            assert (word, 1) in group["nearby"][chapter]
+
+    scope = '["motifs",null,null,"Boot",true]'
+    reviews = report["reviews"]
+    choice = Choice(schema_version="lixity-trace-choice/2", source=digest,
+                    revision=reviews["revision"], analysis=reviews["analysis"],
+                    paragraph=reviews["evidence"][2][0], scope=scope,
+                    index=2, start=4, end=10, role="review", status="keep")
+    saved = record_trace_choice(store, digest, choice)
+    entry, = saved["queue"]
+    assert entry["item"]["scope"] == scope
+    assert entry["state"] == "current"
+    assert tuple(entry["hit"]) == (2, 4, 10)
+
+
 @pytest.mark.parametrize(("left", "right", "expected"), [
     (["Regen.", "Sonne."], ["Sonne.", "Regen."], [([1], [2], [1]), ([2], [1], [0])]),
     (["Regen.\n\nSonne."], ["Neu.\n\nRegen.", "Sonne."], [([1], [1, 2], [1, 2])]),

@@ -139,12 +139,20 @@ def _contexts(groups: list[dict[str, Any]], paragraphs: list[ParagraphProfile],
 def _configured(store: ManuscriptStore, config: CorpusConfig, paragraphs: list[ParagraphProfile],
                 digest: str) -> list[dict[str, Any]]:
     terms = parse_terms(store.project_config.get("terms"))
-    term_hits: Index = defaultdict(list)
+    configured_hits: Index = defaultdict(list)
     if terms:
         report = derive_manuscript_term_occurrences(
             paragraphs, terms, source_path=store.source.relative_to(store.root).as_posix(), source_sha256=digest)
         for hit in report["occurrences"]:
-            term_hits[hit["term"]].append((hit["paragraph_index"], hit["start"], hit["end"]))
+            configured_hits[hit["term"]].append((hit["paragraph_index"], hit["start"], hit["end"]))
+    for name, expression in config.motif_regexes.items():
+        pattern = compile_pattern(expression)
+        hits = [(i, m.start(), m.end()) for i, p in enumerate(paragraphs)
+                for m in pattern.finditer(p.text) if m.end() > m.start()]
+        if hits:
+            existing = configured_hits.get(name)
+            configured_hits[name] = sorted(set(existing).union(hits)) if existing else hits
+
     forms_by_term = {name: [*profile.aliases, *(alt.term for alt in profile.scoped_alternatives)]
                      for name, profile in terms.items()}
     owners: dict[str, set[str]] = defaultdict(set)
@@ -152,17 +160,13 @@ def _configured(store: ManuscriptStore, config: CorpusConfig, paragraphs: list[P
         for form in (name, *forms):
             owners[form.casefold()].add(name)
     groups = []
-    for name, hits in term_hits.items():
-        group = dict(_group(name, hits, paragraphs), dossier=terms[name].dossier_id, configured=True)
-        if forms_by_term[name]:
-            group["search_forms"] = {form: len(owners[form.casefold()]) == 1 for form in forms_by_term[name]}
+    for name, hits in configured_hits.items():
+        group = dict(_group(name, hits, paragraphs), configured=True)
+        if name in terms:
+            group["dossier"] = terms[name].dossier_id
+        if term_forms := forms_by_term.get(name):
+            group["search_forms"] = {form: len(owners[form.casefold()]) == 1 for form in term_forms}
         groups.append(group)
-    for name, expression in config.motif_regexes.items():
-        pattern = compile_pattern(expression)
-        hits = [(i, m.start(), m.end()) for i, p in enumerate(paragraphs)
-                for m in pattern.finditer(p.text) if m.end() > m.start()]
-        if hits:
-            groups.append(dict(_group(name, hits, paragraphs), configured=True))
     return groups
 
 
