@@ -476,7 +476,7 @@ def convert_product_tour(
     if not ffmpeg:
         raise SystemExit("ffmpeg is required to publish walkthrough videos.")
     cwebp = shutil.which("cwebp")
-    h264 = ["-c:v", "libx264", "-preset", "slow", "-crf", "19", "-movflags", "+faststart"]
+    h264 = ["-c:v", "libx264", "-preset", "slow", "-crf", "21", "-movflags", "+faststart"]
     keyframe_args = _chapter_keyframe_args(plan)
     layouts = []
     if want_landscape:
