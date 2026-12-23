@@ -264,6 +264,10 @@ def _scene_journey(wait_for: Any, click: Any, click_at_bounds: Any, verify_witne
 def _literary_journey(
     stage: str, wait_for: Any, click: Any, click_at_bounds: Any, verify_witness: Any, sample: Path,
 ) -> None:
+    seed = json.loads((sample.parent / "desktop-literary-review-receipt.json").read_bytes())["seed"]
+    closing = seed["motif"][-1]
+    closing_chapter = closing["chapter"]
+    closing_paragraph = closing["hit"][0] + 1
     title = f"{LITERARY_TITLE} — Lixity"
     frame = wait_for(f"{stage}-window", title, exact=True, role_name="frame")
 
@@ -309,7 +313,7 @@ def _literary_journey(
         # which remain visible in the screenshot and are backed by the bundled revision check.
         find("changed-passage", "Remove old decision", button=True, unique=True, bring_into_view=True)
         choose("reviewed", "Review status", "Reviewed")
-        press("reviewed-passage", destination("beacon", 4, 8), button=True)
+        press("reviewed-passage", destination("beacon", closing_chapter, closing_paragraph), button=True)
         close_hit("reviewed-passage", "beacon · 1 / 1")
         print(json.dumps({"saved_reviews_reopened": True, "changed_passage_requires_review": True,
                           "closing_decision_reopened_verified_passage": True}), flush=True)
@@ -330,10 +334,13 @@ def _literary_journey(
         filter_traces("variable-phrase", "harbour")
         choose("variable-phrase", "Occurrences", "harbour … ropes \N{MULTIPLICATION SIGN}", prefix=True)
         find("variable-phrase-earlier", destination("harbour … ropes", 1, 2), button=True, bring_into_view=True)
-        find("variable-phrase-later", destination("harbour … ropes", 4, 7), button=True, bring_into_view=True)
+        # Both repeated phrases occur in the paragraph immediately before the final beacon.
+        find("variable-phrase-later", destination("harbour … ropes", closing_chapter, closing_paragraph - 1),
+             button=True, bring_into_view=True)
         filter_traces("fixed-phrase", "salt dried")
         find("fixed-phrase-earlier", destination("salt dried", 1, 2), button=True, bring_into_view=True)
-        find("fixed-phrase-later", destination("salt dried", 4, 7), button=True, bring_into_view=True)
+        find("fixed-phrase-later", destination("salt dried", closing_chapter, closing_paragraph - 1),
+             button=True, bring_into_view=True)
         press("phrases-close", "Phrase patterns")
 
         go("ending", "Explore patterns", "Scenes & style registers")
@@ -341,7 +348,7 @@ def _literary_journey(
         filter_traces("ending", "beacon")
         choose("ending-match", "Occurrences", LITERARY_MOTIF)
         find("ending-earlier", destination("beacon", 1, 1), button=True, bring_into_view=True)
-        press("ending-later", destination("beacon", 4, 8), button=True)
+        press("ending-later", destination("beacon", closing_chapter, closing_paragraph), button=True)
         close_hit("ending-later", "beacon · 2 / 2")
 
         go("motif", "Explore patterns", "Motifs & repetition")
@@ -366,7 +373,7 @@ def _literary_journey(
             return card
 
         early = save_decision("early-decision", 1, 1, "Keep intentionally")
-        save_decision("closing-decision", 4, 8, "Reviewed")
+        save_decision("closing-decision", closing_chapter, closing_paragraph, "Reviewed")
         # The native screenshot includes the live count next to this control.
         find("review-progress", "Dossier", button=True, bring_into_view=True)
 

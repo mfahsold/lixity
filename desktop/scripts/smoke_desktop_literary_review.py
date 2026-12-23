@@ -25,12 +25,48 @@ SOURCE = "harbour-manuscript.md"
 DOSSIER = "Harbour notes"
 DOSSIER_BODY = "Mara kept the original watches in this ledger."
 TERM = "beacon"
+CHAPTER_COUNT = 26
 EARLY = "The beacon threw a white circle across the wet stone."
 CLOSING = "The beacon burned low while Mara counted the boats home."
 CHANGED = "The beacon threw a thin line through the fog and across the wet stone."
 WITNESS = "The tally board rattled against the blue door."
 RECEIPT = "desktop-literary-review-receipt.json"
 SCHEMA = "lixity-desktop-literary-review/1"
+
+
+def _middle_chapters() -> str:
+    """Use the reader benchmark's setting and vary its prose at chapter scale."""
+    places = (
+        "orchard", "canal", "quarry", "bridge", "station", "mill", "meadow", "market",
+        "lock", "inn", "workshop", "archive", "courtyard", "garden", "landing stage",
+        "granary", "chapel", "shelter", "alley", "breakwater", "causeway", "watchtower",
+    )
+    names = ("Mara", "Iven", "Tilda", "Leif")
+    objects = ("letter", "tin", "parcel", "map", "receipt", "notebook", "key", "photograph")
+    chapters = []
+    for chapter, place in enumerate(places):
+        paragraphs = [f"## The {place.title()}"]
+        for position in range(43):
+            if position in (13, 27):
+                paragraphs.append("---")
+            observer = names[(chapter + position) % len(names)]
+            companion = names[(chapter + position + 1 + position // 8 % 3) % len(names)]
+            item = objects[(chapter + position // 4) % len(objects)]
+            sentences: tuple[str, ...] = (
+                f"{observer} saw a lantern across the quiet {place}.",
+                f"{companion} carried the {item} and waited beside the open doorway.",
+                "A window stood ajar, although the morning rain had already begun to reach the wall.",
+                f"{observer} listened for footsteps and wondered who would come first when the passage opened again.",
+                "The water kept rising until every sound from the lane carried into the room.",
+            )
+            if position % 5 == 4:
+                sentences += (f'“Wait here,” said {companion}.',)
+            start = (chapter + position) % 3
+            paragraphs.append(" ".join(sentences[start:] + sentences[:start]))
+        chapters.append("\n\n".join(paragraphs))
+    return "\n\n".join(chapters)
+
+
 BASE = f"""# {TITLE}
 
 ## First Watch
@@ -52,6 +88,8 @@ Three entries were missing from the following page.
 ---
 
 She put the ledger back where Iven could find it.
+
+{_middle_chapters()}
 
 ## Homeward
 
@@ -104,29 +142,37 @@ def _motif_evidence(report: dict[str, Any], document: str, dossier: str) -> list
         return match
 
     motif, ending = group("motifs"), group("ending")
-    _require(motif["dossier"] == dossier and motif["chapters"] == {1: 1, 4: 1}
+    bookends = (1, CHAPTER_COUNT)
+    bookend_counts = dict.fromkeys(bookends, 1)
+    _require(motif["dossier"] == dossier and motif["chapters"] == bookend_counts
              and motif["count"] == 2 and ending["hits"] == motif["hits"],
              "The configured opening and ending motif could not be matched")
     early = CHANGED if document == REVISED else EARLY
-    nearby = [{word for word, _ in motif["nearby"][chapter]} for chapter in (1, 4)]
+    nearby = [{word for word, _ in motif["nearby"][chapter]} for chapter in bookends]
     _require(("thin" if early == CHANGED else "white") in nearby[0] and "counted" in nearby[1],
              "The early and late motif contexts did not contain the expected words")
     entries = []
-    for expected, hit, chapter in zip((early, CLOSING), motif["hits"], (1, 4), strict=True):
+    lines = document.splitlines()
+    for expected, hit, chapter in zip((early, CLOSING), motif["hits"], bookends, strict=True):
         index, start, end = hit
         paragraph, line = report["reviews"]["evidence"][index]
         _require(report["positions"][index] == chapter and paragraph == _digest(expected)
-                 and document.splitlines()[line - 1] == expected and expected[start:end] == TERM,
+                 and lines[line - 1] == expected and expected[start:end] == TERM,
                  "A motif example did not point to the exact manuscript range")
         entries.append({"chapter": chapter, "paragraph": expected, "paragraph_sha256": paragraph,
                         "line": line, "hit": list(hit)})
     patterns = {row["name"]: row for row in report["patterns"]}
-    for name in ("salt dried", "harbour … ropes"):
-        _require(patterns.get(name, {}).get("chapters") == {1: 1, 4: 1},
+    patterns_at_bookends = {"salt dried": ("Salt dried", "Salt dried"),
+                            "harbour … ropes": ("harbour kept ropes", "harbour kept three spare ropes")}
+    expected_indices = (1, motif["hits"][-1][0] - 1)
+    for name, examples in patterns_at_bookends.items():
+        _require(patterns.get(name, {}).get("chapters") == bookend_counts,
                  f"The expected two-chapter phrase pattern is absent: {name}")
-    variable = patterns["harbour … ropes"]["hits"]
-    _require([end - start for _, start, end in variable] == [len("harbour kept ropes"),
-              len("harbour kept three spare ropes")], "The variable phrase examples do not show both slot lengths")
+        for (index, start, end), paragraph, example in zip(patterns[name]["hits"], expected_indices,
+                                                         examples, strict=True):
+            _, line = report["reviews"]["evidence"][index]
+            _require(index == paragraph and lines[line - 1][start:end] == example,
+                     f"The phrase pattern did not return the exact distance and text: {name}")
     return entries
 
 
@@ -191,8 +237,12 @@ def _inspect(store: ManuscriptStore, seed: dict[str, Any], *, reviewed: bool, re
     if revised:
         _require(store.recover(_digest(CURRENT))["text"] == CURRENT, "The reviewed manuscript revision was not retained")
     report = literary_traces(store, _digest(document))
+    chapter_count, prose_words = len(report["chapters"]), report["metrics"]["tokens"]
+    _require(chapter_count == CHAPTER_COUNT and 55_000 <= prose_words <= 65_000,
+             "The synthetic novel must have 26 chapters and 55,000 to 65,000 analyzed words")
     motif = _motif_evidence(report, document, seed["dossier_id"])
     state = {"source": SOURCE, "manuscript_sha256": _digest(document), "settings_sha256": settings,
+             "chapter_count": chapter_count, "prose_words": prose_words,
              "motif": motif, "comparison": _prior_comparison(store, document),
              **_archive(root, seed, reviewed=reviewed)}
     if reviewed:

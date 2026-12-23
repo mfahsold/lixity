@@ -645,7 +645,10 @@ function Read-LiteraryPassage($Container, [string]$Trigger, [string]$ToolbarText
 function Test-LiteraryReview {
     $result.journey = 'literary review'
     $result.stage = 'seed literary review project'
-    $null = Read-LiteraryState 'seed'
+    $seed = Read-LiteraryState 'seed'
+    $closingHit = $seed.state.motif[1]
+    $closingChapter = $closingHit.chapter
+    $closingIndex = $closingHit.hit[0]
     $script:windowTitle = "The Harbour Light $([char]0x2014) Lixity"
     $config = Join-Path $project 'lixity.toml'
     $dot = [char]0x00b7
@@ -655,7 +658,7 @@ function Test-LiteraryReview {
     $early = 'The beacon threw a white circle across the wet stone.'
     $closing = 'The beacon burned low while Mara counted the boats home.'
     $earlyButton = "Show in manuscript $dot beacon $dot Chapters 1 $dot $paragraph 1"
-    $closingButton = "Show in manuscript $dot beacon $dot Chapters 4 $dot $paragraph 8"
+    $closingButton = "Show in manuscript $dot beacon $dot Chapters $closingChapter $dot $paragraph $($closingIndex + 1)"
 
     $result.stage = 'open phrase patterns in the installed WebView'
     $result.webview = Start-VerifiedDesktop $config $ExpectedRevision
@@ -682,7 +685,7 @@ function Test-LiteraryReview {
     $null = Wait-For 'the early and closing beacon passages beside each other' {
         (Test-LiteraryText $ending $early) -and (Test-LiteraryText $ending $closing)
     }
-    Read-LiteraryPassage $ending $closingButton "beacon $dot 2 / 2" 'p-7' $closing 'literary-ending'
+    Read-LiteraryPassage $ending $closingButton "beacon $dot 2 / 2" "p-$closingIndex" $closing 'literary-ending'
 
     $result.stage = 'save planned motif readings and the dossier observation'
     $motifs = Open-LiterarySection 'motifs' 'Explore patterns' 'Motifs & repetition' 'Motifs'
