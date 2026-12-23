@@ -148,7 +148,7 @@ function Project-Window {
 }
 
 function Find-Control([string]$Id = '', [string]$Name = '', [switch]$Action, [switch]$MatchPrefix, [switch]$Editor,
-    $Container, [switch]$Button, [switch]$Dialog) {
+    $Container, [switch]$Button, [switch]$Dialog, [switch]$ComboBox) {
     $window = Project-Window
     if (!$window) { return }
     if ($Container) { $window = $Container }
@@ -160,6 +160,7 @@ function Find-Control([string]$Id = '', [string]$Name = '', [switch]$Action, [sw
             $current = $node.Current
             if ($Action -and (!$current.IsEnabled -or !$current.IsKeyboardFocusable)) { continue }
             if ($Button -and $current.ControlType -ne [System.Windows.Automation.ControlType]::Button) { continue }
+            if ($ComboBox -and $current.ControlType -ne [System.Windows.Automation.ControlType]::ComboBox) { continue }
             if ($Dialog -and $current.AutomationId -cne 'action-confirmation' -and
                 $current.LocalizedControlType -cne 'dialog' -and
                 $current.ControlType -ne [System.Windows.Automation.ControlType]::Window) {
@@ -524,16 +525,16 @@ function Open-LiterarySection([string]$Id, [string]$Workflow, [string]$Section, 
     if ($navigation.Current.AutomationId -ceq 'workbench-overview-open') {
         Invoke-Control 'workbench-overview-open' 'Analysis overview'
     }
-    Invoke-Control -Name $Workflow
-    Invoke-Control -Name $Section
-    Invoke-Control -Name $Disclosure -Expand
+    Invoke-Control -Name $Workflow -ContainerId 'analysis-workflows' -Button
+    Invoke-Control -Name $Section -ContainerId 'analysis-workflow-sections' -Button
+    Invoke-Control -Name $Disclosure -ContainerId "trace-$Id" -Button -Expand
     return Wait-For "the $Disclosure disclosure in WebView2" { Find-Control -Id "trace-$Id" }
 }
 
-function Focus-LiteraryControl([string]$Name, $Pane) {
+function Focus-LiteraryControl([string]$Name, $Pane, [switch]$ComboBox) {
     return Wait-For "verified focus on $Name in the literary review" {
         if (!(Current-WindowIsForeground)) { return }
-        $node = Find-Control -Name $Name -Action -Container $Pane
+        $node = Find-Control -Name $Name -Action -Container $Pane -ComboBox:$ComboBox
         if (!$node) { return }
         $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
         if (!$focused -or ![System.Windows.Automation.Automation]::Compare($node, $focused)) {
@@ -564,13 +565,13 @@ function Get-LiterarySelection($Control) {
 }
 
 function Select-LiteraryOption($Pane, [string]$Name, [string]$Option, [string]$Keys) {
-    $control = Wait-For "the $Name selector" { Find-Control -Name $Name -Action -Container $Pane }
+    $control = Wait-For "the $Name selector" { Find-Control -Name $Name -Action -Container $Pane -ComboBox }
     if ((Get-LiterarySelection $control) -cne $Option) {
-        $control = Focus-LiteraryControl $Name $Pane
+        $control = Focus-LiteraryControl $Name $Pane -ComboBox
         if ((Get-LiterarySelection $control) -cne $Option) { Send-Focused $control $Keys }
     }
     $null = Wait-For "the selected option $Option" {
-        $current = Find-Control -Name $Name -Action -Container $Pane
+        $current = Find-Control -Name $Name -Action -Container $Pane -ComboBox
         $current -and (Get-LiterarySelection $current) -ceq $Option
     }
 }
@@ -725,9 +726,9 @@ function Test-LiteraryReview {
 
     $result.stage = 'compare a split scene and open its second source witness'
     $versions = Open-LiterarySection 'revisions' 'Compare chapters' 'Chapter matrix' 'Revisions'
-    $chapter = Wait-For 'the chapter changes selector' { Find-Control -Name 'Chapter changes' -Container $versions }
     $null = Wait-For 'the seeded Pump House chapter comparison' {
-        ([string](Get-LiterarySelection $chapter)).StartsWith("2 $dot The Pump House $dot ")
+        $chapter = Find-Control -Name 'Chapter changes' -Container $versions -ComboBox
+        $chapter -and ([string](Get-LiterarySelection $chapter)).StartsWith("2 $dot The Pump House $dot ")
     }
     $alignment = "Possible scene alignment $dot 1 $arrow 1 + 2"
     Select-LiteraryOption $versions 'Compare by' $alignment '{HOME}{DOWN}'
@@ -735,7 +736,9 @@ function Test-LiteraryReview {
     Read-LiteraryPassage $versions $sceneButton "$alignment $dot 2 / 2" 'p-3' `
         'The tally board rattled against the blue door.' 'literary-scene-return'
     $null = Wait-For 'the retained scene alignment after returning' {
-        $scope = Find-Control -Name 'Compare by' -Action -Container $versions
+        $reopened = Find-Control -Id 'trace-revisions'
+        if (!$reopened) { return }
+        $scope = Find-Control -Name 'Compare by' -Action -Container $reopened -ComboBox
         $scope -and (Get-LiterarySelection $scope) -ceq $alignment
     }
     Stop-VerifiedDesktop
