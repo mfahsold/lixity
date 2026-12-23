@@ -863,7 +863,11 @@ def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.Ar
         if literary:
             _capture_literary_screenshots(work, literary)
         for _, _, name in selected:
-            (work / name).replace(OUT_DIR / name)
+            source = work / name
+            if source.is_file():
+                source.replace(OUT_DIR / name)
+            else:
+                print(f"Skipped (not captured): {name}")
     encode_homepage_hero_webp()
     corrected = sync_embedded_image_sizes()
     print(f"Done – {len(selected)} localized screenshots in {OUT_DIR}")

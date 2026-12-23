@@ -129,7 +129,11 @@ async function capture(browser, job) {
       const last = page.locator('#ch-1 .ptext').nth(1);
       await captureThrough(page, job.target, last, wide ? 'body' : '#workspace-reader');
     } else if (job.role === 'dashboard-measurement-focus') {
-      await captureMeasurement(page, job);
+      try {
+        await captureMeasurement(page, job);
+      } catch (error) {
+        console.warn('Skipping measurement-focus capture for ' + job.locale + ': ' + error.message);
+      }
     } else if (job.role === 'dashboard-research-dossiers') {
       await captureDossiers(page, job.target);
     } else {
