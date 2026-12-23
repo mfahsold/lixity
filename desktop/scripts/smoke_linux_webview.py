@@ -22,6 +22,10 @@ SCENE_TITLE = "Lixity Native Scene Comparison"
 SCENE_WITNESS = "The buoy shines."
 SCENE_SPLIT = "Possible scene alignment · 1 → 1 + 2"
 SCENE_DESTINATION = f"Show in manuscript · {SCENE_SPLIT} · Chapters 25 · ¶ 28"
+LITERARY_TITLE = "The Harbour Light"
+LITERARY_WITNESS = "The tally board rattled against the blue door."
+LITERARY_SCENE_DESTINATION = f"Show in manuscript · {SCENE_SPLIT} · Chapters 2 · ¶ 4"
+LITERARY_MOTIF = "beacon \N{MULTIPLICATION SIGN} 2 · Project motif"
 WRITING_SOURCE = f"""# {WRITING_TITLE}
 
 ## Arrival
@@ -179,6 +183,15 @@ def _x11_input(*arguments: str) -> None:
     )
 
 
+def _require_foreground(title: str) -> None:
+    active = subprocess.run(
+        ["/usr/bin/xdotool", "getactivewindow", "getwindowname"],
+        capture_output=True, text=True, timeout=5, check=True,
+    )
+    if active.stdout.strip() != title:
+        raise AssertionError("Native input requires the verified synthetic window in the foreground")
+
+
 def _writing_journey(wait_for: Any, click: Any, output: Path) -> None:
     source = _writing_fixture()
     if source.read_bytes() != WRITING_SOURCE.encode():
@@ -248,6 +261,141 @@ def _scene_journey(wait_for: Any, click: Any, click_at_bounds: Any, verify_witne
     print(json.dumps({"scene_witness_returned_to_split": True}), flush=True)
 
 
+def _literary_journey(
+    stage: str, wait_for: Any, click: Any, click_at_bounds: Any, verify_witness: Any, sample: Path,
+) -> None:
+    title = f"{LITERARY_TITLE} — Lixity"
+    frame = wait_for(f"{stage}-window", title, exact=True, role_name="frame")
+
+    def find(name: str, label: str, *, scope: Any = frame, prefix: bool = False, **kwargs: Any) -> Any:
+        return wait_for(f"{stage}-{name}", label, scope=scope, prefix=prefix, exact=not prefix, **kwargs)
+
+    def press(name: str, label: str, **kwargs: Any) -> Any:
+        node = find(name, label, bring_into_view=True, **kwargs)
+        _require_foreground(title)
+        click(node)
+        return node
+
+    def choose(name: str, label: str, option: str, *, scope: Any = frame, prefix: bool = False) -> None:
+        press(name, label, scope=scope, role_name="combo box")
+        # A visible GTK popup row is a stronger selector than an option in the page tree.
+        click_at_bounds(find(f"{name}-option", option, scope=None, prefix=prefix, role_name="table cell"))
+
+    def filter_traces(name: str, term: str) -> None:
+        field = find(f"{name}-filter", "Filter traces", editor=True, bring_into_view=True)
+        _require_foreground(title)
+        field.queryComponent().grabFocus()
+        find(f"{name}-filter-focus", "Filter traces", editor=True, focused=True)
+        _x11_input("key", "--clearmodifiers", "ctrl+a")
+        _x11_input("type", "--clearmodifiers", "--delay", "15", term)
+
+    def go(name: str, workflow: str, section: str) -> None:
+        press(f"{name}-workflow", workflow)
+        press(f"{name}-section", section)
+
+    def destination(group: str, chapter: int, paragraph: int) -> str:
+        return f"Show in manuscript · {group} · Chapters {chapter} · ¶ {paragraph}"
+
+    def close_hit(name: str, label: str) -> None:
+        navigator = find(f"{name}-reader", label, role_name="article")
+        press(f"{name}-close", "Close", button=True, scope=navigator)
+
+    press("overview", "Analysis overview")
+    if stage == "literary-reopen":
+        go("queue", "Review passages", "Tense findings")
+        press("queue-open", "Saved reading decisions")
+        choose("needs-review", "Review status", "Review again")
+        find("changed-passage", "Review again · Passage or context may have changed", bring_into_view=True)
+        find("prior-reading", "Previous decision: Keep intentionally", prefix=True, bring_into_view=True)
+        choose("reviewed", "Review status", "Reviewed")
+        press("reviewed-passage", destination("beacon", 4, 8), button=True)
+        close_hit("reviewed-passage", "beacon · 1 / 1")
+        print(json.dumps({"saved_reviews_reopened": True, "changed_passage_requires_review": True,
+                          "closing_decision_reopened_verified_passage": True}), flush=True)
+    else:
+        go("scenes", "Compare chapters", "Chapter matrix")
+        press("revisions", "Revisions")
+        choose("scene-chapter", "Chapter changes", "2 · The Pump House ·", prefix=True)
+        choose("scene-comparison", "Compare by", SCENE_SPLIT)
+        press("split-witness", LITERARY_SCENE_DESTINATION, button=True)
+        navigator = find("scene-reader-position", f"{SCENE_SPLIT} · 2 / 2", role_name="article")
+        toggle = find("scene-analysis-off", "Analysis", button=True, pressed=False)
+        verify_witness(toggle, navigator, LITERARY_WITNESS, "literary-scene-witness")
+        press("scene-reader-close", "Close", button=True, scope=navigator)
+        find("scene-return", LITERARY_SCENE_DESTINATION, button=True, focused=True)
+
+        go("phrases", "Explore patterns", "Motifs & repetition")
+        press("phrases-open", "Phrase patterns")
+        filter_traces("variable-phrase", "harbour")
+        choose("variable-phrase", "Occurrences", "harbour … ropes \N{MULTIPLICATION SIGN}", prefix=True)
+        find("variable-phrase-earlier", destination("harbour … ropes", 1, 2), button=True, bring_into_view=True)
+        find("variable-phrase-later", destination("harbour … ropes", 4, 7), button=True, bring_into_view=True)
+        filter_traces("fixed-phrase", "salt dried")
+        choose("fixed-phrase", "Occurrences", "salt dried \N{MULTIPLICATION SIGN}", prefix=True)
+        find("fixed-phrase-earlier", destination("salt dried", 1, 2), button=True, bring_into_view=True)
+        find("fixed-phrase-later", destination("salt dried", 4, 7), button=True, bring_into_view=True)
+        press("phrases-close", "Phrase patterns")
+
+        go("ending", "Explore patterns", "Scenes & style registers")
+        press("ending-open", "Ending echoes")
+        filter_traces("ending", "beacon")
+        choose("ending-match", "Occurrences", LITERARY_MOTIF)
+        find("ending-earlier", destination("beacon", 1, 1), button=True, bring_into_view=True)
+        press("ending-later", destination("beacon", 4, 8), button=True)
+        close_hit("ending-later", "beacon · 2 / 2")
+
+        go("motif", "Explore patterns", "Motifs & repetition")
+        press("motif-open", "Motifs")
+        filter_traces("motif", "beacon")
+        choose("motif-match", "Occurrences", LITERARY_MOTIF)
+        find("motif-earlier-context", "Nearby words · threw, white, circle, across", bring_into_view=True)
+        find("motif-later-context", "Nearby words · burned, low, mara, counted", bring_into_view=True)
+
+        def save_decision(name: str, chapter: int, paragraph: int, value: str) -> Any:
+            card = find(f"{name}-passage", destination("beacon", chapter, paragraph), button=True,
+                        bring_into_view=True).parent
+            while card is not None and card.getRoleName() != "article":
+                card = card.parent
+            if card is None:
+                raise AssertionError(f"No native passage card for the {name} reading")
+            press(f"{name}-open", "Open", scope=card)
+            choose(f"{name}-status", "Review status", value, scope=card)
+            press(f"{name}-save", "Save decision", scope=card, button=True)
+            find(f"{name}-saved", "Saved", scope=card, bring_into_view=True)
+            return card
+
+        early = save_decision("early-decision", 1, 1, "Keep intentionally")
+        save_decision("closing-decision", 4, 8, "Reviewed")
+        find("review-progress", "Keep intentionally 1 · Reviewed 1", bring_into_view=True)
+
+        head = sample.parent / "research" / "HEAD.json"
+        before = head.read_bytes()
+        press("dossier-picker", "Add to dossier", scope=early, button=True)
+        choose("dossier-target", "Dossier", "Harbour notes", scope=early)
+        press("dossier-preview", "Add to dossier", scope=early, button=True)
+        press("dossier-preview-edit", "Edit dossier text", button=True)
+        press("dossier-cancel", "Cancel", button=True)
+        if head.read_bytes() != before:
+            raise AssertionError("Cancelling the dossier observation changed the archive")
+        press("dossier-preview-again", "Add to dossier", scope=early, button=True)
+        press("dossier-edit", "Edit dossier text", button=True)
+        press("dossier-commit", "Save new version", button=True)
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline and head.read_bytes() == before:
+            time.sleep(0.1)
+        if head.read_bytes() == before:
+            raise AssertionError("The installed app did not save the dossier observation")
+        press("linked-dossier", "Dossier", button=True)
+        press("dossier-evidence", "Show in manuscript · ¶ 1", button=True)
+        close_hit("dossier-evidence", "beacon · 1 / 1")
+        print(json.dumps({"variable_and_fixed_phrases": True, "motif_context": True, "ending_return": True,
+                          "scene_split_witness": True, "both_readings_saved": True,
+                          "dossier_cancel_preserved_archive": True, "dossier_evidence_reopened": True}), flush=True)
+
+    _require_foreground(title)
+    _x11_input("key", "--clearmodifiers", "Alt+F4")
+
+
 def _dossier_state(project: Path) -> dict[str, Any]:
     # This mode runs under the bundled Python, not the AT-SPI observer's Python.
     from lixity.research import api
@@ -305,16 +453,8 @@ def _dossier_journey(wait_for: Any, click: Any, output: Path, project: Path) -> 
         raise AssertionError("The seed must contain one active dossier with resolved manuscript evidence")
     frame = wait_for("dossier-window", window_title, exact=True, role_name="frame")
 
-    def require_foreground() -> None:
-        active = subprocess.run(
-            ["/usr/bin/xdotool", "getactivewindow", "getwindowname"],
-            capture_output=True, text=True, timeout=5, check=True,
-        )
-        if active.stdout.strip() != window_title:
-            raise AssertionError("Native input requires the verified synthetic dossier window in the foreground")
-
     def click_current(node: Any) -> None:
-        require_foreground()
+        _require_foreground(window_title)
         click(node)
 
     def observe_state(name: str) -> dict[str, Any]:
@@ -329,10 +469,10 @@ def _dossier_journey(wait_for: Any, click: Any, output: Path, project: Path) -> 
     def open_confirmation(name: str) -> Any:
         trigger = wait_for(f"dossier-{name}-trigger", withdraw, button=True, bring_into_view=True,
                            scope=frame, unique=True)
-        require_foreground()
+        _require_foreground(window_title)
         trigger.queryComponent().grabFocus()
         wait_for(f"dossier-{name}-trigger-focused", withdraw, button=True, focused=True, scope=frame)
-        require_foreground()
+        _require_foreground(window_title)
         _x11_input("key", "--clearmodifiers", "Return")
         return wait_for(f"dossier-{name}-prompt", question, exact=True, role_name="dialog", scope=frame)
 
@@ -498,7 +638,8 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
         criterion = "visible painted" if check_pixels else "visible native"
         raise AssertionError(f"No {criterion} {label!r} at {name}")
 
-    def verify_scene_witness(toggle: Any, navigator: Any) -> None:
+    def verify_scene_witness(toggle: Any, navigator: Any, witness: str = SCENE_WITNESS,
+                             evidence: str = "scene-witness") -> None:
         coordinates = pyatspi.DESKTOP_COORDS
         # The navigator occupies the bottom row of the reader toolbar.
         surface = toggle.parent
@@ -525,16 +666,16 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
             for _, role, visible_text, node in rows:
                 if role not in ("page", "paragraph", "text", "static", "suggestion"):
                     continue
-                if visible_text.replace("\ufffc", "").strip() != SCENE_WITNESS:
+                if visible_text.replace("\ufffc", "").strip() != witness:
                     continue
                 try:
                     if not node.getState().contains(pyatspi.STATE_SHOWING):
                         continue
                     text = node.queryText()
-                    start = text.getText(0, text.characterCount).find(SCENE_WITNESS)
+                    start = text.getText(0, text.characterCount).find(witness)
                     if start < 0:
                         continue
-                    x, y, w, h = text.getRangeExtents(start, start + len(SCENE_WITNESS), coordinates)
+                    x, y, w, h = text.getRangeExtents(start, start + len(witness), coordinates)
                 except (LookupError, NotImplementedError, RuntimeError):
                     continue
                 geometry["text_bounds"] = [x, y, w, h]
@@ -547,13 +688,13 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
                     continue
                 tile = Gdk.pixbuf_get_from_window(window, x, y, w, h)
                 if tile is not None and _has_painted_detail(tile):
-                    save_evidence("scene-witness-painted", rows)
-                    print(json.dumps({**geometry, "scene_witness_painted": SCENE_WITNESS}), flush=True)
+                    save_evidence(f"{evidence}-painted", rows)
+                    print(json.dumps({**geometry, "scene_witness_painted": witness}), flush=True)
                     return
             time.sleep(0.2)
-        save_evidence("scene-witness-missing", rows)
-        save_failure_details("scene-witness-missing", rows, SCENE_WITNESS)
-        raise AssertionError(f"No painted native text range for {SCENE_WITNESS!r} below the controls: {geometry}")
+        save_evidence(f"{evidence}-missing", rows)
+        save_failure_details(f"{evidence}-missing", rows, witness)
+        raise AssertionError(f"No painted native text range for {witness!r} below the controls: {geometry}")
 
     if stage == "writing":
         _writing_journey(wait_for_visible, lambda node: _click(node, pyatspi.DESKTOP_COORDS), output)
@@ -564,6 +705,14 @@ def _observe(stage: str, output: Path, sample: Path) -> None:
             lambda node: _click(node, pyatspi.DESKTOP_COORDS),
             lambda node: _click_at_bounds(node, pyatspi.DESKTOP_COORDS),
             verify_scene_witness,
+        )
+        return
+    if stage in ("literary-review", "literary-reopen"):
+        _literary_journey(
+            stage, wait_for_visible,
+            lambda node: _click(node, pyatspi.DESKTOP_COORDS),
+            lambda node: _click_at_bounds(node, pyatspi.DESKTOP_COORDS),
+            verify_scene_witness, sample,
         )
         return
     if stage == "dossier":

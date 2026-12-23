@@ -69,6 +69,14 @@ if [[ ${1:-} == --probe ]]; then
       > "$LIXITY_QA_OUTPUT/dossier-before.json"
     sample="$project/harbour-manuscript.md"
     command=("$LIXITY_QA_EXECUTABLE" "$project/lixity.toml")
+  elif [[ $stage == literary-review ]]; then
+    engine=$(bundled_python)
+    export LIXITY_LANG=en
+    project="$HOME/native-literary-review"
+    fixture="$scripts/smoke_desktop_literary_review.py"
+    "$engine" -I -B "$fixture" seed "$project" > "$LIXITY_QA_OUTPUT/literary-seed.json"
+    sample="$project/harbour-manuscript.md"
+    command=("$LIXITY_QA_EXECUTABLE" "$project/lixity.toml")
   elif [[ $stage == transition ]]; then
     export LIXITY_LANG=en
     sample="$LIXITY_QA_PROJECT/harbour-manuscript.md"
@@ -78,18 +86,42 @@ if [[ ${1:-} == --probe ]]; then
   fi
   openbox > "$LIXITY_QA_OUTPUT/$stage-window-manager.log" 2>&1 &
   window_manager=$!
-  "${command[@]}" > "$LIXITY_QA_OUTPUT/$stage-app.log" 2>&1 &
-  application=$!
+  application=
   trap '
-    kill "$application" "$window_manager" 2>/dev/null || true
+    if [[ -n $application ]]; then kill "$application" 2>/dev/null || true; fi
+    kill "$window_manager" 2>/dev/null || true
     if [[ $stage == transition ]]; then
       # Finish closing this exact launcher before the next package can replace it.
       wait "$application" 2>/dev/null || true
     fi
   ' EXIT
-  if [[ $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then
-    verify_appimage_mount "$application" "$stage"
+  launch() {
+    local phase=$1
+    "${command[@]}" > "$LIXITY_QA_OUTPUT/$phase-app.log" 2>&1 &
+    application=$!
+    if [[ $LIXITY_QA_EXECUTABLE == *.AppImage ]]; then verify_appimage_mount "$application" "$phase"; fi
+  }
+  observe_literary_phase() {
+    local phase=$1 deadline
+    launch "$phase"
+    timeout --kill-after=5s 240 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$phase" "$LIXITY_QA_OUTPUT" "$sample"
+    deadline=$((SECONDS + 15))
+    while kill -0 "$application" 2>/dev/null; do
+      if (( SECONDS >= deadline )); then echo 'The synthetic literary-review window did not close.' >&2; return 1; fi
+      sleep 0.1
+    done
+    wait "$application"
+    application=
+  }
+  if [[ $stage == literary-review ]]; then
+    observe_literary_phase literary-review
+    "$engine" -I -B "$fixture" after-review "$project" > "$LIXITY_QA_OUTPUT/literary-after-review.json"
+    "$engine" -I -B "$fixture" revise "$project" > "$LIXITY_QA_OUTPUT/literary-revise.json"
+    observe_literary_phase literary-reopen
+    "$engine" -I -B "$fixture" final "$project" > "$LIXITY_QA_OUTPUT/literary-final.json"
+    exit
   fi
+  launch "$stage"
   timeout --kill-after=5s 135 /usr/bin/python3 "$scripts/smoke_linux_webview.py" "$stage" "$LIXITY_QA_OUTPUT" "$sample"
   exit
 fi
@@ -97,13 +129,14 @@ fi
 if [[ ${1:-} == --isolated ]]; then
   ip -o link show > "$LIXITY_QA_OUTPUT/network.txt"
   run_stage() {
-    local stage=$1 profile
+    local stage=$1 profile budget=150
+    if [[ $stage == literary-review ]]; then budget=550; fi
     profile=$(mktemp -d "$LIXITY_QA_TEMP/profile.XXXXXX") || return
     mkdir -m 700 "$profile/run" || return
     local result=0
     HOME="$profile" XDG_RUNTIME_DIR="$profile/run" XDG_CONFIG_HOME="$profile/config" \
       XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" XDG_DATA_HOME="$profile/data" \
-      timeout --kill-after=10s 150 xvfb-run -a -s '-screen 0 1440x950x24 -nolisten tcp' dbus-run-session -- \
+      timeout --kill-after=10s "$budget" xvfb-run -a -s '-screen 0 1440x950x24 -nolisten tcp' dbus-run-session -- \
       bash "$scripts/smoke_linux_webview.sh" --probe "$stage" \
       > "$LIXITY_QA_OUTPUT/$stage-session.log" 2>&1 || result=$?
     local sidecar="$profile/state/lixity/service/desktop-sidecar.log"
@@ -115,6 +148,12 @@ if [[ ${1:-} == --isolated ]]; then
   if [[ -n $LIXITY_QA_PROJECT ]]; then
     run_stage transition
     exit
+  fi
+  if [[ $LIXITY_QA_LITERARY == 1 ]]; then
+    result=0
+    run_stage literary-review || result=$?
+    printf 'Lixity installed literary review exit: %s\n' "$result" > "$LIXITY_QA_OUTPUT/result.txt"
+    exit "$result"
   fi
   if [[ $LIXITY_QA_DOSSIER == 1 ]]; then
     result=0
@@ -143,6 +182,7 @@ fi
 writing=0
 scene=0
 dossier=0
+literary=0
 project=
 while [[ ${1:-} == --writing || ${1:-} == --scene-witness ]]; do
   if [[ $1 == --writing ]]; then
@@ -157,8 +197,13 @@ if [[ ${1:-} == --dossier-confirmation ]]; then
   dossier=1
   shift
 fi
+if [[ ${1:-} == --literary-review ]]; then
+  [[ $writing == 0 && $scene == 0 && $dossier == 0 ]] || { echo 'Run the literary review probe separately.' >&2; exit 2; }
+  literary=1
+  shift
+fi
 if [[ ${1:-} == --retained-project ]]; then
-  [[ $writing == 0 && $scene == 0 && $dossier == 0 && -n ${2:-} && -f $2/lixity.toml &&
+  [[ $writing == 0 && $scene == 0 && $dossier == 0 && $literary == 0 && -n ${2:-} && -f $2/lixity.toml &&
     -f $2/harbour-manuscript.md && -f $2/desktop-transition-receipt.json ]] || {
     echo 'Expected a prepared synthetic project for the package transition.' >&2
     exit 2
@@ -171,6 +216,7 @@ if [[ $# -ne 3 || ! -f $1 || ( $1 != *.deb && $1 != *.AppImage ) || ! $2 =~ ^[a-
   echo "Usage: $0 [--writing] [--scene-witness] INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
   echo "       $0 --retained-project PROJECT INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
   echo "       $0 --dossier-confirmation INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
+  echo "       $0 --literary-review INSTALLER.deb|INSTALLER.AppImage EXPECTED_SHA256 NEW_EVIDENCE_DIRECTORY" >&2
   exit 2
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 || $EUID == 0 ]]; then
@@ -217,5 +263,5 @@ output=$(realpath -- "$3")
 sudo unshare --net -- bash -euc '
   ip link set lo up
   exec runuser -u "$1" -- env LIXITY_QA_OUTPUT="$2" LIXITY_QA_TEMP="$3" \
-    LIXITY_QA_EXECUTABLE="$4" LIXITY_QA_PROJECT="$8" LIXITY_QA_DOSSIER="$9" bash "$5" --isolated "$6" "$7"
-' qa "$(id -un)" "$output" "$temp" "$executable" "$scripts/smoke_linux_webview.sh" "$writing" "$scene" "$project" "$dossier"
+    LIXITY_QA_EXECUTABLE="$4" LIXITY_QA_PROJECT="$8" LIXITY_QA_DOSSIER="$9" LIXITY_QA_LITERARY="${10}" bash "$5" --isolated "$6" "$7"
+' qa "$(id -un)" "$output" "$temp" "$executable" "$scripts/smoke_linux_webview.sh" "$writing" "$scene" "$project" "$dossier" "$literary"

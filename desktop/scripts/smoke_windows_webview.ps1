@@ -7,7 +7,8 @@ param(
     [ValidateSet('de-DE', 'en-US', IgnoreCase = $false)][string]$MsiLocale,
     [string]$BaselineInstallerDirectory,
     [ValidatePattern('^[0-9a-f]{40}$')][string]$BaselineRevision,
-    [switch]$DossierConfirmation
+    [switch]$DossierConfirmation,
+    [switch]$LiteraryReview
 )
 
 $ErrorActionPreference = 'Stop'
@@ -68,8 +69,9 @@ function Get-VerifiedInstaller([string]$Directory) {
 if ([bool]$BaselineInstallerDirectory -ne [bool]$BaselineRevision) {
     throw 'Supply both the baseline installer directory and its source revision.'
 }
-if ($DossierConfirmation -and $BaselineInstallerDirectory) {
-    throw 'Select either dossier confirmation or an installer transition.'
+if (($DossierConfirmation -and ($BaselineInstallerDirectory -or $LiteraryReview)) -or
+    ($LiteraryReview -and $BaselineInstallerDirectory)) {
+    throw 'Select only one of dossier confirmation, literary review, or an installer transition.'
 }
 $candidate = Get-VerifiedInstaller $InstallerDirectory
 $baselineInstaller = $null
@@ -192,8 +194,9 @@ function Send-Focused($Control, [string]$Keys) {
     [System.Windows.Forms.SendKeys]::SendWait($Keys)
 }
 
-function Invoke-Control([string]$Id = '', [string]$Name = '', [switch]$MatchPrefix, [switch]$Expand) {
-    $node = Wait-For "$Id $Name" { Find-Control $Id $Name -Action -MatchPrefix:$MatchPrefix }
+function Invoke-Control([string]$Id = '', [string]$Name = '', [switch]$MatchPrefix, [switch]$Expand,
+    $Container) {
+    $node = Wait-For "$Id $Name" { Find-Control $Id $Name -Action -MatchPrefix:$MatchPrefix -Container $Container }
     if ($Expand) {
         $pattern = $null
         if ($node.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
@@ -491,6 +494,235 @@ function Test-DossierConfirmation {
     $result.dossier_reopen_verified = $true
 }
 
+function Read-LiteraryState([string]$Phase) {
+    $probe = Join-Path $PSScriptRoot 'smoke_desktop_literary_review.py'
+    $response = & $expectedPython -I -B $probe $Phase $project
+    if ($LASTEXITCODE -ne 0) { throw "The installed literary review fixture failed at $Phase." }
+    $state = $response | ConvertFrom-Json
+    if (!$state.ok -or $state.phase -cne $Phase -or $state.runtime.bundle_target -cne $target -or
+        $state.runtime.lixity_version -cne $candidate.version) {
+        throw "Unexpected bundled runtime or literary review receipt at $Phase."
+    }
+    Write-Evidence "literary-$Phase.json" $state
+    return $state
+}
+
+function Open-LiterarySection([string]$Id, [string]$Workflow, [string]$Section, [string]$Disclosure) {
+    if (Find-Control -Id 'workbench-overview-open' -Action) {
+        Invoke-Control 'workbench-overview-open' 'Analysis overview'
+    }
+    Invoke-Control -Name $Workflow
+    Invoke-Control -Name $Section
+    Invoke-Control -Name $Disclosure -Expand
+    return Wait-For "the $Disclosure disclosure in WebView2" { Find-Control -Id "trace-$Id" }
+}
+
+function Filter-LiteraryTraces($Pane, [string]$Query) {
+    $filter = Wait-For 'the trace search field' { Find-Control -Name 'Filter traces' -Action -Container $Pane }
+    $filter.SetFocus()
+    Send-Focused $filter '^a'
+    Send-Focused $filter $Query
+}
+
+function Get-LiterarySelection($Control) {
+    $pattern = $null
+    if ($Control.TryGetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern, [ref]$pattern)) {
+        $selected = @($pattern.Current.GetSelection())
+        if ($selected.Count -eq 1) { return $selected[0].Current.Name }
+    }
+    $pattern = $null
+    if ($Control.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) {
+        return $pattern.Current.Value
+    }
+}
+
+function Select-LiteraryOption($Control, [string]$Option, [string]$Keys) {
+    if ((Get-LiterarySelection $Control) -cne $Option) {
+        $Control.SetFocus()
+        Send-Focused $Control $Keys
+    }
+    $null = Wait-For "the selected option $Option" { (Get-LiterarySelection $Control) -ceq $Option }
+}
+
+function Test-LiteraryText($Pane, [string]$Text, [switch]$Visible) {
+    $condition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Text)
+    $parts = @($Pane.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition) |
+        ForEach-Object {
+            try {
+                $current = $_.Current
+                if (!$Visible -or !$current.IsOffscreen) { $current.Name }
+            } catch [System.Windows.Automation.ElementNotAvailableException] {}
+        })
+    $rendered = ($parts -join ' ') -replace '\s+', ' ' -replace '\s+([.,!?])', '$1'
+    return $rendered.Contains($Text)
+}
+
+function Find-LiteraryCard($Pane, [string]$PassageButton, [string]$ControlName) {
+    $jump = Find-Control -Name $PassageButton -MatchPrefix -Action -Container $Pane
+    if (!$jump) { return }
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $ancestor = $walker.GetParent($jump)
+    for ($depth = 0; $depth -lt 8 -and $ancestor; $depth++) {
+        if ([System.Windows.Automation.Automation]::Compare($ancestor, $Pane)) { return }
+        if (Find-Control -Name $ControlName -Action -Container $ancestor) { return $ancestor }
+        $ancestor = $walker.GetParent($ancestor)
+    }
+}
+
+function Save-LiteraryDecision($Pane, [string]$PassageButton, [string]$Status, [string]$Keys) {
+    $card = Wait-For 'the identified open motif reading' { Find-LiteraryCard $Pane $PassageButton 'Open' }
+    Invoke-Control -Name 'Open' -Expand -Container $card
+    $review = Wait-For 'the motif review status field' {
+        Find-Control -Name 'Review status' -Action -Container $card
+    }
+    Select-LiteraryOption $review $Status $Keys
+    Invoke-Control -Name 'Save decision' -Container $card
+    $null = Wait-For "the persisted $Status motif reading" { Find-Control -Name $Status -Action -Container $card }
+    return $card
+}
+
+function Read-LiteraryPassage($Container, [string]$Trigger, [string]$ToolbarText, [string]$Passage,
+    [string]$Capture) {
+    Invoke-Control -Name $Trigger -MatchPrefix -Container $Container
+    $toolbar = Wait-For 'the exact literary evidence toolbar' {
+        $bar = Find-Control -Id 'motif-selection-bar'
+        if ($bar -and $bar.Current.Name.StartsWith($ToolbarText)) { return $bar }
+    }
+    $null = Wait-For 'the literary passage in the settled reader' {
+        $window = Project-Window
+        $window -and (Test-LiteraryText $window $Passage -Visible)
+    }
+    Save-WindowCapture $Capture
+    Invoke-Control -Name 'Close' -Container $toolbar
+    $null = Wait-For 'return to the literary evidence controls' {
+        !(Find-Control -Id 'motif-selection-bar') -and
+        (Find-Control -Name $Trigger -MatchPrefix -Action -Container $Container)
+    }
+}
+
+function Test-LiteraryReview {
+    $result.journey = 'literary review'
+    $result.stage = 'seed literary review project'
+    $null = Read-LiteraryState 'seed'
+    $script:windowTitle = "The Harbour Light $([char]0x2014) Lixity"
+    $config = Join-Path $project 'lixity.toml'
+    $dot = [char]0x00b7
+    $times = [char]0x00d7
+    $ellipsis = [char]0x2026
+    $arrow = [char]0x2192
+    $early = 'The beacon threw a white circle across the wet stone.'
+    $closing = 'The beacon burned low while Mara counted the boats home.'
+    $earlyButton = "Show in manuscript $dot beacon $dot Chapters 1 $dot "
+    $closingButton = "Show in manuscript $dot beacon $dot Chapters 4 $dot "
+
+    $result.stage = 'open phrase patterns in the installed WebView'
+    $result.webview = Start-VerifiedDesktop $config $ExpectedRevision
+    $firstPid = $appProcess.Id
+    $patterns = Open-LiterarySection 'patterns' 'Explore patterns' 'Motifs & repetition' 'Phrase patterns'
+    Filter-LiteraryTraces $patterns 'ropes'
+    $patternPicker = Wait-For 'the variable phrase catalogue' {
+        Find-Control -Name 'Occurrences' -Action -Container $patterns
+    }
+    Select-LiteraryOption $patternPicker "harbour $ellipsis ropes $times 2" '{HOME}'
+    $null = Wait-For 'the two variable phrase examples' {
+        (Test-LiteraryText $patterns 'harbour kept ropes') -and
+        (Test-LiteraryText $patterns 'harbour kept three spare ropes')
+    }
+    Save-WindowCapture 'literary-patterns'
+    Filter-LiteraryTraces $patterns 'salt dried'
+    $null = Wait-For 'the adjacent repeated phrase' {
+        $picker = Find-Control -Name 'Occurrences' -Action -Container $patterns
+        $picker -and (Get-LiterarySelection $picker) -ceq "salt dried $times 2"
+    }
+    if (!(Test-LiteraryText $patterns 'Salt dried on the landing') -or
+        !(Test-LiteraryText $patterns 'Salt dried on her sleeves')) {
+        throw 'The repeated phrase did not expose both exact examples in WebView2.'
+    }
+
+    $result.stage = 'compare the closing echo in the installed WebView'
+    $ending = Open-LiterarySection 'ending' 'Explore patterns' 'Scenes & style registers' 'Ending echoes'
+    Filter-LiteraryTraces $ending 'beacon'
+    $null = Wait-For 'the early and closing beacon passages beside each other' {
+        (Test-LiteraryText $ending $early) -and (Test-LiteraryText $ending $closing)
+    }
+    Read-LiteraryPassage $ending $closingButton "beacon $dot " $closing 'literary-ending'
+
+    $result.stage = 'save planned motif readings and the dossier observation'
+    $motifs = Open-LiterarySection 'motifs' 'Explore patterns' 'Motifs & repetition' 'Motifs'
+    Filter-LiteraryTraces $motifs 'beacon'
+    $null = Wait-For 'the nearby-word context of both beacon passages' {
+        (Test-LiteraryText $motifs 'Nearby words') -and
+        (Test-LiteraryText $motifs 'white') -and (Test-LiteraryText $motifs 'counted') -and
+        (Test-LiteraryText $motifs $early) -and (Test-LiteraryText $motifs $closing)
+    }
+    $earlyCard = Save-LiteraryDecision $motifs $earlyButton 'Keep intentionally' '{END}'
+    $null = Save-LiteraryDecision $motifs $closingButton 'Reviewed' '{HOME}{DOWN}'
+    $null = Wait-For 'the updated progress for both readings' {
+        (Test-LiteraryText $motifs 'Keep intentionally 1') -and (Test-LiteraryText $motifs 'Reviewed 1')
+    }
+    Invoke-Control -Name 'Add to dossier' -Container $earlyCard
+    $dossierPicker = Wait-For 'the existing dossier picker' {
+        Find-Control -Name 'Dossier' -Action -Container $earlyCard
+    }
+    Select-LiteraryOption $dossierPicker 'Harbour notes' '{HOME}'
+    Invoke-Control -Name 'Add to dossier' -Container $earlyCard
+    Invoke-Control -Name 'Edit dossier text'
+    $null = Wait-For 'the exact observation in the staged dossier body' {
+        $field = Find-Control -Id 'research-revision-field-body'
+        if ($field) {
+            $value = $null
+            $field.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$value) -and
+                $value.Current.Value.Contains('Keep intentionally') -and $value.Current.Value.Contains('Lixity/2')
+        }
+    }
+    Invoke-Control 'research-revision-save' 'Save new version'
+    $null = Wait-For 'the saved literary dossier draft to close' { !(Find-Control -Id 'research-revision-field-body') }
+
+    $result.stage = 'return from the saved dossier to its original manuscript passage'
+    Invoke-Control -Name 'Dossier' -Container $motifs
+    $dossier = Wait-For 'the saved observation in the linked dossier' {
+        $panel = Find-Control -Id 'workspace-reader-panel'
+        if ($panel -and (Test-LiteraryText $panel 'Keep intentionally')) { return $panel }
+    }
+    $paragraph = [char]0x00b6
+    $dossierButton = "Show in manuscript $dot $paragraph 1"
+    Read-LiteraryPassage $dossier $dossierButton "beacon $dot 1 / 1" $early 'literary-dossier-return'
+    Invoke-Control -Id 'workspace-reader-close'
+
+    $result.stage = 'compare a split scene and open its second source witness'
+    $versions = Open-LiterarySection 'revisions' 'Compare chapters' 'Chapter matrix' 'Revisions'
+    $chapter = Wait-For 'the chapter changes selector' { Find-Control -Name 'Chapter changes' -Container $versions }
+    $null = Wait-For 'the seeded Pump House chapter comparison' {
+        ([string](Get-LiterarySelection $chapter)).StartsWith("2 $dot The Pump House $dot ")
+    }
+    $alignment = "Possible scene alignment $dot 1 $arrow 1 + 2"
+    $scope = Wait-For 'the scene alignment selector' { Find-Control -Name 'Compare by' -Action -Container $versions }
+    Select-LiteraryOption $scope $alignment '{HOME}{DOWN}'
+    $sceneButton = "Show in manuscript $dot $alignment $dot Chapters 2 $dot $paragraph 4"
+    Read-LiteraryPassage $versions $sceneButton "$alignment $dot 2 / 2" `
+        'The tally board rattled against the blue door.' 'literary-scene-return'
+    if ((Get-LiterarySelection $scope) -cne $alignment) { throw 'Returning lost the selected scene alignment.' }
+    Stop-VerifiedDesktop
+
+    $result.stage = 'verify saved reading and dossier before revising the synthetic manuscript'
+    $null = Read-LiteraryState 'after-review'
+    $null = Read-LiteraryState 'revise'
+    $result.reopened_webview = Start-VerifiedDesktop $config $ExpectedRevision
+    if ($appProcess.Id -eq $firstPid) { throw 'Expected a separate native process after revision.' }
+    $result.stage = 'read both retained decisions after the controlled manuscript revision'
+    $queue = Open-LiterarySection 'queue' 'Review passages' 'Tense findings' 'Saved reading decisions'
+    $null = Wait-For 'the changed early reading and unchanged closing reading' {
+        (Test-LiteraryText $queue 'Passage or context may have changed') -and
+        (Test-LiteraryText $queue 'Reviewed') -and (Test-LiteraryText $queue $closing)
+    }
+    Save-WindowCapture 'literary-review-reopened'
+    Stop-VerifiedDesktop
+    $null = Read-LiteraryState 'final'
+    $result.native_literary_review = $true
+}
+
 function Test-ProjectTransition {
     $script:windowTitle = "Lixity Synthetic Harbour $([char]0x2014) Lixity"
     $config = Join-Path $project 'lixity.toml'
@@ -580,6 +812,13 @@ public static class LixityTestWindows {
         $result.stage = 'complete'
         $result.result = 'passed'
         Write-Host 'Installed Windows WebView2 dossier confirmation preserved the historical dossier and linked evidence.'
+        return
+    }
+    if ($LiteraryReview) {
+        Test-LiteraryReview
+        $result.stage = 'complete'
+        $result.result = 'passed'
+        Write-Host 'Installed Windows WebView2 literary review passed.'
         return
     }
     $result.stage = 'native startup'

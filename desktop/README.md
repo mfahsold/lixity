@@ -307,6 +307,20 @@ dossier evidence across the two packages. For same-version replacement it
 also checks the saved reading after restoring the earlier build. AppImage
 runs each exact bundle.
 
+Run the literary review journey with `literary_review=true` and an empty
+`baseline_run`. The same installer inventory is used for this run.
+
+```sh
+gh workflow run desktop.yml --ref main -f candidate_run=RUN_ID -f literary_review=true
+```
+
+The probe uses a synthetic project and drives the installed WebView. The
+receipts record the observed comparisons and review actions, the saved reading
+and its dossier reference, and what the app shows after a manuscript edit and
+restart. For a local Linux run, pass `--literary-review` before the installer
+path. On a disposable Windows runner, use `-LiteraryReview` with the Windows
+probe.
+
 For a targeted dossier withdrawal diagnosis, run the installed WebView harness
 directly on a disposable machine. Use `--dossier-confirmation` with
 [`smoke_linux_webview.sh`](scripts/smoke_linux_webview.sh) or
