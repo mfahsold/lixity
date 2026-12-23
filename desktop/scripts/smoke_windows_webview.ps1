@@ -611,27 +611,32 @@ function Save-LiteraryDecision($Pane, [string]$PassageButton, [string]$Status, [
     return $card
 }
 
-function Read-LiteraryPassage($Container, [string]$Trigger, [string]$ToolbarText, [string]$Passage,
-    [string]$Capture) {
+function Read-LiteraryPassage($Container, [string]$Trigger, [string]$ToolbarText, [string]$PassageId,
+    [string]$Passage, [string]$Capture, [switch]$StayInManuscript) {
     Invoke-Control -Name $Trigger -Container $Container
     $toolbar = Wait-For 'the exact literary evidence toolbar' {
         $bar = Find-Control -Id 'motif-selection-bar'
         if ($bar -and $bar.Current.Name.StartsWith($ToolbarText)) { return $bar }
     }
     $null = Wait-For 'the literary passage in the settled reader' {
-        $window = Project-Window
-        $window -and (Test-LiteraryText $window $Passage -Visible)
+        $paragraph = Find-Control -Id $PassageId
+        $paragraph -and (Test-LiteraryText $paragraph $Passage -Visible)
     }
     Save-WindowCapture $Capture
     Invoke-Control -Name 'Close' -Container $toolbar
-    $null = Wait-For 'native focus to return to the exact evidence control' {
+    $null = Wait-For 'the manuscript passage or origin after closing the evidence toolbar' {
         $bar = Find-Control -Id 'motif-selection-bar'
-        if ($bar -and !$bar.Current.IsOffscreen) { return }
+        if (!(Current-WindowIsForeground) -or ($bar -and !$bar.Current.IsOffscreen)) { return }
+        if ($StayInManuscript) {
+            $paragraph = Find-Control -Id $PassageId
+            return (Find-Control -Id 'workbench-overview-open') -and $paragraph -and
+                (Test-LiteraryText $paragraph $Passage -Visible)
+        }
         $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
         if (!$focused) { return }
         $current = $focused.Current
         $current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and
-            $current.Name -ceq $Trigger -and !$current.IsOffscreen -and (Current-WindowIsForeground)
+            $current.Name -ceq $Trigger -and !$current.IsOffscreen
     }
     Save-WindowCapture "$Capture-restored"
 }
@@ -676,7 +681,7 @@ function Test-LiteraryReview {
     $null = Wait-For 'the early and closing beacon passages beside each other' {
         (Test-LiteraryText $ending $early) -and (Test-LiteraryText $ending $closing)
     }
-    Read-LiteraryPassage $ending $closingButton "beacon $dot 2 / 2" $closing 'literary-ending'
+    Read-LiteraryPassage $ending $closingButton "beacon $dot 2 / 2" 'p-7' $closing 'literary-ending'
 
     $result.stage = 'save planned motif readings and the dossier observation'
     $motifs = Open-LiterarySection 'motifs' 'Explore patterns' 'Motifs & repetition' 'Motifs'
@@ -713,9 +718,10 @@ function Test-LiteraryReview {
         $panel = Find-Control -Id 'workspace-reader-panel'
         if ($panel -and (Test-LiteraryText $panel 'Keep intentionally')) { return $panel }
     }
+    Save-WindowCapture 'literary-dossier-saved'
     $dossierButton = "Show in manuscript $dot $paragraph 1"
-    Read-LiteraryPassage $dossier $dossierButton "beacon $dot 1 / 1" $early 'literary-dossier-return'
-    Invoke-Control -Id 'workspace-reader-close'
+    Read-LiteraryPassage $dossier $dossierButton "beacon $dot 1 / 1" 'p-0' $early `
+        'literary-dossier-return' -StayInManuscript
 
     $result.stage = 'compare a split scene and open its second source witness'
     $versions = Open-LiterarySection 'revisions' 'Compare chapters' 'Chapter matrix' 'Revisions'
@@ -726,7 +732,7 @@ function Test-LiteraryReview {
     $alignment = "Possible scene alignment $dot 1 $arrow 1 + 2"
     Select-LiteraryOption $versions 'Compare by' $alignment '{HOME}{DOWN}'
     $sceneButton = "Show in manuscript $dot $alignment $dot Chapters 2 $dot $paragraph 4"
-    Read-LiteraryPassage $versions $sceneButton "$alignment $dot 2 / 2" `
+    Read-LiteraryPassage $versions $sceneButton "$alignment $dot 2 / 2" 'p-3' `
         'The tally board rattled against the blue door.' 'literary-scene-return'
     $null = Wait-For 'the retained scene alignment after returning' {
         $scope = Find-Control -Name 'Compare by' -Action -Container $versions
