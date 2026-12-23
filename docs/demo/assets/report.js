@@ -3445,6 +3445,11 @@ document.addEventListener("keydown", function(event) {
         cmd.action();
       } catch (err) {
         console.error("Command palette error executing command:", err);
+        if (window.LixityComponents && typeof window.LixityComponents.notify === "function") {
+          window.LixityComponents.notify("error", cmdText("cmd_error", "The command could not be completed."));
+        } else {
+          window.alert(cmdText("cmd_error", "The command could not be completed."));
+        }
       }
     }
   }
