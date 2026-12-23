@@ -605,7 +605,7 @@ function Save-LiteraryDecision($Pane, [string]$PassageButton, [string]$Status, [
 
 function Read-LiteraryPassage($Container, [string]$Trigger, [string]$ToolbarText, [string]$Passage,
     [string]$Capture) {
-    Invoke-Control -Name $Trigger -MatchPrefix -Container $Container
+    Invoke-Control -Name $Trigger -Container $Container
     $toolbar = Wait-For 'the exact literary evidence toolbar' {
         $bar = Find-Control -Id 'motif-selection-bar'
         if ($bar -and $bar.Current.Name.StartsWith($ToolbarText)) { return $bar }
@@ -616,10 +616,16 @@ function Read-LiteraryPassage($Container, [string]$Trigger, [string]$ToolbarText
     }
     Save-WindowCapture $Capture
     Invoke-Control -Name 'Close' -Container $toolbar
-    $null = Wait-For 'return to the literary evidence controls' {
-        !(Find-Control -Id 'motif-selection-bar') -and
-        (Find-Control -Name $Trigger -MatchPrefix -Action -Container $Container)
+    $null = Wait-For 'native focus to return to the exact evidence control' {
+        $bar = Find-Control -Id 'motif-selection-bar'
+        if ($bar -and !$bar.Current.IsOffscreen) { return }
+        $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+        if (!$focused) { return }
+        $current = $focused.Current
+        $current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and
+            $current.Name -ceq $Trigger -and !$current.IsOffscreen -and (Current-WindowIsForeground)
     }
+    Save-WindowCapture "$Capture-restored"
 }
 
 function Test-LiteraryReview {

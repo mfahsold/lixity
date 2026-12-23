@@ -305,8 +305,9 @@ def _literary_journey(
         go("queue", "Review passages", "Tense findings")
         press("queue-open", "Saved reading decisions")
         choose("needs-review", "Review status", "Review again")
-        find("changed-passage", "Review again · Passage or context may have changed", bring_into_view=True)
-        find("prior-reading", "Previous decision: Keep intentionally", prefix=True, bring_into_view=True)
+        # Only a row without an exact hit has this action. WebKitGTK omits its static captions,
+        # which remain visible in the screenshot and are backed by the bundled revision check.
+        find("changed-passage", "Remove old decision", button=True, unique=True, bring_into_view=True)
         choose("reviewed", "Review status", "Reviewed")
         press("reviewed-passage", destination("beacon", 4, 8), button=True)
         close_hit("reviewed-passage", "beacon · 1 / 1")
