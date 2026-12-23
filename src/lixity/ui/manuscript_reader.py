@@ -128,7 +128,7 @@ def reading_metric_control(
     additional = "".join(option(key) for key in LAYER_FEATURES
                          if not any(key in keys for _, keys in _LAYER_GROUPS))
     title = help_term(labels, "layer", text("style_layer")) if report else text("analysis_measure")
-    options = f'<option value="">{text("layer_off")}</option>{groups}{additional}'
+    options = f'{groups}{additional}'
     picker = select_control(
         "style-layer", options, accessible_name=label(labels, "analysis_measure"),
         help_text=label(labels, "reading_help_measure"),

@@ -637,7 +637,7 @@ server.serve_forever()
         // option ordering, portable selection, and focus retention instead.
         const values = await metric.locator('option').evaluateAll(nodes => nodes.map(node => node.value));
         assert.equal(values[values.length - 1], 'nominal', 'nominal is the final metric in the grouped selector');
-        assert.equal(values[1], 'asl', 'asl is the first selectable metric after None');
+        assert.equal(values[0], 'asl', 'asl is the first selectable metric');
         await metric.selectOption('nominal');
         assert.equal(await metric.inputValue(), 'nominal', 'selecting the final metric updates #style-layer');
         await metric.selectOption('asl');
@@ -752,11 +752,8 @@ server.serve_forever()
       assert.equal(await page.locator('#layer-legend-title').textContent(), 'Sentence length · words per sentence',
         'the restored metric names its raw measurement unit');
       await page.locator('.layer-comparison-note > summary').click();
-      await page.locator('#layer-clear').press('Enter');
-      assert.equal(await page.locator('#style-layer').inputValue(), '', 'The legend clears the native metric selector');
-      assert.equal(await page.locator('#style-layer').evaluate(select => select === document.activeElement), true,
-        'Clearing the metric returns keyboard focus to the selector');
       await selectMetric(page, 'asl');
+      assert.equal(await page.locator('#style-layer').inputValue(), 'asl', 'The native metric selector retains its value');
       assert.equal(await page.locator('#analysis-evidence-enabled').isChecked(), true,
         'Reselecting a cleared metric restores its own counted-text preference');
       await setAnalysisOption(page, 'analysis-evidence-enabled', false);
@@ -768,18 +765,18 @@ server.serve_forever()
       assert.equal(await page.locator('#analysis-comparison-enabled').isChecked(), true, 'paragraph comparison survives disabling counted text');
       await setAnalysisOption(page, 'analysis-comparison-enabled', false);
       assert.equal(await page.locator('body').evaluate(node => node.classList.contains('comparison-on')), false);
-      await selectMetric(page, '');
+      await selectMetric(page, 'asl');
       await page.locator('#manuscript-analysis-toggle').click();
       await page.locator('#manuscript-analysis-toggle').click();
-      assert.equal(await page.locator('#style-layer').inputValue(), '', 'On respects deliberate None');
+      assert.equal(await page.locator('#style-layer').inputValue(), 'asl', 'On respects deliberate metric');
       await page.reload();
       await page.locator('#manuscript-analysis-toggle').click();
-      assert.equal(await page.locator('#style-layer').inputValue(), '', 'reload retains deliberate None');
+      assert.equal(await page.locator('#style-layer').inputValue(), 'asl', 'reload retains deliberate metric');
       assert.equal(await page.locator('#analysis-evidence-enabled').isChecked(), false, 'reload retains disabled marks');
       assert.equal(await page.locator('#analysis-comparison-enabled').isChecked(), false, 'reload independently retains disabled paragraph comparison');
       await actions.click(); await explainFromMenu(page);
       await page.locator('#analysis-evidence-card').waitFor({state:'visible'});
-      assert.equal(await page.locator('#style-layer').inputValue(), 'asl', 'explicit inspection chooses a usable metric after None');
+      assert.equal(await page.locator('#style-layer').inputValue(), 'asl', 'explicit inspection chooses a usable metric');
       assert.equal(await page.locator('#analysis-evidence-enabled').isChecked(), false, 'inspection preserves paint preference');
       assert.equal(await page.locator('#analysis-comparison-enabled').isChecked(), false, 'inspection preserves comparison preference');
       await page.keyboard.press('Escape');
@@ -801,7 +798,7 @@ server.serve_forever()
       assert.equal(await page.locator('#filter-flags').isChecked(), false);
       await page.reload(); await page.locator('#manuscript-analysis-toggle').click();
       assert.equal(await page.locator('#style-layer').inputValue(), 'asl', 'The chosen measurement survives clearing filters and reloading');
-      await selectMetric(page, '');
+      await selectMetric(page, 'asl');
       await openAnalysisSettings(page);
       await page.locator('#manuscript-analysis-toggle').click();
       assert.equal(await page.locator('#reader-analysis-settings').isVisible(), false, 'Analysis Off hides the direct metric and switches');
@@ -1504,7 +1501,7 @@ async function verifyNativeMetricReference(page, locale, chapterFeatures) {
   const label = await page.evaluate(() => uiLabel('metric_reference_link'));
   const source = page.url();
   assert.equal(await page.locator('body').getAttribute('data-metric-guide'), guideBase);
-  await selectMetric(page, '');
+  await selectMetric(page, 'asl');
   const readerGuide = page.locator('#reader-analysis-guide');
   await readerGuide.locator('summary').click();
   const measurementLink = readerGuide.locator('a[href*="/guides/metrics/"]');
@@ -1582,7 +1579,6 @@ async function verifyInlineMarkPreferences(browser, url) {
         assert.equal(await page.locator('#analysis-comparison-enabled').isChecked(), true);
       }
       await marksEnabled(page, false);
-      await selectMetric(page, '');
       await selectMetric(page, 'asl');
       await selectMetric(page, key);
       assert.equal(await marks.isChecked(), false, `${key} keeps the explicit choice when revisited`);
@@ -1892,9 +1888,9 @@ server.serve_forever()
           await page.locator('#manuscript-analysis-toggle').click();
           assert.equal(await legend.isVisible(), false);
           await page.locator('#manuscript-analysis-toggle').click();
-          await selectMetric(page, '');
-          assert.equal(await legend.isVisible(), false);
-          assert.equal(await page.locator('.toolbar > .legend').isVisible(), true, 'Analysis without a selected metric shows the tense key beside the manuscript');
+          await selectMetric(page, 'asl');
+          assert.equal(await legend.isVisible(), true);
+          assert.equal(await page.locator('.toolbar > .legend').isVisible(), true, 'Analysis with a selected metric shows the metric legend beside the manuscript');
           assert.deepEqual(await page.locator('#chapters .ptext').evaluateAll(nodes => nodes.map(node => ({id:node.id, hash:node.dataset.paragraphSha256, text:node.querySelector('.ptext-inner > p').textContent}))), before);
           assert.deepEqual(errors, []); assert.deepEqual(writes, []);
         } finally {await page.close();}

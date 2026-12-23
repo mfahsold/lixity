@@ -629,7 +629,6 @@
   "import_loss_warning_one": "Conversieopmerking ({count})",
   "kbd_shortcut": "Sneltoets",
   "layer_at": "op de hoofdstukmediaan",
-  "layer_clear": "Meting verbergen",
   "layer_comparison_help": "Lixity vergelijkt alinea’s uit hetzelfde hoofdstuk. Daarvoor zijn meerdere meetbare alinea’s en voldoende verschillende waarden nodig. Met Vorige en Volgende ga je naar afwijkende alinea’s in het hele manuscript. Beschikbare metingen staan in Details van de alinea.",
   "layer_coverage": "{notable} bereikbare afwijkingen · {comparable}/{total} alinea’s in het manuscript vergelijkbaar",
   "layer_guide": "Over deze vergelijking",

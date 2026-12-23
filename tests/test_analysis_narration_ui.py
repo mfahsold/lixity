@@ -630,7 +630,7 @@ def test_reader_metric_options_match_available_measurements_and_reference(locale
     assert select.attrib["aria-label"] == labels["analysis_measure"]
     assert wrapper.find("svg").attrib["aria-hidden"] == "true"
     options = {item.attrib["value"]: item for item in select.findall(".//option")}
-    assert list(options) == ["", "asl", "function", "sticky", "dialogue", "dialogue_tag", "indirect_speech",
+    assert list(options) == ["asl", "function", "sticky", "dialogue", "dialogue_tag", "indirect_speech",
                              "filter", "sensory", "echo", "passive", "modal", "nominal"]
     for key, item in options.items():
         if key:

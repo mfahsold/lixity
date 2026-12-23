@@ -4555,12 +4555,7 @@ if (layer) {
   layer.addEventListener("change", applyLayer);
   applyLayer();
 }
-var layerClear = document.getElementById("layer-clear");
-if (layerClear) layerClear.addEventListener("click", function() {
-  setFilter(layerOnly, "layer-only", false);
-  selectAnalysisMetric("");
-  if (layer) layer.focus({preventScroll: true});
-});
+
 document.addEventListener("lixity:reader-ready", applyLayer);
 document.addEventListener("lixity:workbench-change", function() {
   document.querySelectorAll("#chapters .ptext.metric-notable").forEach(function(panel) {

@@ -629,7 +629,6 @@
   "import_loss_warning_one": "Hinweis zur Konvertierung ({count})",
   "kbd_shortcut": "Tastaturkürzel",
   "layer_at": "beim Kapitelmedian",
-  "layer_clear": "Messwert ausblenden",
   "layer_comparison_help": "Lixity vergleicht Absätze desselben Kapitels. Dafür braucht es mehrere messbare Absätze und genügend unterschiedliche Werte. Mit Zurück und Weiter springst du zu Abweichungen im Manuskript. Vorhandene Messwerte findest du in den Absatzdetails.",
   "layer_coverage": "{notable} erreichbare Abweichungen · im Manuskript {comparable}/{total} Absätze vergleichbar",
   "layer_guide": "Zum Vergleich",

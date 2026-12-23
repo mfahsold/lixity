@@ -183,10 +183,9 @@ class TestAnalysisOverview(unittest.TestCase):
         match = re.search(r'<select\b[^>]*\bid="style-layer"[^>]*>(.*?)</select>', html, re.DOTALL)
         self.assertIsNotNone(match, "Expected #style-layer select element")
         select_body = match.group(1)
-        # Check first top-level option is the empty/off value
-        first_option = re.search(r'^\s*<option value="">(.*?)</option>', select_body)
-        self.assertIsNotNone(first_option)
-        self.assertEqual(first_option.group(1), "None")
+        # The metric selector no longer offers a "None" option; the analysis
+        # toggle is the sole on/off switch.
+        self.assertFalse(re.search(r'^\s*<option value="">', select_body))
 
         optgroups = ElementTree.fromstring(f"<select>{select_body}</select>").findall("optgroup")  # noqa: S314
         self.assertEqual(len(optgroups), 3)

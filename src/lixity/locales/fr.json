@@ -629,7 +629,6 @@
   "import_loss_warning_one": "Note de conversion ({count})",
   "kbd_shortcut": "Raccourci clavier",
   "layer_at": "à la médiane du chapitre",
-  "layer_clear": "Masquer la mesure",
   "layer_comparison_help": "Lixity compare les paragraphes d’un même chapitre. Il lui faut plusieurs paragraphes mesurables et des valeurs suffisamment variées. Les boutons Précédent et Suivant parcourent les paragraphes qui se distinguent dans tout le manuscrit. Les mesures disponibles figurent dans Détails du paragraphe.",
   "layer_coverage": "{notable} écarts accessibles · {comparable}/{total} paragraphes comparables dans le manuscrit",
   "layer_guide": "À propos de cette comparaison",

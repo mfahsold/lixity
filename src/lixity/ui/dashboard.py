@@ -1308,7 +1308,7 @@ class _DashboardRenderer:
             '<p id="layer-comparison-hint"></p><p id="layer-evidence-hint"></p>'
             f'<p class="ctl-note">{L("layer_comparison_help")}</p>'
             + (f'<p class="ctl-note">{layer_reference}</p>' if layer_reference else '')
-            + f'<button class="ctl" id="layer-clear" type="button">{L("layer_clear")}</button></details>'
+            + '</details>'
         )
         legend_parts.append("</div>")
 

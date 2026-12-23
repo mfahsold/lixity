@@ -629,7 +629,6 @@
   "import_loss_warning_one": "Nota de conversión ({count})",
   "kbd_shortcut": "Atajo de teclado",
   "layer_at": "en la mediana del capítulo",
-  "layer_clear": "Ocultar medida",
   "layer_comparison_help": "Lixity compara los párrafos de un mismo capítulo. Necesita varios párrafos medibles y valores suficientemente variados. Con Anterior y Siguiente puedes ir a los párrafos que se apartan en todo el manuscrito. Consulta las medidas disponibles en Detalles del párrafo.",
   "layer_coverage": "{notable} desviaciones accesibles · {comparable}/{total} párrafos comparables en el manuscrito",
   "layer_guide": "Sobre esta comparación",

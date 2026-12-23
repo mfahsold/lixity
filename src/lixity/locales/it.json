@@ -629,7 +629,6 @@
   "import_loss_warning_one": "Nota di conversione ({count})",
   "kbd_shortcut": "Scorciatoia da tastiera",
   "layer_at": "alla mediana del capitolo",
-  "layer_clear": "Nascondi misura",
   "layer_comparison_help": "Lixity confronta i paragrafi dello stesso capitolo. Servono diversi paragrafi misurabili e valori abbastanza vari. Con Precedente e Successivo passi da un paragrafo che si discosta all’altro in tutto il manoscritto. Le misure disponibili si trovano in Dettagli del paragrafo.",
   "layer_coverage": "{notable} scarti raggiungibili · {comparable}/{total} paragrafi confrontabili nel manoscritto",
   "layer_guide": "Informazioni sul confronto",

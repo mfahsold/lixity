@@ -629,7 +629,6 @@
   "import_loss_warning_one": "Nota de conversão ({count})",
   "kbd_shortcut": "Atalho de teclado",
   "layer_at": "na mediana do capítulo",
-  "layer_clear": "Ocultar medida",
   "layer_comparison_help": "O Lixity compara parágrafos do mesmo capítulo. Para isso, precisa de vários parágrafos que possa medir e de valores suficientemente variados. Os botões Anterior e Seguinte levam aos parágrafos que se destacam em todo o manuscrito. As medições disponíveis aparecem em Detalhes do parágrafo.",
   "layer_coverage": "{notable} desvios acessíveis · {comparable}/{total} parágrafos comparáveis no manuscrito",
   "layer_guide": "Sobre esta comparação",

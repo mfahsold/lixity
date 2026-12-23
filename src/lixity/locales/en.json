@@ -629,7 +629,6 @@
   "import_loss_warning_one": "Conversion note ({count})",
   "kbd_shortcut": "Keyboard shortcut",
   "layer_at": "at the chapter median",
-  "layer_clear": "Clear metric",
   "layer_comparison_help": "Lixity compares paragraphs in the same chapter. It needs several paragraphs it can measure and enough variation in their values. Previous and Next move between differing paragraphs across the manuscript. Open Paragraph details for available measurements.",
   "layer_coverage": "{notable} reachable deviations · {comparable}/{total} paragraphs comparable in the manuscript",
   "layer_guide": "About this comparison",
