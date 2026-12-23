@@ -195,9 +195,15 @@ function Send-Focused($Control, [string]$Keys) {
 }
 
 function Invoke-Control([string]$Id = '', [string]$Name = '', [switch]$MatchPrefix, [switch]$Expand,
-    $Container, [switch]$Button) {
+    $Container, [switch]$Button, [string]$ContainerId = '') {
     $node = Wait-For "$Id $Name" {
-        Find-Control $Id $Name -Action -MatchPrefix:$MatchPrefix -Container $Container -Button:$Button
+        if ($ContainerId) {
+            $Container = Find-Control -Id $ContainerId
+            if (!$Container) { return }
+        }
+        $target = Find-Control $Id $Name -Action:(!$Button) -MatchPrefix:$MatchPrefix `
+            -Container $Container -Button:$Button
+        if ($target -and $target.Current.IsEnabled) { return $target }
     }
     if ($Expand) {
         $pattern = $null
@@ -698,9 +704,11 @@ function Test-LiteraryReview {
     }
     Invoke-Control 'research-revision-save' 'Save dossier version'
     $null = Wait-For 'the saved literary dossier draft to close' { !(Find-Control -Id 'research-revision-field-body') }
+    $result.stage = 'verify saved readings and exact dossier observation'
+    $null = Read-LiteraryState 'after-review'
 
     $result.stage = 'return from the saved dossier to its original manuscript passage'
-    Invoke-Control -Name 'Dossier' -Container $motifs -Button
+    Invoke-Control -Name 'Dossier' -ContainerId 'trace-motifs' -Button
     $dossier = Wait-For 'the saved observation in the linked dossier' {
         $panel = Find-Control -Id 'workspace-reader-panel'
         if ($panel -and (Test-LiteraryText $panel 'Keep intentionally')) { return $panel }
@@ -726,8 +734,7 @@ function Test-LiteraryReview {
     }
     Stop-VerifiedDesktop
 
-    $result.stage = 'verify saved reading and dossier before revising the synthetic manuscript'
-    $null = Read-LiteraryState 'after-review'
+    $result.stage = 'revise the synthetic manuscript'
     $null = Read-LiteraryState 'revise'
     $result.reopened_webview = Start-VerifiedDesktop $config $ExpectedRevision
     if ($appProcess.Id -eq $firstPid) { throw 'Expected a separate native process after revision.' }
@@ -911,7 +918,14 @@ public static class LixityTestWindows {
             $result.controls = @($nodes | Select-Object -First 80 | ForEach-Object {
                 try {
                     if ($_.Current.Name -or $_.Current.AutomationId) {
-                        [ordered]@{ name = $_.Current.Name; id = $_.Current.AutomationId; role = $_.Current.ControlType.ProgrammaticName }
+                        $current = $_.Current
+                        $control = [ordered]@{ name = $current.Name; id = $current.AutomationId; role = $current.ControlType.ProgrammaticName }
+                        if ($LiteraryReview) {
+                            $control.enabled = $current.IsEnabled
+                            $control.focusable = $current.IsKeyboardFocusable
+                            $control.offscreen = $current.IsOffscreen
+                        }
+                        $control
                     }
                 } catch [System.Windows.Automation.ElementNotAvailableException] {}
             })
