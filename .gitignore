@@ -206,3 +206,7 @@ nohup.out
 .yarn/
 .parcel-cache/
 *.part
+
+# Generated voiceover audio and social-media cuts (derived from published videos).
+/docs/videos/audio/
+/docs/videos/social/
