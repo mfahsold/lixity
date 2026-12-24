@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-24
+
 - Add optional local Pokka 1.0 narration on Apple Silicon. Preview passages
   and render chapters with the full Q8 model using a preset or one saved
   voice reference.
@@ -1581,7 +1583,8 @@ Changes in development and the current release. Earlier entries are in the
 - Show the Zotero Local Bridge as available when the desktop runtime reports a
   ready or connected local API, matching the existing Zotero status contract.
 
-[Unreleased]: https://github.com/mfahsold/lixity/compare/v0.9.6...HEAD
+[Unreleased]: https://github.com/mfahsold/lixity/compare/v0.9.7...HEAD
+[0.9.7]: https://github.com/mfahsold/lixity/compare/v0.9.6...v0.9.7
 [0.9.6]: https://github.com/mfahsold/lixity/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/mfahsold/lixity/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/mfahsold/lixity/compare/v0.9.3...v0.9.4

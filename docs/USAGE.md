@@ -2093,7 +2093,7 @@ Use `lyrics` for quoted lines of a song and `music` for its title.
 ## Literary traces in the local workspace
 
 This section describes the editable workspace in the development checkout.
-The [v0.9.6 release](https://github.com/mfahsold/lixity/releases/tag/v0.9.6)
+The [v0.9.7 release](https://github.com/mfahsold/lixity/releases/tag/v0.9.7)
 predates these tools. The public workshop and example reports offer
 standalone reading and revision exercises.
 

@@ -351,7 +351,7 @@ server.serve_forever()
 async function verifyNativeSpeech(browser) {
   const artifacts=fs.mkdtempSync('/tmp/lixity-speech-native-');
   const voiceDescription='A natural German narrator with a calm voice.';
-  const newEngines=['ims-toucan','mlx-audio','openai-compatible','zonos3-official'];
+  const newEngines=['ims-toucan','mlx-audio','openai-compatible','pokka','zonos3-official'];
   async function assertEngineChoices(page, retainedEngine) {
     const engine=page.locator('#speech-engine');
     const expected=retainedEngine ? [...newEngines,retainedEngine].sort() : newEngines;
