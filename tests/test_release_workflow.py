@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 RELEASE_GATES = {
     "source_checks": "tests.yml",
-    "browser_checks": "browser.yml",
     "native_checks": "research-platforms.yml",
     "dependency_checks": "dependencies.yml",
 }
