@@ -98,11 +98,11 @@ reporting a problem.
 
 ## Release, citation and license
 
-The documentation source version is **v0.9.7**. The download guide identifies
+The documentation source version is **v0.9.8**. The download guide identifies
 each [desktop preview](https://lixity.de/guides/installation.html#desktop) by build.
 
 [Latest GitHub release](https://github.com/mfahsold/lixity/releases/latest) ·
-[v0.9.7 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.7.md) ·
+[v0.9.8 release notes](https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.8.md) ·
 [Changelog](https://github.com/mfahsold/lixity/blob/main/CHANGELOG.md) ·
 [Release history and numbering](https://github.com/mfahsold/lixity/blob/main/docs/releases/README.md)
 

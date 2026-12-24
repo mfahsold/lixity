@@ -26,7 +26,7 @@ Take *Rose*. It could name a character, a flower or a past-tense verb. A writer
 can review suggested names and aliases before hiding frequent words for a
 project and language. Hiding *Rose* will also hide the flower in that word list.
 Phrase counts and character evidence remain available. Compare drafts with the
-same analysis settings. [Word-list controls](USAGE.md#lixity-motifs) · [v0.9.7 release notes](releases/v0.9.7.md)
+same analysis settings. [Word-list controls](USAGE.md#lixity-motifs) · [v0.9.8 release notes](releases/v0.9.8.md)
 
 <a id="what-should-come-next"></a>
 <a id="product-direction"></a>
