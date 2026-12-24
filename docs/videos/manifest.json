@@ -1,7 +1,7 @@
 {
   "schema_version": "lixity-video-assets/1",
   "repository": "mfahsold/lixity",
-  "release_tag": "media-assets-v8",
+  "release_tag": "media-assets-v9",
   "assets": {
     "analysis-review.mp4": {
       "sha256": "31284dc0d3f4633f664a5205cf084e66ac5515f519c4409f660ca911934a836d",
@@ -20,28 +20,28 @@
       "byte_length": 2343250
     },
     "manuscript-finish-de.mp4": {
-      "sha256": "fbd7877c16bb186805020ec376167403f9ef33cf0843325e5caa91ed59a1c5b6",
-      "byte_length": 203714
+      "sha256": "2eab58b0bd48deab89d0d42f6fa25943a6676366976564ff3784367f82ad5ac9",
+      "byte_length": 458125
     },
     "manuscript-finish-en.mp4": {
-      "sha256": "571ea05845ddbb7e4eae1dd06d0338566881242ad9fcbab4c0d2627f000d6bd7",
-      "byte_length": 196877
+      "sha256": "1431864c930a5263a6048d4c95cfd309fe570643a12fe9367deffa4ef5f9b4de",
+      "byte_length": 447861
     },
     "manuscript-revise-de.mp4": {
-      "sha256": "e7f789d2a96a0318915f6a0517ce41d4bf9452382784552d8ae5b3d7fe412f36",
-      "byte_length": 365692
+      "sha256": "8cbb47c7dedc956f6837bf2585fd3793fe97e22e3e0b301066ccdac830b2597f",
+      "byte_length": 617570
     },
     "manuscript-revise-en.mp4": {
-      "sha256": "849861d152201c96f8eee3aa198a67b27401a2e12c707b19cdf6ba897adc81b6",
-      "byte_length": 293433
+      "sha256": "b14fa55ff138686c458b209cd72ee4c2bf13cafb65b16bd729a918a2ddce7452",
+      "byte_length": 539583
     },
     "manuscript-start-de.mp4": {
-      "sha256": "b9c7b1c53f8264267553a741b053e08ff7f4af3b46b574ce093784e615954869",
-      "byte_length": 203680
+      "sha256": "103648ba8a7c4a4f1e45143751b19e1ad78579c08d2104b370d0a8c4d3ccfbc3",
+      "byte_length": 420843
     },
     "manuscript-start-en.mp4": {
-      "sha256": "c86093b4d5eb9e2bbdec9d194ee633bfc36b04acd1e4282c829f4b9e71c8b64e",
-      "byte_length": 179396
+      "sha256": "34b2256a374a098c63bf8a6f1ea771872255f9d0eaa501bfa513f1f8cac064f8",
+      "byte_length": 395760
     },
     "product-tour-de.mp4": {
       "sha256": "5b43acf9a27a23342e8b568a0decedb8c5496ccbb2e28b7743bcff802aa02f84",
