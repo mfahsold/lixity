@@ -47,7 +47,6 @@ jobs:
     needs: preflight
     permissions:
       contents: read
-    continue-on-error: true
     uses: ./.github/workflows/browser.yml
 
   native_checks:
