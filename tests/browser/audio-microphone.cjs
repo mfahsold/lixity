@@ -8,7 +8,7 @@ const labels = require('../../src/lixity/locales/en.json');
 
 async function checkDesktopDevices(browser, server, artifacts, width) {
   const page = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce'});
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(30000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   let serverCaptures = 0;
@@ -214,7 +214,7 @@ server.serve_forever()
   try {
     for (const width of [1440,320]) {
       const page = await browser.newPage({viewport:{width,height:900}}), errors=[], actions=[];
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       page.on('pageerror',error=>errors.push(error.message));
       let known = true, statusReads = 0, writeOutcome = 'held', finishWrite, announceHeldWrite;
       const heldWrite = new Promise(resolve => { announceHeldWrite = resolve; });

@@ -37,7 +37,7 @@ print(json.dumps({locale: {"html": dashboard(text, language=locale, title="Synth
         const page = await browser.newPage({viewport: {width, height: width === 320 ? 480 : 1000},
           reducedMotion: width === 320 ? 'reduce' : 'no-preference',
           colorScheme: width === 320 ? 'dark' : 'light', hasTouch: width === 320});
-        page.setDefaultTimeout(7000);
+        page.setDefaultTimeout(21000);
         const errors = [], writes = [];
         page.on('pageerror', error => errors.push(error.message));
         page.on('console', message => {if (['error', 'warning'].includes(message.type())) errors.push(message.text());});

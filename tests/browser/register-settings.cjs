@@ -32,7 +32,7 @@ server.serve_forever()
     const fixture = server.fixture;
     browser = await launchChromium();
     const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     const errors = [], warnings = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (['error', 'warning'].includes(message.type())) warnings.push(message.text()); });

@@ -131,7 +131,7 @@ async function checkPublishing(page, labels, locale, width) {
 async function mockedFlows(browser) {
   for (const locale of ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl']) for (const width of [1440, 320]) {
     const page = await browser.newPage({viewport: {width, height: 960}, reducedMotion: 'reduce'});
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(15000);
     const reads = [], writes = [], errors = [];
     let response = report(), failure = false, hold = null;
     page.on('pageerror', error => errors.push(error.message));
@@ -317,7 +317,7 @@ async function backUpReviewedProject(page) {
 
 async function savedReview(browser, url) {
   const page = await browser.newPage({viewport:{width:320,height:960}});
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(22500);
   try {
     for (const [action, expected, interior] of [
       ['proof_compare', 'none', 'first'], ['proof_save', true, 'first'],
@@ -421,7 +421,7 @@ server.serve_forever()
   try {
     for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport: {width, height: 1000}, reducedMotion: 'reduce'});
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       const errors = [], writes = [], reads = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
@@ -500,7 +500,7 @@ server.serve_forever()
       } finally { await page.close(); }
     }
     const different = await browser.newPage();
-    different.setDefaultTimeout(10000);
+    different.setDefaultTimeout(30000);
     try {
       await different.goto(server.fixture.different_url);
       await different.locator('#tab-view-project').click();

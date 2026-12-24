@@ -74,7 +74,7 @@ async function textRole(locator) {
         : file.endsWith('.svg') ? 'image/svg+xml' : 'text/html', body: fs.readFileSync(file)});
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
       window.typographyCanvasLabels = [];

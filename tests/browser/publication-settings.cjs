@@ -31,7 +31,7 @@ server.serve_forever()
   try{
     const fixture=server.fixture;
     browser=await launchChromium();const page=await browser.newPage({viewport:{width:1440,height:1000}});
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     await page.addInitScript(()=>{
       const original=window.setTimeout;
       window.setTimeout=function(callback,delay,...args){

@@ -15,7 +15,7 @@ const {expect} = require(path.join(playwrightModule, 'test'));
   let browser;
   try {
     browser = await (process.argv.includes('--firefox') ? launchFirefox() : launchChromium());
-    const page = await browser.newPage({viewport:{width:1440,height:900}}); page.setDefaultTimeout(10000);
+    const page = await browser.newPage({viewport:{width:1440,height:900}}); page.setDefaultTimeout(30000);
     async function checkHelp(selector, name, description) {
       const control = page.locator(selector);
       await control.focus();

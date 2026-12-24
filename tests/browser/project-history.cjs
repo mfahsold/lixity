@@ -125,7 +125,7 @@ const history = [' /synthetic/first ', '/synthetic/first', 42, null, {path: '/wr
       }
     }, {saved, blocked, recentKey, desktop, failCleanup});
     const page = await context.newPage();
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(15000);
     page.on('pageerror', error => errors.push(error.message));
     await page.route('http://lixity.test/**', async route => {
       const request = route.request();

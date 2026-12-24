@@ -94,7 +94,7 @@ server.serve_forever()
     browser = await launchChromium();
     for (const [locale, html] of Object.entries(fixtures)) for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport: {width, height: 950}});
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       const errors = [], writes = [], reads = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {

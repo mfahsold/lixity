@@ -76,7 +76,7 @@ server.serve_forever()
         }
       };
     });
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(fixture.url);

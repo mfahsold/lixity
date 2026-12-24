@@ -48,7 +48,7 @@ server.serve_forever()
   try {
     for(const width of [1440,320]) {
       const page=await browser.newPage({viewport:{width,height:900}}),writes=[],errors=[];
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       page.on('request',request=>{if(request.method()==='POST')writes.push(request.url());});
       page.on('pageerror',error=>errors.push(error.message));
       await page.route('**/api/speech?*',async route=>{

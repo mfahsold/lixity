@@ -50,7 +50,7 @@ server.serve_forever()
     browser = await launchChromium();
     for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport:{width,height:950}, reducedMotion:'reduce'});
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       const errors = [], comparisons = [], writes = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {

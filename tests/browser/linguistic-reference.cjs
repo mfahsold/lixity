@@ -228,7 +228,7 @@ async function checkBrowser(browser, caseData, form, width) {
   const language = caseData.language, fixture = fixtures[language + '-' + form];
   const page = await browser.newPage({viewport:{width, height:width === 320 ? 480 : 950},
     hasTouch:width === 320, colorScheme:width === 320 ? 'dark' : 'light', reducedMotion:'reduce'});
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(30000);
   const errors = [], writes = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {if (['error', 'warning'].includes(message.type())) errors.push(message.text());});

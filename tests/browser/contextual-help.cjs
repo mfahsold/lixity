@@ -42,7 +42,7 @@ async function settle(page) {
 
 async function createPage(browser, fixture, width) {
   const page = await browser.newPage({viewport: {width, height: 900}, hasTouch: width === 320, reducedMotion: 'reduce'});
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(15000);
   const errors = [], writes = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {

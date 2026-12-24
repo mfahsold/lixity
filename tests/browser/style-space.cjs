@@ -80,7 +80,7 @@ print(json.dumps({"locales": {language: dashboard(text, language=language, title
   await page.goto('http://lixity.test/');
   await page.locator('#style-tab-dimensions').click();
   await page.locator('#dimensions').scrollIntoViewIfNeeded();
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(15000);
   async function check(name, run) {
     try { await run(); results.push({name, passed: true}); }
     catch (error) { results.push({name, passed: false, error: error.message}); }

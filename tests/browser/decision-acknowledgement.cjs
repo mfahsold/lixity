@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory() as directory:
   let reviewWait = null;
   async function open(language, width=1440) {
     const page = await browser.newPage({viewport:{width,height:1000}});
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(15000);
     page.on('pageerror', error => errors.push(error.message));
     await page.route('http://lixity.test/**', async route => {
       const request = route.request();

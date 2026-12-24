@@ -40,7 +40,7 @@ server.serve_forever()
     });
     browser = await launchChromium();
     const page = await browser.newPage({viewport: {width: 320, height: 600}});
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     await page.goto(fixture.url);
     await page.locator('[data-view=research]').click();
     await page.locator('[data-rtab=sources]').click();

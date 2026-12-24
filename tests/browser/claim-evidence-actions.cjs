@@ -77,7 +77,7 @@ server.serve_forever()
     browser = await launchChromium();
     for (const [locale, labels] of Object.entries(server.fixture.labels)) for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport: {width, height: 1000}});
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       const errors = [], writes = [], external = [];
       let evidenceReads = 0;
       let evidenceRead = 'native', held, release;

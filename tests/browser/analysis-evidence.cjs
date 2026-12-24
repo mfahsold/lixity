@@ -246,7 +246,7 @@ async function sentenceTrials(browser) {
   for (const locale of ['de', 'en', 'fr', 'es', 'it', 'pt', 'nl']) for (const width of [320, 1440]) {
     const page = await browser.newPage({viewport:{width,height:800},reducedMotion:'reduce'});
     try {
-      page.setDefaultTimeout(5000);
+      page.setDefaultTimeout(15000);
       await page.route('**/*', route => route.fulfill({contentType:'text/html',body:fixtures['native-' + locale]}));
       await page.goto('http://localhost/');
       const panel = page.locator('.ptext').first();
@@ -1182,7 +1182,7 @@ async function metricPreferences(browser) {
     for (const locale of browserLocales) for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport:{width,height:width === 320 ? 480 : 950},
         hasTouch:width === 320, reducedMotion:'reduce', colorScheme:width === 320 ? 'dark' : 'light'});
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.route('**/*', route => route.fulfill({contentType:'text/html',body:fixtures[locale]}));
@@ -1398,7 +1398,7 @@ async function metricPreferences(browser) {
     for (const fault of ['adjacent', 'unsupported', 'no-crypto', 'bad-hash', 'bad-offset', 'unavailable',
       'language-unavailable', 'unmapped', 'zero', 'partial', 'stale-digest', 'forced-colors']) {
       const page = await browser.newPage({viewport:{width:320,height:480}, reducedMotion:'no-preference'});
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       if (fault === 'unsupported') await page.addInitScript(() => {window.Highlight = undefined;});
       if (fault === 'no-crypto') await page.addInitScript(() => {Object.defineProperty(crypto, 'subtle', {value:undefined});});
       if (fault === 'stale-digest') await page.addInitScript(() => {

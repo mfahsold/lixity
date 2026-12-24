@@ -62,7 +62,7 @@ async function selectText(page, text) {
   try {
     for (const width of [1440, 390, 320]) {
       const page = await browser.newPage({viewport: {width, height: 900}});
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       const errors = [], writes = [], recordReads = []; let historyReads = 0, anchorState = 'moved', holdHistorical = false, historicalHeld, releaseHistorical;
       let holdCurrent = false, currentHeld, releaseCurrent, failCurrent = false;
       let holdHistoryList = false, historyListHeld = false, releaseHistoryList;

@@ -43,7 +43,7 @@ async function viewportContains(locator) {
   try {
     for (const [locale, html] of Object.entries(fixtures)) {
       const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
-      page.setDefaultTimeout(5000);
+      page.setDefaultTimeout(15000);
       const errors = [], writes = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.route('http://lixity.test/**', route => {

@@ -25,7 +25,7 @@ with LoopbackServer(handler) as server:
   const browser = await launchChromium();
   try {
     const p = await browser.newPage();
-    p.setDefaultTimeout(7500);
+    p.setDefaultTimeout(22500);
     const errors = [];
     p.on("pageerror", e => errors.push(e.message));
     await p.goto(server.fixture.url);

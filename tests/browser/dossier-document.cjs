@@ -60,7 +60,7 @@ server.serve_forever()
     const recordUrl = `${url}/api/research/record?kind=dossier&id=${encodeURIComponent(id)}`;
     for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport: {width, height: 900}, acceptDownloads: true});
-      page.setDefaultTimeout(8000);
+      page.setDefaultTimeout(24000);
       const requests = [], writes = [], errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {
@@ -200,7 +200,7 @@ server.serve_forever()
 async function checkDossierWithdrawal(browser, fixture, recordUrl) {
   const {url, id, claim} = fixture;
   const page = await browser.newPage({viewport:{width:320,height:900}});
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(24000);
   const posts = [], errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {

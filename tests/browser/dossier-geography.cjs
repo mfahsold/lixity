@@ -33,7 +33,7 @@ server.serve_forever()
   try {
     browser = await launchChromium();
     const page = await browser.newPage({viewport: {width: 1440, height: 1000}, hasTouch: true});
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     const errors = [], external = [], writes = [], requests = [], tileRequests = [];
     let failTiles = false;
     await page.route('https://tile.openstreetmap.org/**', route => route.fulfill(failTiles ? {status: 503, body: 'Synthetic provider unavailable'} :

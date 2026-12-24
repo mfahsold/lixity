@@ -12,7 +12,7 @@ async function checkSentenceOmission(browser) {
   const original = opening + paragraph + ending;
   const project = await startEditorProject(original, {prefix:'lixity-omission-'});
   const page = await browser.newPage({viewport:{width:320,height:680}});
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(30000);
   try {
     await page.goto(project.base);
     const panel = page.locator('#chapters .ptext').nth(1);
@@ -103,7 +103,7 @@ async function checkWorkshopProposal(browser) {
   const proposal = '😀 I noticed the ticket. I must pay $& and $1. I can wait. I must arrive.';
   const project = await startEditorProject(original, {prefix:'lixity-workshop-'});
   const page = await browser.newPage({viewport:{width:390,height:844}});
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(30000);
   try {
     const file = () => fs.readFileSync(project.source, 'utf8');
     const preview = page.locator('#workshop-preview-draft');

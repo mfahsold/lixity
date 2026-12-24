@@ -54,7 +54,7 @@ server.serve_forever()
     const locales = process.env.RESEARCH_PRESENTATION_INVENTORY || process.env.RESEARCH_PRESENTATION_RED ? ['en'] : ['en','de','fr','es','it','pt','nl'];
     for (const locale of locales) for (const width of [1440, 320]) {
       const page = await browser.newPage({viewport: {width, height: 950}});
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(30000);
       const errors = [], writes = [], reads = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {

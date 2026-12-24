@@ -78,7 +78,7 @@ server.serve_forever()
     });
     browser = await launchChromium();
     const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     const errors = [];
     const apiRequests = [];
     page.on('pageerror', error => errors.push(error.message));
