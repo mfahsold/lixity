@@ -226,8 +226,8 @@ def test_browser_release_gate_uses_the_shared_full_suite_command():
     assert "github.event_name == 'workflow_dispatch' && inputs.suites || ''" in source
     assert 'python scripts/run_browser_suites.py --only "${suite_names[@]}" --jobs 3' in source
     assert "LIXITY_BROWSER_FULL=1 python scripts/run_browser_suites.py" in source
-    assert "fromJson('[1, 2, 3, 4]')" in source
-    assert '--shard "$SHARD/4"' in source
+    assert "fromJson('[1, 2, 3, 4, 5, 6]')" in source
+    assert '--shard "$SHARD/6"' in source
 
 
 def test_source_gate_runs_wheel_smoke_on_each_python_matrix_version():
