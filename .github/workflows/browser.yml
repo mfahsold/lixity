@@ -94,7 +94,7 @@ jobs:
             read -r -a suite_names <<< "$SUITES"
             python scripts/run_browser_suites.py --only "${suite_names[@]}" --jobs 3
           else
-            LIXITY_BROWSER_FULL=1 python scripts/run_browser_suites.py --jobs 2 --shard "$SHARD/6"
+            LIXITY_BROWSER_FULL=1 python scripts/run_browser_suites.py --jobs 1 --shard "$SHARD/6"
           fi
       - name: Summarize browser evidence
         if: always()
