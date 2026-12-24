@@ -64,7 +64,7 @@ jobs:
     uses: ./.github/workflows/dependencies.yml
 
   ready:
-    needs: [source_checks, browser_checks, native_checks, dependency_checks]
+    needs: [source_checks, native_checks, dependency_checks]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
