@@ -3,55 +3,85 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Write with visible formatting and find motifs by name | Lixity v0.9.8</title>
-<meta name="description" content="Style Markdown in Write, find project motifs and dossiers by name, and confirm changes before they apply."/>
+<title>Follow a motif from draft to dossier in Lixity 0.9.8</title>
+<meta name="description" content="Format headings and scene breaks visibly in Lixity Write, find project motifs and dossiers by name or alias, and confirm review changes before they apply."/>
 <link rel="canonical" href="https://lixity.de/blog/lixity-098-writing-and-review.html"/>
 <link rel="alternate" hreflang="en" href="https://lixity.de/blog/lixity-098-writing-and-review.html"/>
+<link rel="alternate" hreflang="de" href="https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html"/>
 <link rel="icon" href="../assets/mark.svg" type="image/svg+xml"/>
 <link rel="stylesheet" href="../assets/site.css"/>
 <script src="../assets/site.js" defer></script>
-<link rel="alternate" type="text/markdown" href="lixity-098-writing-and-review.html.md" title="Markdown version of this page"/>
 <meta property="og:type" content="article"/>
-<meta property="og:title" content="Write with visible formatting and find motifs by name | Lixity v0.9.8"/>
-<meta property="og:description" content="Style Markdown in Write, find project motifs and dossiers by name, and confirm changes before they apply."/>
+<meta property="og:title" content="Follow a motif from draft to dossier in Lixity 0.9.8"/>
+<meta property="og:description" content="Format headings and scene breaks visibly in Lixity Write, find project motifs and dossiers by name or alias, and confirm review changes before they apply."/>
 <meta property="og:url" content="https://lixity.de/blog/lixity-098-writing-and-review.html"/>
 <meta property="og:site_name" content="Lixity"/>
-<meta property="og:image" content="https://lixity.de/assets/brand/share-card-en.png"/>
-<meta property="og:image:secure_url" content="https://lixity.de/assets/brand/share-card-en.png"/>
+<meta property="og:image" content="https://lixity.de/assets/writing/warehouse-4-098-cover-en.png"/>
+<meta property="og:image:secure_url" content="https://lixity.de/assets/writing/warehouse-4-098-cover-en.png"/>
 <meta property="og:image:type" content="image/png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
-<meta property="og:image:alt" content="Lixity writing editor showing Markdown formatting in Write."/>
+<meta property="og:image:alt" content="Lixity cover “Follow the lantern”, subtitled “Write, find motifs, review”. A formatted manuscript sheet with a highlighted line connects by a blue ink thread to a navy dossier bearing an amber harbour lantern."/>
 <meta property="article:author" content="Matthias Fahsold"/>
 <meta property="article:section" content="Writing and revision"/>
 <meta property="article:published_time" content="2026-12-24T00:00:00Z"/>
 <meta property="article:modified_time" content="2026-12-24T00:00:00Z"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Write with visible formatting and find motifs by name | Lixity v0.9.8"/>
-<meta name="twitter:description" content="Style Markdown in Write, find project motifs and dossiers by name, and confirm changes before they apply."/>
-<meta name="twitter:image" content="https://lixity.de/assets/brand/share-card-en.png"/>
-<meta name="twitter:image:alt" content="Lixity writing editor showing Markdown formatting in Write."/>
+<meta name="twitter:title" content="Follow a motif from draft to dossier in Lixity 0.9.8"/>
+<meta name="twitter:description" content="Format headings and scene breaks visibly in Lixity Write, find project motifs and dossiers by name or alias, and confirm review changes before they apply."/>
+<meta name="twitter:image" content="https://lixity.de/assets/writing/warehouse-4-098-cover-en.png"/>
+<meta name="twitter:image:alt" content="Lixity cover “Follow the lantern”, subtitled “Write, find motifs, review”. A formatted manuscript sheet with a highlighted line connects by a blue ink thread to a navy dossier bearing an amber harbour lantern."/>
+<link rel="alternate" type="text/markdown" href="lixity-098-writing-and-review.html.md" title="Markdown version of this page"/>
 <link rel="alternate" type="text/plain" href="../llms.txt" title="Automation summary"/>
 <link rel="alternate" type="application/atom+xml" href="feed.xml" title="Lixity blog feed"/>
+<link rel="help" href="../AGENTS.md" title="CLI, Python and HTTP interface contracts"/>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": ["BlogPosting", "TechArticle"],
-  "headline": "Write with visible formatting and find motifs by name",
-  "description": "Style Markdown in Write, find project motifs and dossiers by name, and confirm changes before they apply.",
+  "@type": [
+    "BlogPosting",
+    "TechArticle"
+  ],
+  "headline": "Follow a motif from draft to dossier in Lixity 0.9.8",
+  "description": "Format headings and scene breaks visibly in Lixity Write, find project motifs and dossiers by name or alias, and confirm review changes before they apply.",
   "url": "https://lixity.de/blog/lixity-098-writing-and-review.html",
   "mainEntityOfPage": "https://lixity.de/blog/lixity-098-writing-and-review.html",
   "inLanguage": "en",
   "datePublished": "2026-12-24",
   "dateModified": "2026-12-24",
-  "author": {"@type": "Person", "name": "Matthias Fahsold", "url": "https://github.com/mfahsold"},
-  "isPartOf": {"@type": "Blog", "name": "Lixity blog", "url": "https://lixity.de/blog/index.html"},
-  "image": {"@type": "ImageObject", "url": "https://lixity.de/assets/brand/share-card-en.png", "width": 1200, "height": 630}
+  "author": {
+    "@type": "Person",
+    "name": "Matthias Fahsold",
+    "url": "https://github.com/mfahsold"
+  },
+  "isPartOf": {
+    "@type": "Blog",
+    "name": "Lixity blog",
+    "url": "https://lixity.de/blog/index.html"
+  },
+  "image": {
+    "@type": "ImageObject",
+    "url": "https://lixity.de/assets/writing/warehouse-4-098-cover-en.png",
+    "width": 1200,
+    "height": 630,
+    "caption": "Lixity cover “Follow the lantern”, subtitled “Write, find motifs, review”."
+  },
+  "video": {
+    "@type": "VideoObject",
+    "name": "Save a reading decision and carry a motif into its dossier",
+    "description": "Record a reading decision, reopen it after a reload, stage a lantern motif passage in its dossier and jump back to the verified paragraph.",
+    "thumbnailUrl": "https://lixity.de/videos/literary-review-en.webp",
+    "contentUrl": "https://lixity.de/videos/literary-review-en.mp4",
+    "duration": "PT48S",
+    "uploadDate": "2026-12-19T00:00:00Z",
+    "inLanguage": "en"
+  }
 }
 </script>
 </head>
 <body id="top" tabindex="-1" class="site-page blog-article">
 <a class="skip-link" href="#content">Skip to article</a>
+<!-- site-header -->
 <header class="site-header"><div class="header-inner">
 <a class="brand" href="../"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
 <nav class="site-nav" aria-label="Lixity">
@@ -62,31 +92,107 @@
 </nav>
 <div class="site-preferences"><button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
 </div></header>
+<!-- /site-header -->
 <main class="guide" id="content">
-<nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">Write and review</span></li></ol></nav>
-<h1>Write with visible formatting and find motifs by name</h1>
-<p class="article-deck">Style Markdown in Lixity Write, find project motifs and dossiers by name, and confirm changes before they apply.</p>
-<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-12-24">24 December 2026</time> · 2 minutes</p>
+<nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">Lixity 0.9.8</span></li></ol></nav>
+<h1>Follow a motif from draft to dossier in Lixity 0.9.8</h1>
+<p class="article-deck">Format headings and scene breaks visibly in Lixity Write, find motifs and dossiers by name or alias, and confirm review changes before they apply.</p>
+<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-12-24">24 December 2026</time> · 6 minutes · <a href="lixity-098-schreiben-und-pruefen-de.html" hreflang="de" lang="de">Deutsche Fassung</a></p>
 
-<p>Three changes in Lixity 0.9.8:</p>
+<figure class="article-hero-cover">
+<img src="../assets/writing/warehouse-4-098-cover-en.png" width="1200" height="630" alt="Lixity cover “Follow the lantern”, subtitled “Write, find motifs, review”. A formatted manuscript sheet with a highlighted line connects by a blue ink thread to a navy dossier bearing an amber harbour lantern." loading="eager"/>
+</figure>
 
-<h2 id="formatting">Visible formatting in Write</h2>
-<p>Select a heading or phrase. The toolbar shows which formatting is active. Apply headings, emphasis or scene breaks from the Format menu. Adjust text size, line width and spacing. The selection stays visible while you choose.</p>
+<blockquote><p>The lantern caught the rust on the broken lock. Mara listened for the watchman’s boots.</p></blockquote>
+<p class="article-lede">Two chapters later, the same lantern is no longer lighting a lock—it is burning at the far quay as a signal for the ferry, and the sentence does not even use the word <em>lantern</em> again. It calls it <em>the glow</em>.</p>
+<p>That is the moment when draft editing, motif tracking and saved notes usually split across three different files. You rewrite the opening, lose track of the earlier decision you made about the scene, or search for the wrong word and miss the echo at the end of the book. Lixity 0.9.8 tightens that entire loop inside one local workspace.</p>
 
-<h2 id="motifs">Find motifs and dossiers by name</h2>
-<p>Search project motifs and dossiers by term or alternative. Current dossiers show live manuscript summaries and chapter tables without rewriting your Markdown.</p>
-
-<h2 id="review">Confirm before you change</h2>
-<p>Dossier withdrawal, draft discard, collection changes, work-marker removal and rehearsal-card deletion now ask for confirmation first. Remove an outdated reading after explicit confirmation. Change a passage status from saved reading decisions.</p>
+<nav class="guide-toc article-toc" aria-label="Article sections">
+<ul>
+<li><a href="#formatting">Visible formatting in Write</a></li>
+<li><a href="#motifs">Find motifs by name or alias</a></li>
+<li><a href="#dossier">Carry a passage into its dossier</a></li>
+<li><a href="#review">Confirm before you change</a></li>
+<li><a href="#walkthrough">48-second walkthrough</a></li>
+<li><a href="#try-098">Where to try Lixity 0.9.8</a></li>
+</ul>
+</nav>
 
 <details class="reading-test">
-<summary>Try it in Lixity</summary>
-<p>Open a project, select a heading in Write and apply a scene break. Then search a dossier by name and confirm a change.</p>
-<p><a href="../demo/report.html">Open the browser example</a></p>
+<summary>Check one motif echo before editing</summary>
+<p>In chapter one, the lantern exposes a broken lock. In chapter three, Mara leaves it burning so the ferry can see the glow from the far quay. Before changing either sentence, read both paragraphs side by side. If the second line relies on a word like <em>glow</em> rather than repeating <em>lantern</em>, a literal find-in-files search misses the return.</p>
+<p><a href="../guides/revise-a-manuscript.html#literary-review">Open the literary review guide</a></p>
 </details>
 
-<p><a href="../guides/first-look.html">Start with the first-look guide</a> · <a href="start-a-manuscript.html">Start a manuscript</a></p>
+<h2 id="formatting">1. Format headings, emphasis and scene breaks visibly in Write</h2>
+<p>When you open <strong>Write</strong> in Lixity 0.9.8, your manuscript remains plain Markdown on disk, but the page reads like a draft instead of raw markup. Chapter headings (<code>##</code>), inline emphasis and scene breaks (<code>---</code>) are styled directly in the editor while keeping their underlying markers visible and editable.</p>
+<p>Select a phrase such as <em>broken lock</em> and two small changes remove friction immediately. First, the writing toolbar shows which formatting is already active—here <strong>Italic</strong> is highlighted—and you can adjust shared text size, line width and spacing straight from the toolbar without leaving the draft. Second, when you open the <strong>Format</strong> menu or use the context menu, Lixity places the menu clear of the selected line whenever there is room, so the words you are judging stay uncovered.</p>
 
+<figure class="frame">
+<div class="frame-window"><a href="../assets/writing/warehouse-4-write-format-en.png"><img src="../assets/writing/warehouse-4-write-format-en.png" width="1440" height="780" alt="Lixity Write showing styled Markdown headings, an emphasized selection on broken lock, the active Italic button in the toolbar, a blue scene break divider, and the Format menu positioned clear of the selected text." loading="lazy"/></a></div>
+<figcaption><strong>Write in Lixity 0.9.8:</strong> active formatting shows in both the toolbar and the Format menu, the menu leaves the selected line visible, and inserting a scene break keeps your selected prose intact.</figcaption>
+</figure>
+
+<p>Several quiet safeguards sit behind that toolbar: inserting a scene break no longer replaces selected prose, toggling emphasis or changing a heading level records its own undo step, and removing an existing style from the cursor no longer inserts stray placeholder text. When you open Write from the manuscript toolbar, save edits that shift paragraph lines, and close Write again, Lixity returns you to the verified passage rather than dropping you at the top of the file.</p>
+
+<h2 id="motifs">2. Find project motifs and dossiers by name—or by an alias</h2>
+<p>Once a scene is drafted, the next question is structural: where else does this image appear, and what changes around it? In earlier drafts, searching for <em>glow</em> would only show literal matches for that word, detached from the <em>lantern</em> motif and its research dossier.</p>
+<p>In Lixity 0.9.8, project terms and motif expressions are unified when they share a name. Search for an assigned alternative such as <code>glow</code> and Lixity resolves it straight to the project motif <code>lantern × 4</code>, keeps the <strong>Dossier</strong> link intact and counts identical text matches once instead of duplicating them. If two project terms happen to share the same alias, Lixity asks you to pick the exact term explicitly rather than guessing.</p>
+
+<figure class="frame">
+<div class="frame-window"><a href="../screenshots/dashboard-literary-motifs.webp"><img src="../screenshots/dashboard-literary-motifs.webp" width="1724" height="1750" alt="The Motifs panel searched by the alias glow resolves to lantern × 4 across three chapters, showing the Dossier button, chapter distribution arcs, and two side-by-side passages with nearby words and saved reading statuses." loading="lazy"/></a></div>
+<figcaption>Searching by the alias <code>glow</code> resolves directly to <code>lantern × 4</code>, displays the chapter arc across chapters 1 to 3, and places the opening lock passage beside the final ferry passage.</figcaption>
+</figure>
+
+<p>Look at the two cards side by side: in chapter 1, the nearby words around <em>lantern</em> are <em>caught, rust, broken</em> (marked <strong>Keep intentionally</strong>). In chapter 3, the nearby words around <em>glow</em> shift to <em>ferry, mara, left, burning, far</em> (marked <strong>Reviewed</strong>). The numbers do not tell you whether the motif works; they put both ends of the arc in front of you so you can read them back to back.</p>
+
+<h2 id="dossier">3. Carry a verified passage into its dossier without touching your Markdown</h2>
+<p>When an observation matters beyond one reading pass—for example, why the lantern’s position by the lock determines what Mara can see—you can stage that verified passage straight from <strong>Motifs</strong> or <strong>Saved reading decisions</strong> into its dossier. Lixity binds the new reference to the exact archive and edition, and reopens the picker if the dossier changed while you were choosing.</p>
+<p>Opening <strong>Dossier alongside</strong> shows your saved note, its version number, live manuscript summaries and chapter tables without rewriting your authored Markdown or creating synthetic archive revisions. Even after other lines in the chapter move, a unique, unchanged dossier passage still opens at its current position in the manuscript while preserving its original version reference.</p>
+
+<figure class="article-media-card">
+<a href="../screenshots/dashboard-literary-dossier.webp"><img class="site-media" src="../screenshots/dashboard-literary-dossier.webp" width="820" height="1760" alt="The East gate and lantern dossier open beside the manuscript, showing Version 2, the Exact match in current manuscript button at paragraph 5, Configured term occurrences, and the saved author observations." loading="lazy"/></a>
+<figcaption><strong>Dossier alongside:</strong> version 2 of <em>East gate and lantern</em> keeps the authored observation, the live term-occurrence summary and a one-click jump back to the exact paragraph in the current draft.</figcaption>
+</figure>
+
+<h2 id="review">4. Confirm before a decision, draft or marker disappears</h2>
+<p>Revising a novel means changing your mind constantly—and the worst moment in any writing tool is an accidental click that wipes out an earlier decision or an unsaved draft. Lixity 0.9.8 makes destructive and state-changing actions explicit across both the browser workspace and the desktop app:</p>
+<ul>
+<li><strong>Saved reading decisions survive edits:</strong> when you rewrite chapter 1, Lixity marks the earlier decision as <em>Review again · Passage or context may have changed</em> while keeping your previous choice (<em>Keep intentionally</em>) and revision ID visible. Removing an outdated reading from the queue now requires explicit confirmation, and other readings and dossier entries stay untouched.</li>
+<li><strong>Direct status updates:</strong> you can change the review status of any identifiable passage straight from <strong>Saved reading decisions</strong>, including decisions outside the current analysis sample.</li>
+<li><strong>Confirmation before loss everywhere else:</strong> withdrawing a dossier (while keeping its saved revisions and evidence), discarding a draft, changing a collection, removing a work marker, deleting a rehearsal card, removing a recovery copy or closing an edited comparison all ask for explicit confirmation first.</li>
+</ul>
+
+<figure class="frame">
+<div class="frame-window"><a href="../screenshots/dashboard-literary-decisions.webp"><img src="../screenshots/dashboard-literary-decisions.webp" width="1724" height="1266" alt="Saved reading decisions listing a changed lantern passage with Review again and Remove old decision alongside a verified chapter 3 passage with Reviewed, Show in manuscript, and Add to dossier actions." loading="lazy"/></a></div>
+<figcaption>After a wording change in chapter 1, the previous reading remains visible until you explicitly confirm removal; verified passages can be jumped to or added to a dossier directly.</figcaption>
+</figure>
+
+<h2 id="walkthrough">5. Watch the 48-second walkthrough</h2>
+<p>The short film below walks through the full literary review loop in Lixity: saving a reading decision on a language cue, reopening it after reload, staging the final-chapter lantern passage into its dossier, saving the new dossier version and jumping straight back to the highlighted paragraph in the manuscript.</p>
+
+<figure class="walkthrough article-film" id="workflow-film">
+<video width="1440" height="900" controls playsinline preload="none" poster="../videos/literary-review-en.webp" aria-label="48-second walkthrough of saved reading decisions, motif tracking and dossier evidence in Lixity" aria-describedby="workflow-film-caption">
+<source src="../videos/literary-review-en.mp4" type="video/mp4"/>
+<track kind="captions" src="../videos/literary-review-en.vtt" srclang="en" label="English" default/>
+<a href="../videos/literary-review-en.mp4">Open the walkthrough MP4</a>
+</video>
+<figcaption id="workflow-film-caption"><strong>Saved readings to dossier evidence</strong> · 48 seconds · silent with English captions. Follow one reading decision and the lantern motif into a versioned dossier and back to the verified manuscript passage. <a href="../videos/literary-review-en.mp4">Open the MP4</a></figcaption>
+</figure>
+
+<h2 id="try-098">6. What else shipped—and where to try it</h2>
+<p>Under the hood, Lixity 0.9.8 also trims analysis memory and runtime by resolving English auxiliary lookahead only for candidate words, keeps unchanged research anchors aligned after manuscript edits without creating noise revisions, and adds optional local Pokka 1.0 narration on Apple Silicon for previewing passages and rendering chapters locally. Every detail is listed in the <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.8.md">v0.9.8 release notes</a>.</p>
+<p>Choose the entry point that matches what you want to test:</p>
+<ul>
+<li><strong>Inspect the workspace in your browser (read-only):</strong> open the <a href="../demo/report.html">Warehouse 4 browser example</a> to explore chapters, measurements and linked dossiers with zero installation.</li>
+<li><strong>Format in Write, save reading decisions and edit dossiers locally:</strong> install Lixity 0.9.8 via the <a href="../guides/installation.html#desktop">desktop preview or Python CLI installation guide</a>, then choose <strong>Try the example offline</strong> on the welcome screen or import your own Markdown or Word draft.</li>
+</ul>
+
+<nav class="article-series-nav" aria-label="Continue reading">
+<p><strong>Continue reading:</strong> <a href="what-is-lixity.html">One local desk for writing, revision and research</a> · <a href="start-a-manuscript.html">Start a manuscript in Lixity</a> · <a href="../guides/revise-a-manuscript.html#literary-review">Literary review guide</a></p>
+</nav>
+
+<!-- site-footer -->
 <footer class="site-footer">
 <nav aria-label="Project resources">
 <a href="../#guides">All guides</a>
@@ -97,7 +203,10 @@
 <a href="../#impressum">Legal notice</a>
 </nav>
 </footer>
+<!-- /site-footer -->
 </main>
+<!-- site-back-top -->
 <a class="site-back-top" href="#top">Back to top ↑</a>
+<!-- /site-back-top -->
 </body>
 </html>

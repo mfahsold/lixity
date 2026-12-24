@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>What is Lixity? One offline workspace for writing, revision and research</title>
+<meta name="description" content="How Lixity brings plain-text drafting, deterministic manuscript analysis, local research dossiers and reading-copy exports into one offline workspace for novelists."/>
+<link rel="canonical" href="https://lixity.de/blog/what-is-lixity.html"/>
+<link rel="alternate" hreflang="en" href="https://lixity.de/blog/what-is-lixity.html"/>
+<link rel="alternate" hreflang="de" href="https://lixity.de/blog/was-ist-lixity-de.html"/>
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<script src="../assets/site.js" defer></script>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="What is Lixity? One offline workspace for writing, revision and research"/>
+<meta property="og:description" content="How Lixity brings plain-text drafting, deterministic manuscript analysis, local research dossiers and reading-copy exports into one offline workspace for novelists."/>
+<meta property="og:url" content="https://lixity.de/blog/what-is-lixity.html"/>
+<meta property="og:site_name" content="Lixity"/>
+<meta property="og:image" content="https://lixity.de/assets/writing/lixity-overview-cover-en.png"/>
+<meta property="og:image:secure_url" content="https://lixity.de/assets/writing/lixity-overview-cover-en.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="Lixity cover “One desk for a novel”, subtitled “Write, revise and share offline”. An open manuscript book with blue margin brackets sits beside a deep-navy archive slipcase with a lifted single chapter leaf."/>
+<meta property="article:author" content="Matthias Fahsold"/>
+<meta property="article:section" content="Product overview"/>
+<meta property="article:published_time" content="2026-12-24T00:00:00Z"/>
+<meta property="article:modified_time" content="2026-12-24T00:00:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="What is Lixity? One offline workspace for writing, revision and research"/>
+<meta name="twitter:description" content="How Lixity brings plain-text drafting, deterministic manuscript analysis, local research dossiers and reading-copy exports into one offline workspace for novelists."/>
+<meta name="twitter:image" content="https://lixity.de/assets/writing/lixity-overview-cover-en.png"/>
+<meta name="twitter:image:alt" content="Lixity cover “One desk for a novel”, subtitled “Write, revise and share offline”. An open manuscript book with blue margin brackets sits beside a deep-navy archive slipcase with a lifted single chapter leaf."/>
+<link rel="alternate" type="text/markdown" href="what-is-lixity.html.md" title="Markdown version of this page"/>
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Automation summary"/>
+<link rel="alternate" type="application/atom+xml" href="feed.xml" title="Lixity blog feed"/>
+<link rel="help" href="../AGENTS.md" title="CLI, Python and HTTP interface contracts"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": [
+    "BlogPosting",
+    "TechArticle"
+  ],
+  "headline": "What is Lixity? One offline workspace for writing, revision and research",
+  "description": "How Lixity brings plain-text drafting, deterministic manuscript analysis, local research dossiers and reading-copy exports into one offline workspace for novelists.",
+  "url": "https://lixity.de/blog/what-is-lixity.html",
+  "mainEntityOfPage": "https://lixity.de/blog/what-is-lixity.html",
+  "inLanguage": "en",
+  "datePublished": "2026-12-24",
+  "dateModified": "2026-12-24",
+  "author": {
+    "@type": "Person",
+    "name": "Matthias Fahsold",
+    "url": "https://github.com/mfahsold"
+  },
+  "isPartOf": {
+    "@type": "Blog",
+    "name": "Lixity blog",
+    "url": "https://lixity.de/blog/index.html"
+  },
+  "image": {
+    "@type": "ImageObject",
+    "url": "https://lixity.de/assets/writing/lixity-overview-cover-en.png",
+    "width": 1200,
+    "height": 630,
+    "caption": "Lixity cover “One desk for a novel”, subtitled “Write, revise and share offline”."
+  },
+  "video": {
+    "@type": "VideoObject",
+    "name": "Lixity product tour",
+    "description": "An 83-second walkthrough from a marked passage to its linked research source, a draft comparison and a shared reading copy.",
+    "thumbnailUrl": "https://lixity.de/videos/product-tour.webp",
+    "contentUrl": "https://lixity.de/videos/product-tour.mp4",
+    "duration": "PT83S",
+    "uploadDate": "2026-12-23T00:00:00Z",
+    "inLanguage": "en"
+  }
+}
+</script>
+</head>
+<body id="top" tabindex="-1" class="site-page blog-article">
+<a class="skip-link" href="#content">Skip to article</a>
+<!-- site-header -->
+<header class="site-header"><div class="header-inner">
+<a class="brand" href="../"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav class="site-nav" aria-label="Lixity">
+<a href="../demo/report.html" hreflang="en" id="nav-demo">Example</a>
+<a href="../#installation" hreflang="en" id="nav-install">Installation</a>
+<a href="../blog/index.html" hreflang="en" id="nav-articles">Articles</a>
+<a href="../#guides" hreflang="en" id="nav-guides">Guides</a>
+</nav>
+<div class="site-preferences"><button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
+</div></header>
+<!-- /site-header -->
+<main class="guide" id="content">
+<nav class="site-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Articles</a></li><li><span aria-current="page">What is Lixity?</span></li></ol></nav>
+<h1>What is Lixity? One offline workspace for writing, revision and research</h1>
+<p class="article-deck">How Lixity connects plain-text drafting, deterministic manuscript analysis, local research dossiers and reading-copy exports without uploading your book or rewriting your prose.</p>
+<p class="updated">By <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Published <time datetime="2026-12-24">24 December 2026</time> · 7 minutes · <a href="was-ist-lixity-de.html" hreflang="de" lang="de">Deutsche Fassung</a></p>
+
+<figure class="article-hero-cover">
+<img src="../assets/writing/lixity-overview-cover-en.png" width="1200" height="630" alt="Lixity cover “One desk for a novel”, subtitled “Write, revise and share offline”. An open manuscript book with blue margin brackets sits beside a deep-navy archive slipcase with a lifted single chapter leaf." loading="eager"/>
+</figure>
+
+<p class="article-lede">Most writing tools force a split: one program for drafting, a folder of PDFs and browser bookmarks for research, a cloud grammar checker that wants to rewrite your voice, and manual exports when an editor asks for chapter one.</p>
+<p><strong>Lixity</strong> is an open-source, offline-first workspace built for novelists and editors who want every part of manuscript work on one local desk—keeping full control of both their files and their phrasing. Everything runs locally on your computer as a desktop preview app or local browser service, and built-in analysis never sends a single character of your manuscript over the internet.</p>
+
+<nav class="guide-toc article-toc" aria-label="Article sections">
+<ul>
+<li><a href="#principle">The core principle</a></li>
+<li><a href="#drafting">1. Write and compare drafts</a></li>
+<li><a href="#analysis">2. Measure patterns without grading prose</a></li>
+<li><a href="#research">3. Keep sources and decisions beside the scene</a></li>
+<li><a href="#share">4. Share exactly what a reader needs</a></li>
+<li><a href="#tour">83-second product tour</a></li>
+<li><a href="#reading-path">Where to go next</a></li>
+</ul>
+</nav>
+
+<details class="reading-test">
+<summary>Try one Lixity decision in thirty seconds</summary>
+<p>You do not need to install anything to see how Lixity treats a line of prose. Open the browser workshop, compare two openings that differ by a single piece of punctuation, and write the next sentence yourself. Lixity shows the word and sentence counts for both versions while leaving the wording choice entirely yours.</p>
+<p><a href="../sandbox/index.html?lang=en&amp;practice=en-rhythm&amp;preset=en-rhythm-a&amp;from=article">Try the sentence rhythm exercise in the browser</a></p>
+</details>
+
+<h2 id="principle">The core principle: show the evidence, leave the judgment with the writer</h2>
+<p>Two design rules govern every feature in Lixity:</p>
+<ul>
+<li><strong>Your manuscript stays local and readable.</strong> Drafts live as plain Markdown files inside a normal project folder on your disk (with Word import available when you bring an existing draft). Historical snapshots stay in a local SQLite store inside the project. You can leave Lixity at any time and keep every word you wrote.</li>
+<li><strong>Analysis is deterministic, never generative.</strong> Lixity does not invent sentences, score “literary quality” or upload chapters to an AI rewrite service. It counts sentence rhythm, repeated phrases, dialogue shares, tense cues, perception filters and motif arcs—comparing each chapter against <em>your own manuscript</em>, then jumping straight to the exact paragraph so you can read the scene and decide.</li>
+</ul>
+
+<figure class="frame">
+<div class="frame-window"><a href="../screenshots/dashboard-light.webp"><img src="../screenshots/dashboard-light.webp" width="2960" height="2016" alt="The Lixity workspace displaying the opening chapter of The Crate at Warehouse 4 with continuous prose in the centre and Manuscript, Research and Project navigation on the left." loading="lazy"/></a></div>
+<figcaption>The continuous manuscript stays at the centre of the workspace with analysis switched off until you ask for it. Manuscript, Research and Project stay one click away on the left.</figcaption>
+</figure>
+
+<h2 id="drafting">1. Write cleanly and compare versions before committing</h2>
+<p>Drafting happens in <strong>Write</strong>, a calm Markdown editor that styles chapter headings, emphasis and scene breaks while keeping the underlying syntax visible and editable. When you want to test an alternative phrasing—tightening an opening line or changing what a witness admits—Lixity lets you compare two drafts side by side, inspect exact text changes and restore earlier snapshots without manually juggling <code>chapter1_final_v3.docx</code> files.</p>
+<p>Whenever you save a change or close the editor, Lixity keeps your place in the manuscript so you can read past the edit in context and hear whether the scene flows better.</p>
+
+<h2 id="analysis">2. Spot changes in rhythm, repetition, tense and motifs across chapters</h2>
+<p>A single number out of context is useless: is a 19-word average sentence long or short? For Hemingway it is long; for Fontane it is brisk. Lixity compares chapters against your manuscript’s own baseline and highlights statistical outliers across sentence rhythm, dialogue ratio, vocabulary diversity, repeated phrases, tense shifts and tracked motifs.</p>
+
+<figure class="frame">
+<div class="frame-window"><a href="../screenshots/dashboard-heatmap.png"><img src="../screenshots/dashboard-heatmap.png" width="2642" height="1240" alt="Lixity chapter comparison table displaying measurements in their own units across chapters, highlighting chapters that diverge from the manuscript baseline." loading="lazy"/></a></div>
+<figcaption>Chapter comparisons report every measurement in its own unit and flag chapters that diverge from the rest of your draft. Clicking any cell leads straight back to the underlying paragraphs.</figcaption>
+</figure>
+
+<p>Every measurement is inspectable down to the exact words counted. Open a flagged paragraph and Lixity shows which sentences, verb cues or motif aliases produced the count—and lets you save a reading decision (such as <em>Keep intentionally</em> or <em>Reviewed</em>) or a work marker right on the passage.</p>
+
+<figure class="article-media-card">
+<a href="../screenshots/dashboard-measurement-focus.webp"><img class="site-media" src="../screenshots/dashboard-measurement-focus.webp" width="738" height="1594" alt="Sentence-length explanation card for the three-word sentence A board moved, showing paragraph average and a reading prompt." loading="lazy"/></a>
+<figcaption>Every count links directly to the text: here Lixity highlights a three-word sentence, reports the paragraph average and asks whether the sudden change of pace fits the scene.</figcaption>
+</figure>
+
+<p>The interface speaks seven languages (English, German, French, Spanish, Italian, Portuguese and Dutch); English and German currently carry the broadest linguistic cue coverage, with explicit language selection so multilingual projects and translations stay cleanly separated.</p>
+
+<h2 id="research">3. Keep retained sources, claims and author decisions beside the scene</h2>
+<p>Anyone writing historical fiction, crime novels or heavily researched narrative knows the second half of the problem: months after drafting a scene, you remember a date or detail—but which document did it come from, and what if the source changed?</p>
+<p>Lixity includes a local research archive directly inside the project. You can retain text, PDF or image excerpts (with your permission to keep the source bytes), link a quotation to a specific manuscript paragraph, group notes in versioned dossiers and record explicit author decisions—without blurring what the source said and what you decided to make of it.</p>
+
+<figure class="frame">
+<div class="frame-window"><a href="../screenshots/dashboard-dossier-diagram.png"><img src="../screenshots/dashboard-dossier-diagram.png" width="1312" height="669" alt="Diagram showing how Lixity separates retained source evidence, authored claims, manuscript quotations and explicit author decisions inside a dossier." loading="lazy"/></a></div>
+<figcaption>Lixity keeps four layers visibly distinct: retained source evidence, authored claims, exact manuscript quotations and your own creative decisions.</figcaption>
+</figure>
+
+<p>When you open <strong>Dossier alongside</strong> while reading a chapter, the source passage and its version label sit right next to the prose. If you later edit the chapter, unchanged anchors resolve automatically to their new line numbers while changed passages prompt you to review the link.</p>
+
+<h2 id="share">4. Export exactly what an editor or beta reader needs</h2>
+<p>When a chapter is ready for outside eyes, you rarely want to hand over your entire working folder or internal spoilers. Lixity exports cleanly bounded snapshots:</p>
+<ul>
+<li><strong>Excerpts with chosen context:</strong> share one passage plus surrounding paragraphs, choosing whether to include work markers, style notes or research links.</li>
+<li><strong>Reading websites (ZIP):</strong> package selected chapters (for instance, chapter 1 only) with an optional reader’s companion of selected background dossiers—no account or server required for your recipient to open <code>index.html</code> locally.</li>
+<li><strong>Manuscript and editorial PDFs:</strong> print-ready book layouts, A4 editorial sheets, opening-page submission samples and dossier PDFs generated locally.</li>
+<li><strong>Listening and voice checks:</strong> record your own voice takes on a passage or use optional local speech synthesis to hear rhythm aloud before cutting a line.</li>
+</ul>
+
+<h2 id="tour">Watch the full path in 83 seconds</h2>
+<p>This silent product tour follows one fictional harbour novel (<em>The Crate at Warehouse 4</em>) from a marked sentence through its linked source document, a shorter revision draft, a local voice check and the final exported reading copy.</p>
+
+<figure class="walkthrough article-film" id="product-tour-film">
+<video width="1440" height="900" controls playsinline preload="none" poster="../videos/product-tour.webp?v=4bda445e44a2" aria-label="83-second Lixity product tour from a marked passage to a shared reading copy" aria-describedby="overview-tour-caption">
+<source src="../videos/product-tour.mp4?v=b0f1a6328f2e" type="video/mp4"/>
+<source src="../videos/product-tour.webm?v=cd1e6ad73f50" type='video/webm; codecs="av01.0.08M.08"'/>
+<track kind="captions" src="../videos/product-tour-en.vtt" srclang="en" label="English" default/>
+<a href="../videos/product-tour.mp4?v=b0f1a6328f2e">Open the tour as an MP4</a>
+</video>
+<figcaption id="overview-tour-caption"><strong>Lixity in 83 seconds</strong> · silent with English captions. One passage, its retained source, a draft comparison and the exported reading copy. <a href="../#tour-transcript">Read the full transcript</a> · <a href="../videos/product-tour.mp4?v=b0f1a6328f2e">Open the MP4</a></figcaption>
+</figure>
+
+<h2 id="reading-path">Where to go next: follow one manuscript from start to finish</h2>
+<p>Lixity is free and open source under <strong>AGPL-3.0-or-later</strong>: private, academic and commercial writing (including self-publishing) needs no extra permission. To see every step on a real scene, follow our three-part Warehouse 4 walkthrough or jump straight into the app:</p>
+<ol>
+<li><a href="start-a-manuscript.html"><strong>Part 1 · Start a manuscript:</strong></a> set up a local project, draft two chapters and reopen your working copy.</li>
+<li><a href="lixity-095-corrected-customs-record.html"><strong>Part 2 · Revise with a source in view:</strong></a> check a linked customs correction, compare two dialogue drafts and trace the consequence.</li>
+<li><a href="manuscript-to-reader.html"><strong>Part 3 · Polish and share chapter one:</strong></a> cut one loaded word, check the export scope and inspect the reader’s ZIP.</li>
+</ol>
+<p>Want to see the latest release? Read <a href="lixity-098-writing-and-review.html">Follow a motif from draft to dossier in Lixity 0.9.8</a>.</p>
+
+<div class="site-actions">
+<a class="ctl primary" href="../demo/report.html">Open the read-only browser example</a>
+<a class="ctl" href="../guides/installation.html#desktop">Get the desktop app or CLI</a>
+<a class="ctl" href="../guides/first-look.html">Read the first-look guide</a>
+</div>
+
+<!-- site-footer -->
+<footer class="site-footer">
+<nav aria-label="Project resources">
+<a href="../#guides">All guides</a>
+<a href="index.html">Articles</a>
+<a href="https://github.com/mfahsold/lixity">Source code</a>
+<a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">License</a>
+<a href="../#website-measurement">Website measurement</a>
+<a href="../#impressum">Legal notice</a>
+</nav>
+</footer>
+<!-- /site-footer -->
+</main>
+<!-- site-back-top -->
+<a class="site-back-top" href="#top">Back to top ↑</a>
+<!-- /site-back-top -->
+</body>
+</html>

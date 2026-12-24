@@ -431,7 +431,11 @@ footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line
 .reading-test summary { min-block-size: var(--control-touch-size); align-content: center; }
 .blog-index .site-actions a, .blog-index h2, .blog-grid h3 { overflow-wrap: anywhere; }
 .blog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; margin: 2.25rem 0 1rem; }
-.blog-grid article { --site-card-padding: 1.35rem 1.45rem 1.5rem; }
+.blog-grid article { --site-card-padding: 1.35rem 1.45rem 1.5rem; overflow: hidden; }
+.blog-card-media { display: block; margin: calc(-1 * var(--site-card-padding, 1.35rem)) calc(-1 * var(--site-card-padding, 1.45rem)) var(--space-3); aspect-ratio: 1200 / 630; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--surface-alt); }
+.blog-card-media img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; border-radius: 0; transition: transform .25s ease; }
+.blog-card-media:hover img { transform: scale(1.015); }
+.blog-card-kicker { margin: 0 0 var(--space-1); color: var(--accent); font-size: var(--text-small); font-weight: var(--weight-semibold); letter-spacing: .01em; }
 .blog-grid article > h3 { margin-block: 0 var(--space-2); font-size: clamp(1.2rem, 1.6vw, 1.5rem); }
 .blog-grid article > h3 a { text-decoration: none; }
 .blog-grid article > h3 a:hover { text-decoration: underline; text-underline-offset: .18em; }
@@ -440,13 +444,19 @@ footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line
 .blog-grid .blog-featured { grid-column: 1 / -1; border-color: var(--accent-light); background: var(--accent-light); }
 .blog-grid .blog-featured > h3 { max-width: 26ch; font-size: clamp(1.55rem, 2.2vw, 2rem); }
 .blog-grid .blog-featured-story { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); padding: 0; overflow: hidden; }
-.blog-featured-media { position: relative; display: block; aspect-ratio: 16 / 10; background: #0d2338; overflow: hidden; }
-.blog-featured-media img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform .25s ease; }
+.blog-featured-media { position: relative; display: block; aspect-ratio: 1200 / 630; background: var(--surface-alt); overflow: hidden; }
+.blog-featured-media img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 0; transition: transform .25s ease; }
 .blog-featured-media:hover img { transform: scale(1.015); }
-.blog-featured-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgb(4 12 24 / .42)); pointer-events: none; }
+.blog-featured-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 58%, rgb(4 12 24 / .28)); pointer-events: none; }
 .blog-featured-play { position: absolute; inset-block-end: var(--space-3); inset-inline-start: var(--space-3); z-index: 1; display: inline-flex; align-items: center; gap: var(--space-2); padding: .35rem .65rem; border: 1px solid rgb(255 255 255 / .38); border-radius: var(--radius-pill); background: rgb(4 12 24 / .74); color: #fff; font-size: var(--text-small); font-weight: var(--weight-semibold); }
 .blog-featured-content { display: flex; flex-direction: column; justify-content: center; min-inline-size: 0; padding: clamp(1.35rem, 3vw, 2.25rem); }
-.blog-featured-content > h3 { max-width: 24ch; font-size: clamp(1.55rem, 2.2vw, 2rem); }
+.blog-featured-content > h3 { max-width: 26ch; margin-block: 0 var(--space-2); font-size: clamp(1.45rem, 2.1vw, 1.9rem); }
+.blog-featured-content > h3 a { text-decoration: none; }
+.blog-featured-content > h3 a:hover { text-decoration: underline; text-underline-offset: .18em; }
+.article-hero-cover { margin-block: var(--space-4) var(--space-5); border: var(--surface-frame-border); border-radius: var(--radius-lg); background: var(--surface-frame-background); box-shadow: var(--shadow-lift); overflow: hidden; }
+.article-hero-cover img { display: block; width: 100%; height: auto; border-radius: 0; }
+.article-series-nav { margin-block: var(--space-5) var(--space-4); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-alt); }
+.article-series-nav p { margin: 0; }
 @media (max-width: 700px) {
   .blog-grid .blog-featured-story { display: grid; grid-template-columns: 1fr; }
   .blog-featured-content { padding: 1.35rem 1.45rem 1.5rem; }

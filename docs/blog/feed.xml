@@ -9,13 +9,40 @@
   <icon>https://lixity.de/favicon.ico</icon>
   <author><name>Matthias Fahsold</name><uri>https://github.com/mfahsold</uri></author>
   <entry>
+    <id>https://lixity.de/blog/what-is-lixity.html</id>
+    <title xml:lang="en">What is Lixity? One offline workspace for writing, revision and research</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/what-is-lixity.html"/>
+    <published>2026-12-24T00:00:00Z</published>
+    <updated>2026-12-24T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="en" type="text">How Lixity brings plain-text drafting, deterministic manuscript analysis, local research dossiers and reading-copy exports into one offline workspace for novelists.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/was-ist-lixity-de.html</id>
+    <title xml:lang="de">Was ist Lixity? Ein Offline-Arbeitsbereich für Schreiben, Überarbeiten und Recherche</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/was-ist-lixity-de.html"/>
+    <published>2026-12-24T00:00:00Z</published>
+    <updated>2026-12-24T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="de" type="text">Wie Lixity Schreiben in Markdown, deterministische Manuskriptanalyse, lokale Recherche-Dossiers und Lesefassungen an einem Offline-Schreibtisch für Romanautor:innen verbindet.</summary>
+  </entry>
+  <entry>
     <id>https://lixity.de/blog/lixity-098-writing-and-review.html</id>
-    <title xml:lang="en">Write with visible formatting and find motifs by name | Lixity v0.9.8</title>
+    <title xml:lang="en">Follow a motif from draft to dossier in Lixity 0.9.8</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-098-writing-and-review.html"/>
     <published>2026-12-24T00:00:00Z</published>
     <updated>2026-12-24T00:00:00Z</updated>
     <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">Style Markdown in Write, find project motifs and dossiers by name, and confirm changes before they apply.</summary>
+    <summary xml:lang="en" type="text">Format headings and scene breaks visibly in Lixity Write, find project motifs and dossiers by name or alias, and confirm review changes before they apply.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html</id>
+    <title xml:lang="de">Ein Motiv vom Entwurf bis ins Dossier verfolgen | Lixity 0.9.8</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html"/>
+    <published>2026-12-24T00:00:00Z</published>
+    <updated>2026-12-24T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="de" type="text">Überschriften und Szenentrenner sichtbar in Lixity Schreiben formatieren, Motive und Dossiers über Namen oder Alternativen finden und Prüfschritte erst nach Rückfrage ausführen.</summary>
   </entry>
   <entry>
     <id>https://lixity.de/blog/lixity-095-corrected-customs-record.html</id>

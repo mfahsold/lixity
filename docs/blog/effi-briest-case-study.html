@@ -103,6 +103,10 @@
 
 <h2 id="walkthrough">Walkthrough: the public example</h2>
 <p>Open the <a href="../examples/effi-briest.html">Effi Briest case study</a> in the browser. The read-only dashboard contains the novel's opening three chapters; its linked <a href="../examples/effi-briest-report.pdf">PDF report</a> covers the complete public-domain novel. The two reports use different chapter sets, so their reference baselines need not match. The interactive excerpt shows the three views discussed here:</p>
+<figure class="frame">
+<div class="frame-window"><a href="../screenshots/dashboard-heatmap.png"><img src="../screenshots/dashboard-heatmap.png" width="2642" height="1240" alt="Interface illustration of Lixity’s chapter comparison table using the synthetic Warehouse 4 sample novel, showing measurements in their own units." loading="lazy"/></a></div>
+<figcaption>Interface illustration from the synthetic Warehouse 4 example (not a measurement of <em>Effi Briest</em>): the same chapter comparison layout highlights how each chapter sits against the manuscript’s own baseline.</figcaption>
+</figure>
 <ol>
 <li><strong>The chapter map (heatmap).</strong> Rows are chapters, columns are features; colour encodes the noise-adjusted deviation from the manuscript's own reference. Scanning a row tells you which feature moved in that chapter; scanning a column tells you where a feature drifts over the book. The selected cells form the FDR set; the rest stay visible but unselected.</li>
 <li><strong>The style reference (bands).</strong> Each feature shows its corridor, the median tick and the strongest outliers as dots. This is the “what is normal here” view, the part a fixed style rule cannot provide.</li>

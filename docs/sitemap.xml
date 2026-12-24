@@ -206,7 +206,7 @@
   </url>
   <url>
     <loc>https://lixity.de/blog/index.html</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/blog/third-plate.html</loc>
@@ -235,6 +235,50 @@
   <url>
     <loc>https://lixity.de/blog/lixity-098-writing-and-review.html</loc>
     <lastmod>2026-12-24</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/literary-review-en.webp</video:thumbnail_loc>
+      <video:title>Save a reading decision and carry a motif into its dossier</video:title>
+      <video:description>Record a reading decision, reopen it after a reload, stage a lantern motif passage in its dossier and jump back to the verified paragraph.</video:description>
+      <video:content_loc>https://lixity.de/videos/literary-review-en.mp4</video:content_loc>
+      <video:duration>48</video:duration>
+      <video:publication_date>2026-12-19</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/literary-review-de.webp</video:thumbnail_loc>
+      <video:title>Leseentscheidung speichern und ein Motiv ins Dossier übernehmen</video:title>
+      <video:description>Eine Leseentscheidung sichern, nach dem Neuladen wiederfinden, eine Laternenstelle ins Dossier übernehmen und direkt zur geprüften Textstelle zurückspringen.</video:description>
+      <video:content_loc>https://lixity.de/videos/literary-review-de.mp4</video:content_loc>
+      <video:duration>48</video:duration>
+      <video:publication_date>2026-12-19</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://lixity.de/blog/what-is-lixity.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/product-tour.webp</video:thumbnail_loc>
+      <video:title>Lixity product tour</video:title>
+      <video:description>An 83-second walkthrough from a marked passage to its linked research source, a draft comparison and a shared reading copy.</video:description>
+      <video:content_loc>https://lixity.de/videos/product-tour.mp4</video:content_loc>
+      <video:duration>83</video:duration>
+      <video:publication_date>2026-12-23</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://lixity.de/blog/was-ist-lixity-de.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/product-tour-de.webp</video:thumbnail_loc>
+      <video:title>Lixity-Produktrundgang auf Deutsch</video:title>
+      <video:description>Ein kurzer Rundgang von einer markierten Textstelle über den verknüpften Beleg und den Fassungsvergleich bis zur Lesefassung.</video:description>
+      <video:content_loc>https://lixity.de/videos/product-tour-de.mp4</video:content_loc>
+      <video:duration>50</video:duration>
+      <video:publication_date>2026-12-23</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://lixity.de/blog/lixity-095-corrected-customs-record.html</loc>

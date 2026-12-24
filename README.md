@@ -12,8 +12,11 @@ analysis runs offline.
 
 [Download the desktop preview](https://lixity.de/guides/installation.html#desktop) ·
 [Open the browser example](https://lixity.de/demo/report.html) ·
+[What is Lixity?](https://lixity.de/blog/what-is-lixity.html) ·
 [Official website](https://lixity.de/) ·
 [Anleitung auf Deutsch](https://lixity.de/guides/installation-de.html#desktop)
+
+[![Lixity cover: One desk for a novel — Write, revise and share offline](https://lixity.de/assets/writing/lixity-overview-cover-en.png)](https://lixity.de/blog/what-is-lixity.html)
 
 <a id="start-here"></a>
 
@@ -31,17 +34,22 @@ of Warehouse 4 with its research sources. [First session](https://github.com/mfa
 
 ## Follow a manuscript from first line to reading copy
 
-Follow the fictional Warehouse 4 manuscript in three walkthroughs with short
-films and passages you can try.
+Start with the [full Lixity overview](https://lixity.de/blog/what-is-lixity.html)
+([Auf Deutsch](https://lixity.de/blog/was-ist-lixity-de.html)), follow the
+fictional Warehouse 4 manuscript in three walkthroughs with short films, or
+explore the latest v0.9.8 editing and motif workflow.
 
 | Task | Walkthrough |
 | --- | --- |
+| See how writing, analysis, research and export fit together | [What is Lixity? One offline workspace for writing, revision and research](https://lixity.de/blog/what-is-lixity.html) |
 | Write the opening and pick up where you left off | [Write two chapters, save and reopen the same project](https://lixity.de/blog/start-a-manuscript.html) |
 | Revise the line that depends on a source | [Follow the customs correction and compare Mara’s two replies](https://lixity.de/blog/lixity-095-corrected-customs-record.html) |
 | Polish the opening and share a chapter | [Make a one-word cut and open the exported reading copy](https://lixity.de/blog/manuscript-to-reader.html) |
+| Format visibly in Write, find motifs by alias and review safely (v0.9.8) | [Follow a motif from draft to dossier in Lixity 0.9.8](https://lixity.de/blog/lixity-098-writing-and-review.html) |
 
 [All articles](https://lixity.de/blog/index.html) ·
-[Die erste Szene auf Deutsch](https://lixity.de/blog/manuskript-beginnen-de.html) ·
+[Was ist Lixity? (Deutsch)](https://lixity.de/blog/was-ist-lixity-de.html) ·
+[Lixity 0.9.8 auf Deutsch](https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html) ·
 [Manuals by task](https://github.com/mfahsold/lixity/blob/main/docs/README.md#find-a-task)
 
 <a id="what-changes-when-you-move-a-pause"></a>

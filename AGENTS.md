@@ -44,6 +44,7 @@ behavior and keep changes within the task.
 | Verify UI behavior | `make browser` or `make browser-changed`. Inspect rendered desktop and mobile states using the [agent geometry checks](AGENT_PROFILE.md#prevent-ui-clipping-and-layout-collisions) and [browser instructions](tests/browser/README.md). |
 | Rehearse a release and reuse test results | `make release-rehearsal` exercises the reviewed author journeys and corpus, verifies the installed wheel and retains local evidence. [Maintainer workflow](CONTRIBUTING.md#rehearse-a-release-and-review-the-results) |
 | Update documentation and shared UI | `make docs-check`. For UI assets or published guides, regenerate screenshots before examples. Use the [generation and preview procedure](CONTRIBUTING.md#updating-documentation-and-pages). |
+| Write or update a blog article | Follow the [blog article standard](CONTRIBUTING.md#blog-article-standard) (worked scene, EN+DE parity for new articles, embedded visuals/video, honest demo vs desktop boundary, `make docs-sync && make docs-check`). Never ship a changelog stub as a blog post. |
 | Use Lixity from an agent or program | Open the [Lixity skill](skills/lixity/SKILL.md) and the [automation contract](docs/AGENTS.md). |
 | Record or review product and website videos | Open the [FilmCraft skill](skills/lixity-filmcraft/SKILL.md) and follow the [video runbook](docs/videos/README.md). |
 | Verify an MCP connection | Run `make mcp-check`. See [agent setup and verification](CONTRIBUTING.md#agent-setup-and-verification). |

@@ -515,6 +515,50 @@ class TestPagesStaging(unittest.TestCase):
                     self.assertIn("<summary>", exercise)
                     self.assertIn("<a href=", exercise)
 
+    def test_blog_articles_meet_editorial_media_chrome_and_substance_guards(self):
+        root = Path(__file__).resolve().parents[1]
+        blog = root / "docs" / "blog"
+        index_html = (blog / "index.html").read_text(encoding="utf-8")
+        self.assertGreaterEqual(
+            index_html.count('class="blog-card-media"') + index_html.count('class="blog-featured-media"'),
+            10,
+            "docs/blog/index.html must present visual cards rather than a text-only wall",
+        )
+        for page in sorted(blog.glob("*.html")):
+            name = page.name
+            article = page.read_text(encoding="utf-8")
+            if name == "index.html" or 'http-equiv="refresh"' in article:
+                continue
+            with self.subTest(article=name):
+                for marker in ("<!-- site-header -->", "<!-- site-footer -->", "<!-- site-back-top -->"):
+                    self.assertIn(marker, article, f"{name} must keep {marker} for site sync")
+                main_match = re.search(r"<main[^>]*>(.*?)</main>", article, re.DOTALL)
+                self.assertIsNotNone(main_match, f"{name} must have a <main> container")
+                body = re.sub(r"<footer.*?</footer>", "", main_match.group(1), flags=re.DOTALL)
+                self.assertTrue(
+                    "<img " in body or "<video " in body,
+                    f"{name} must embed at least one verified screenshot, illustration or video",
+                )
+                plain = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[^>]*>.*?</\1>", "", body, flags=re.DOTALL))
+                self.assertGreaterEqual(
+                    len(plain.split()),
+                    250,
+                    f"{name} is too short to be a worked blog article (keep short release notes in docs/releases/)",
+                )
+                for target in re.findall(
+                    r'rel="alternate"\s+hreflang="(?:en|de)"\s+href="https://lixity\.de/blog/([^"]+)"',
+                    article,
+                ):
+                    if target == name:
+                        continue
+                    sibling = blog / target
+                    self.assertTrue(sibling.is_file(), f"{name} links to missing hreflang sibling {target}")
+                    self.assertIn(
+                        f'href="https://lixity.de/blog/{name}"',
+                        sibling.read_text(encoding="utf-8"),
+                        f"hreflang link between {name} and {target} must be reciprocal",
+                    )
+
     def test_revision_guides_offer_two_readings_and_a_localized_exercise(self):
         from scripts.build_public_site import LANGUAGES, REVISION_GUIDES, ROOT, page_path
         from scripts.public_demos import DEMOS

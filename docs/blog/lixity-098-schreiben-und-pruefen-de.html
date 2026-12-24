@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="auto">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Ein Motiv vom Entwurf bis ins Dossier verfolgen | Lixity 0.9.8</title>
+<meta name="description" content="Überschriften und Szenentrenner sichtbar in Lixity Schreiben formatieren, Motive und Dossiers über Namen oder Alternativen finden und Prüfschritte erst nach Rückfrage ausführen."/>
+<link rel="canonical" href="https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html"/>
+<link rel="alternate" hreflang="de" href="https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html"/>
+<link rel="alternate" hreflang="en" href="https://lixity.de/blog/lixity-098-writing-and-review.html"/>
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<script src="../assets/site.js" defer></script>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Ein Motiv vom Entwurf bis ins Dossier verfolgen | Lixity 0.9.8"/>
+<meta property="og:description" content="Überschriften und Szenentrenner sichtbar in Lixity Schreiben formatieren, Motive und Dossiers über Namen oder Alternativen finden und Prüfschritte erst nach Rückfrage ausführen."/>
+<meta property="og:url" content="https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html"/>
+<meta property="og:site_name" content="Lixity"/>
+<meta property="og:image" content="https://lixity.de/assets/writing/warehouse-4-098-cover-de.png"/>
+<meta property="og:image:secure_url" content="https://lixity.de/assets/writing/warehouse-4-098-cover-de.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="Lixity-Cover „Der Laterne folgen“, Untertitel „Schreiben, Motive, prüfen“. Ein formatiertes Manuskriptblatt mit markierter Zeile verbindet eine blaue Linie mit einem dunkelblauen Dossier samt bernsteinfarbener Hafenlaterne."/>
+<meta property="article:author" content="Matthias Fahsold"/>
+<meta property="article:section" content="Schreiben und Überarbeiten"/>
+<meta property="article:published_time" content="2026-12-24T00:00:00Z"/>
+<meta property="article:modified_time" content="2026-12-24T00:00:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Ein Motiv vom Entwurf bis ins Dossier verfolgen | Lixity 0.9.8"/>
+<meta name="twitter:description" content="Überschriften und Szenentrenner sichtbar in Lixity Schreiben formatieren, Motive und Dossiers über Namen oder Alternativen finden und Prüfschritte erst nach Rückfrage ausführen."/>
+<meta name="twitter:image" content="https://lixity.de/assets/writing/warehouse-4-098-cover-de.png"/>
+<meta name="twitter:image:alt" content="Lixity-Cover „Der Laterne folgen“, Untertitel „Schreiben, Motive, prüfen“. Ein formatiertes Manuskriptblatt mit markierter Zeile verbindet eine blaue Linie mit einem dunkelblauen Dossier samt bernsteinfarbener Hafenlaterne."/>
+<link rel="alternate" type="text/markdown" href="lixity-098-schreiben-und-pruefen-de.html.md" title="Markdown-Fassung dieser Seite"/>
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Automatisierungsübersicht"/>
+<link rel="alternate" type="application/atom+xml" href="feed.xml" title="Lixity-Blog-Feed"/>
+<link rel="help" href="../AGENTS.md" title="CLI-, Python- und HTTP-Schnittstellenverträge"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": [
+    "BlogPosting",
+    "TechArticle"
+  ],
+  "headline": "Ein Motiv vom Entwurf bis ins Dossier verfolgen",
+  "description": "Überschriften und Szenentrenner sichtbar in Lixity Schreiben formatieren, Motive und Dossiers über Namen oder Alternativen finden und Prüfschritte erst nach Rückfrage ausführen.",
+  "url": "https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html",
+  "mainEntityOfPage": "https://lixity.de/blog/lixity-098-schreiben-und-pruefen-de.html",
+  "inLanguage": "de",
+  "datePublished": "2026-12-24",
+  "dateModified": "2026-12-24",
+  "author": {
+    "@type": "Person",
+    "name": "Matthias Fahsold",
+    "url": "https://github.com/mfahsold"
+  },
+  "isPartOf": {
+    "@type": "Blog",
+    "name": "Lixity-Blog",
+    "url": "https://lixity.de/blog/index.html"
+  },
+  "image": {
+    "@type": "ImageObject",
+    "url": "https://lixity.de/assets/writing/warehouse-4-098-cover-de.png",
+    "width": 1200,
+    "height": 630,
+    "caption": "Lixity-Cover „Der Laterne folgen“, Untertitel „Schreiben, Motive, prüfen“."
+  },
+  "video": {
+    "@type": "VideoObject",
+    "name": "Leseentscheidung speichern und ein Motiv ins Dossier übernehmen",
+    "description": "Eine Leseentscheidung sichern, nach dem Neuladen wiederfinden, eine Laternenstelle ins Dossier übernehmen und direkt zur geprüften Textstelle zurückspringen.",
+    "thumbnailUrl": "https://lixity.de/videos/literary-review-de.webp",
+    "contentUrl": "https://lixity.de/videos/literary-review-de.mp4",
+    "duration": "PT48S",
+    "uploadDate": "2026-12-19T00:00:00Z",
+    "inLanguage": "de"
+  }
+}
+</script>
+</head>
+<body id="top" tabindex="-1" class="site-page blog-article">
+<a class="skip-link" href="#content">Zum Artikel springen</a>
+<!-- site-header -->
+<header class="site-header"><div class="header-inner">
+<a class="brand" href="../index-de.html"><img src="../assets/mark.svg" width="32" height="32" alt=""/><span class="brand-name">Lixity</span></a>
+<nav class="site-nav" aria-label="Lixity">
+<a href="../demo/de/report.html" hreflang="de" id="nav-demo">Beispiel</a>
+<a href="../index-de.html#installation" hreflang="de" id="nav-install">Installation</a>
+<a href="../blog/index.html" hreflang="en" id="nav-articles">Artikel</a>
+<a href="../index-de.html#guides" hreflang="de" id="nav-guides">Anleitungen</a>
+</nav>
+<div class="site-preferences"><button class="ctl theme-btn" id="themeToggle" type="button" hidden>Theme</button></div>
+</div></header>
+<!-- /site-header -->
+<main class="guide" id="content">
+<nav class="site-breadcrumbs" aria-label="Brotkrümelnavigation"><ol><li><a href="../index-de.html">Start</a></li><li><a href="index.html">Artikel</a></li><li><span aria-current="page">Lixity 0.9.8</span></li></ol></nav>
+<h1>Ein Motiv vom Entwurf bis ins Dossier verfolgen</h1>
+<p class="article-deck">Überschriften und Szenentrenner sichtbar in Lixity Schreiben formatieren, Motive und Dossiers über Namen oder Alternativen finden und Prüfschritte erst nach Rückfrage ausführen.</p>
+<p class="updated">Von <a href="https://github.com/mfahsold">Matthias Fahsold</a> · Veröffentlicht <time datetime="2026-12-24">24. Dezember 2026</time> · 6 Minuten · <a href="lixity-098-writing-and-review.html" hreflang="en" lang="en">English version</a></p>
+
+<figure class="article-hero-cover">
+<img src="../assets/writing/warehouse-4-098-cover-de.png" width="1200" height="630" alt="Lixity-Cover „Der Laterne folgen“, Untertitel „Schreiben, Motive, prüfen“. Ein formatiertes Manuskriptblatt mit markierter Zeile verbindet eine blaue Linie mit einem dunkelblauen Dossier samt bernsteinfarbener Hafenlaterne." loading="eager"/>
+</figure>
+
+<blockquote><p>Die Laterne beleuchtete den Rost am kaputten Schloss. Mara lauschte auf die Stiefel des Wachmanns.</p></blockquote>
+<p class="article-lede">Zwei Kapitel später beleuchtet dieselbe Laterne kein Schloss mehr – sie brennt am fernen Kai als Signal für die Fähre, und der Satz nennt das Wort <em>Laterne</em> nicht einmal mehr. Er spricht nur noch vom <em>Licht</em>.</p>
+<p>Genau an solchen Stellen zerfällt die Arbeit am Roman oft in drei getrennte Werkzeuge: Textdatei, Notizprogramm und Volltextsuche. Wer den Anfang umschreibt, verliert leicht den Überblick über frühere Leseentscheidungen – oder sucht nach dem falschen Wort und übersieht die Rückkehr des Motivs im Schlusskapitel. Lixity 0.9.8 schließt diesen Weg innerhalb eines einzigen lokalen Arbeitsbereichs.</p>
+
+<nav class="guide-toc article-toc" aria-label="Abschnitte des Artikels">
+<ul>
+<li><a href="#formatieren">Sichtbare Formatierung in Schreiben</a></li>
+<li><a href="#motive">Motive über Namen oder Alternativen finden</a></li>
+<li><a href="#dossier">Fundstelle ins Dossier übernehmen</a></li>
+<li><a href="#pruefen">Erst fragen, dann löschen oder ändern</a></li>
+<li><a href="#rundgang">48-Sekunden-Rundgang</a></li>
+<li><a href="#ausprobieren">Wo du Lixity 0.9.8 ausprobieren kannst</a></li>
+</ul>
+</nav>
+
+<details class="reading-test">
+<summary>Ein Motiv-Echo vor dem Umschreiben prüfen</summary>
+<p>Im ersten Kapitel zeigt die Laterne den Rost am Schloss. Im dritten Kapitel lässt Mara sie brennen, damit die Fähre das Licht vom fernen Kai aus sieht. Lies beide Absätze direkt nebeneinander, bevor du eine Stelle kürzt: Sobald der zweite Satz nur noch <em>Licht</em> statt <em>Laterne</em> nutzt, übersieht eine gewöhnliche Dateisuche diese Verbindung.</p>
+<p><a href="../guides/manuskript-ueberarbeiten.html#literary-review">Zur Anleitung für die literarische Prüfung</a></p>
+</details>
+
+<h2 id="formatieren">1. Überschriften, Hervorhebungen und Szenentrenner sichtbar formatieren</h2>
+<p>Wenn du in Lixity 0.9.8 <strong>Schreiben</strong> öffnest, bleibt dein Manuskript reines Markdown auf der Festplatte – liest sich im Editor aber wie ein ruhiger Entwurf statt wie Rohsyntax. Kapitelüberschriften (<code>##</code>), Hervorhebungen und Szenentrenner (<code>---</code>) werden direkt gestaltet, während die Marker sichtbar und bearbeitbar bleiben.</p>
+<p>Markierst du eine Stelle wie <em>kaputten Schloss</em>, fallen zwei Verbesserungen sofort auf: Die Werkzeugleiste zeigt aktiv an, welche Formatierung greift (hier ist <strong>Kursiv</strong> hervorgehoben), und Schriftgröße, Zeilenbreite sowie Zeilenabstand lassen sich direkt oben anpassen. Öffnest du das Format- oder Kontextmenü, setzt Lixity es frei neben die Markierung, solange Platz ist – der ausgewählte Text bleibt lesbar, während du entscheidest.</p>
+
+<figure class="frame">
+<div class="frame-window"><a href="../assets/writing/warehouse-4-write-format-de.png"><img src="../assets/writing/warehouse-4-write-format-de.png" width="1440" height="780" alt="Lixity Schreiben mit formatierten Markdown-Überschriften, markiertem Kursivtext kaputten Schloss, aktiver Kursiv-Schaltfläche in der Werkzeugleiste, blauem Szenentrenner und Formatmenü neben der Auswahl." loading="lazy"/></a></div>
+<figcaption><strong>Schreiben in Lixity 0.9.8:</strong> aktive Formatierungen erscheinen in Werkzeugleiste und Formatmenü, die markierte Textstelle bleibt sichtbar, und ein Szenentrenner überschreibt keinen markierten Absatz.</figcaption>
+</figure>
+
+<p>Im Hintergrund greifen weitere Schutzmechanismen: Ein Szenentrenner lässt markierte Prosa stehen, Hervorhebungen und Überschriftenebenen erhalten eigene Rückgängig-Schritte, und das Aufheben einer Formatierung an der Schreibmarke fügt keinen Platzhaltertext ein. Wer <strong>Schreiben</strong> aus der Manuskriptleiste öffnet, Zeilen verschiebt und speichert, kehrt beim Schließen exakt zur geprüften Stelle zurück.</p>
+
+<h2 id="motive">2. Projektmotive und Dossiers über Namen oder Alternativen finden</h2>
+<p>Sobald eine Szene steht, stellt sich die nächste Frage: Wo taucht dieses Bild sonst noch auf, und wie verändert sich sein Umfeld? Eine reine Wortsuche nach <em>Licht</em> fand bisher nur wörtliche Treffer – getrennt vom Motiv <em>Laterne</em> und vom dazugehörigen Dossier.</p>
+<p>In Lixity 0.9.8 werden Projektbegriff und Motivausdruck zusammengeführt, sobald sie denselben Namen tragen. Suchst du nach einer zugeordneten Alternative wie <code>Licht</code>, findet Lixity unmittelbar das Projektmotiv <code>Laterne × 4</code>, behält die Verknüpfung zum <strong>Dossier</strong> und zählt identische Texttreffer nur einmal. Teilen sich zwei Projektbegriffe dieselbe Alternative, lässt Lixity dich gezielt wählen statt zu raten.</p>
+
+<figure class="frame">
+<div class="frame-window"><a href="../screenshots/dashboard-literary-motifs-de.webp"><img src="../screenshots/dashboard-literary-motifs-de.webp" width="1724" height="1752" alt="Der Motiv-Bereich in Lixity nach Sucheingabe Licht findet Laterne × 4 über drei Kapitel hinweg, mit Dossier-Schaltfläche, Kapitelbögen und zwei Belegstellen samt Nachbarwörtern und Prüfstatus." loading="lazy"/></a></div>
+<figcaption>Die Suche nach der Alternative <code>Licht</code> führt direkt zu <code>Laterne × 4</code>, zeigt die Verteilung über Kapitel 1 bis 3 und stellt den Einstieg am Schloss direkt neben den Schluss am fernen Kai.</figcaption>
+</figure>
+
+<p>Im direkten Vergleich wird die Verschiebung sofort lesbar: In Kapitel 1 stehen rund um <em>Laterne</em> Wörter wie <em>beleuchtete, Rost, kaputten</em> (Status <strong>Bewusst beibehalten</strong>). In Kapitel 3 verschiebt sich das Umfeld um <em>Licht</em> zu <em>Fähre, Mara, ließ, brennen, fernen</em> (Status <strong>Geprüft</strong>). Die Übersicht bewertet den Text nicht – sie legt beide Enden des Bogens nebeneinander auf den Tisch.</p>
+
+<h2 id="dossier">3. Geprüfte Textstellen ins Dossier übernehmen – ohne Markdown umzuschreiben</h2>
+<p>Wenn eine Beobachtung über einen Durchgang hinaus wichtig bleibt – etwa warum der Standort der Laterne bestimmt, was Mara überhaupt sehen kann –, übernimmst du die geprüfte Stelle direkt aus <strong>Motive</strong> oder den <strong>Gespeicherten Leseentscheidungen</strong> ins Dossier. Lixity bindet den neuen Verweis fest an Archiv und Ausgabe und öffnet die Auswahl erneut, falls sich das Dossier währenddessen geändert hat.</p>
+<p>Im geöffneten <strong>Dossier daneben</strong> zeigt Lixity 0.9.8 aktuelle Manuskript-Zusammenfassungen und Kapiteltabellen live an, ohne deine selbst verfasste Markdown-Datei umzuschreiben oder künstliche Archivrevisonen anzulegen. Selbst wenn sich andere Absätze im Kapitel verschieben, öffnet eine eindeutige, unveränderte Dossierstelle wieder ihren aktuellen Platz im Manuskript – samt ursprünglichem Fassungsverweis.</p>
+
+<figure class="article-media-card">
+<a href="../screenshots/dashboard-literary-dossier-de.webp"><img class="site-media" src="../screenshots/dashboard-literary-dossier-de.webp" width="820" height="1814" alt="Das Dossier Osttor und Laterne neben dem Manuskript mit Fassung 2, der Schaltfläche Exakte Fundstelle im aktuellen Manuskript bei Absatz 5, konfigurierten Begriffsfundstellen und den gespeicherten Notizen." loading="lazy"/></a>
+<figcaption><strong>Dossier daneben:</strong> Fassung 2 von <em>Osttor und Laterne</em> hält deine Notiz, die Live-Übersicht der Fundstellen und den direkten Rücksprung zum exakten Absatz zusammen.</figcaption>
+</figure>
+
+<h2 id="pruefen">4. Erst bestätigen, bevor Entscheidungen oder Entwürfe verschwinden</h2>
+<p>Überarbeiten heißt, Entscheidungen zu revidieren – aber ein versehentlicher Klick darf weder eine frühere Begründung noch einen ungesicherten Entwurf spurlos löschen. Lixity 0.9.8 zieht dafür im Browser und in der Desktop-App klare Sicherheitslinien ein:</p>
+<ul>
+<li><strong>Gespeicherte Leseentscheidungen überleben Änderungen:</strong> Bearbeitest du Kapitel 1, markiert Lixity den früheren Eintrag als <em>Erneut prüfen</em> und zeigt deine alte Wahl (<em>Bewusst beibehalten</em>) samt Fassungs-ID weiter an. Das Entfernen einer veralteten Entscheidung verlangt jetzt eine ausdrückliche Bestätigung; andere Einträge und Dossiers bleiben unberührt.</li>
+<li><strong>Status direkt ändern:</strong> Für jede eindeutig erkennbare Passage lässt sich der Prüfstatus direkt aus den <strong>Gespeicherten Leseentscheidungen</strong> heraus aktualisieren – auch wenn die Stelle nicht in der aktuellen Stichprobe liegt.</li>
+<li><strong>Bestätigung vor jedem Verlust:</strong> Dossier zurückziehen (unter Erhalt der gespeicherten Fassungen und Belege), Entwurf verwerfen, Sammlung ändern, Arbeitsmarker entfernen, Probenkarte löschen, Sicherungskopie entfernen oder einen bearbeiteten Vergleich schließen – jeder dieser Schritte fragt jetzt zuerst ausdrücklich nach.</li>
+</ul>
+
+<figure class="frame">
+<div class="frame-window"><a href="../screenshots/dashboard-literary-decisions-de.webp"><img src="../screenshots/dashboard-literary-decisions-de.webp" width="1724" height="1264" alt="Gespeicherte Leseentscheidungen mit einer geänderten Laternen-Stelle samt Hinweis Erneut prüfen und Schaltfläche Alte Entscheidung entfernen sowie einer geprüften Stelle in Kapitel 3 mit Im Manuskript zeigen und Ins Dossier übernehmen." loading="lazy"/></a></div>
+<figcaption>Nach einer Textänderung in Kapitel 1 bleibt die frühere Leseentscheidung sichtbar, bis du das Entfernen ausdrücklich bestätigst; geprüfte Stellen führen direkt ins Manuskript oder ins Dossier.</figcaption>
+</figure>
+
+<h2 id="rundgang">5. Der 48-Sekunden-Rundgang</h2>
+<p>Der kurze Film zeigt den kompletten Prüfweg am Stück: eine Leseentscheidung an einem Sprachhinweis sichern, nach dem Neuladen wiederfinden, die Laternenstelle im Schlusskapitel ins Dossier übernehmen, die neue Dossierfassung speichern und über den Absatzverweis exakt zur markierten Textstelle zurückspringen.</p>
+
+<figure class="walkthrough article-film" id="workflow-film">
+<video width="1440" height="900" controls playsinline preload="none" poster="../videos/literary-review-de.webp" aria-label="48-Sekunden-Rundgang durch gespeicherte Leseentscheidungen, Motivsuche und Dossierbelege in Lixity" aria-describedby="workflow-film-caption">
+<source src="../videos/literary-review-de.mp4" type="video/mp4"/>
+<track kind="captions" src="../videos/literary-review-de.vtt" srclang="de" label="Deutsch" default/>
+<a href="../videos/literary-review-de.mp4">Rundgang als MP4 öffnen</a>
+</video>
+<figcaption id="workflow-film-caption"><strong>Von der Leseentscheidung ins Dossier</strong> · 48 Sekunden · stumm mit deutschen Untertiteln. Verfolge eine Leseentscheidung und das Laternen-Motiv bis in die versionierte Dossierfassung und zurück zur geprüften Textstelle. <a href="../videos/literary-review-de.mp4">MP4 öffnen</a></figcaption>
+</figure>
+
+<h2 id="ausprobieren">6. Was sonst neu ist – und wo du es ausprobierst</h2>
+<p>Unter der Haube spart Lixity 0.9.8 Arbeitsspeicher und Rechenzeit bei der englischen Hilfsverb-Prüfung, hält unveränderte Recherche-Anker nach Manuskriptänderungen ohne überflüssige Link-Revisionen stabil und ergänzt auf Apple Silicon optionales lokales Pokka-1.0-Vorlesen für Absätze und ganze Kapitel. Alle Punkte stehen in den <a href="https://github.com/mfahsold/lixity/blob/main/docs/releases/v0.9.8.md">Release Notes zu v0.9.8</a>.</p>
+<p>Wähle den Einstieg, der zu deinem Test passt:</p>
+<ul>
+<li><strong>Arbeitsbereich im Browser ansehen (schreibgeschützt):</strong> Öffne das <a href="../demo/de/report.html">deutsche Speicher-4-Beispiel</a>, um Kapitel, Messwerte und verknüpfte Dossiers ohne Installation kennenzulernen.</li>
+<li><strong>In Schreiben formatieren, Leseentscheidungen sichern und Dossiers lokal bearbeiten:</strong> Installiere Lixity 0.9.8 über die <a href="../guides/installation-de.html#desktop">Installationsanleitung für Desktop-App oder Python-CLI</a> und wähle auf dem Startbildschirm <strong>Beispiel offline ausprobieren</strong> oder importiere deinen eigenen Markdown- oder Word-Entwurf.</li>
+</ul>
+
+<nav class="article-series-nav" aria-label="Weiterlesen">
+<p><strong>Weiterlesen:</strong> <a href="was-ist-lixity-de.html">Ein lokaler Schreibtisch für Schreiben, Überarbeiten und Recherche</a> · <a href="manuskript-beginnen-de.html">Ein Manuskript in Lixity beginnen</a> · <a href="../guides/manuskript-ueberarbeiten.html#literary-review">Anleitung: Manuskript überarbeiten</a></p>
+</nav>
+
+<!-- site-footer -->
+<footer class="site-footer">
+<nav aria-label="Projektressourcen">
+<a href="../index-de.html#guides">Alle Anleitungen</a>
+<a href="index.html">Artikel</a>
+<a href="https://github.com/mfahsold/lixity">Quellcode</a>
+<a href="https://github.com/mfahsold/lixity/blob/main/docs/LICENSING.md">Lizenz</a>
+<a href="../index-de.html#website-measurement">Website-Messung</a>
+<a href="../index-de.html#impressum">Impressum</a>
+</nav>
+</footer>
+<!-- /site-footer -->
+</main>
+<!-- site-back-top -->
+<a class="site-back-top" href="#top">Nach oben ↑</a>
+<!-- /site-back-top -->
+</body>
+</html>

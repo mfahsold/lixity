@@ -725,6 +725,44 @@ Use the [shared HTML blocks and styles](docs/ASSETS.md#public-site) for new
 guides and articles. Keep page-specific breadcrumbs and section navigation in
 the HTML source.
 
+<a id="blog-article-standard"></a>
+
+#### Blog article standard (Release → Blog → Outreach)
+
+Keep release notes and blog articles strictly separate:
+
+- `docs/releases/vX.Y.Z.md` holds concise technical release notes.
+- `docs/blog/` holds **worked author walkthroughs** that explain Lixity on a
+  concrete manuscript task. Never publish a short changelog stub as a blog
+  article or outreach anchor.
+
+Every active blog article in `docs/blog/` must meet this operational contract:
+
+1. **Clear reader value and structure:** searchable, benefit-oriented `<title>`
+   and `<h1>`, a concrete manuscript scene or writing question up front, a clear
+   narrative arc (problem → visible action in Lixity → author decision → next
+   reading step), and substantive prose (~700–1,400 words for new articles).
+2. **Visible media in the article body:** at least one verified screenshot or
+   illustration inside `<main>` (no text-only articles), a visible editorial
+   cover (`.article-hero-cover`, matching `og:image`) for series, overview and
+   release articles, and an embedded captioned walkthrough video (`.article-film`)
+   whenever an interactive workflow is available.
+3. **Bilingual parity for new articles:** publish new series, overview and
+   release articles in English and German together with reciprocal `hreflang`
+   links.
+4. **Honest surface boundary:** never tell readers to edit, format or confirm
+   changes inside the read-only browser demo; distinguish read-only inspection
+   (`demo/`) from editable local work (`guides/installation*.html#desktop`).
+5. **Shared chrome and catalog hygiene:** preserve `<!-- site-header -->`,
+   `<!-- site-footer -->` and `<!-- site-back-top -->` markers, link the article
+   from a visual card on `docs/blog/index.html`, and run `make docs-sync` and
+   `make docs-check` before deployment.
+
+Follow one linear sequence for releases that warrant outreach:
+**Release (`vX.Y.Z` + `docs/releases/vX.Y.Z.md`) → Canonical bilingual blog
+article (`docs/blog/` + verified visuals) → `make docs-sync && make docs-check`
+→ Pages deploy & verify → Outreach channel drafts (`outreach/`).**
+
 Use descriptive titles, readable HTML, accurate metadata, source links and
 current release information. Keep `llms.txt` tied to published evidence.
 `docs/indexnow-key.txt` and `docs/BingSiteAuth.xml` are public domain-ownership
