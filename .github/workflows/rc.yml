@@ -1,5 +1,5 @@
 # Pre-tag release-candidate qualification: runs full Python 3.10/3.12 source
-# + wheel smoke, 4-shard Chromium browser matrix, and Windows/macOS native
+# + wheel smoke, 6-shard Chromium browser matrix, and Windows/macOS native
 # gates before creating a public v* release tag. Promotion uses runs on main.
 name: release-candidate
 run-name: Qualify ${{ inputs.expected_sha }}
@@ -103,7 +103,7 @@ jobs:
         run: |
           {
             printf 'Candidate checks completed for %s.\n' "$RC_SHA"
-            printf 'Source (Python 3.10 + 3.12 + wheel smoke), 4-shard Chromium browser, Windows/macOS native and dependency gates passed.\n'
+            printf 'Source (Python 3.10 + 3.12 + wheel smoke), 6-shard Chromium browser, Windows/macOS native and dependency gates passed.\n'
             if [[ "$GITHUB_REF" == refs/heads/main ]]; then
               printf 'This run on main is eligible for promotion from an exact matching tag while its artifact is retained.\n'
             fi

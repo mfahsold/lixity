@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ github.event_name == 'workflow_dispatch' && inputs.suites != '' && fromJson('[1]') || fromJson('[1, 2, 3, 4]') }}
+        shard: ${{ github.event_name == 'workflow_dispatch' && inputs.suites != '' && fromJson('[1]') || fromJson('[1, 2, 3, 4, 5, 6]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -94,7 +94,7 @@ jobs:
             read -r -a suite_names <<< "$SUITES"
             python scripts/run_browser_suites.py --only "${suite_names[@]}" --jobs 3
           else
-            LIXITY_BROWSER_FULL=1 python scripts/run_browser_suites.py --jobs 2 --shard "$SHARD/4"
+            LIXITY_BROWSER_FULL=1 python scripts/run_browser_suites.py --jobs 2 --shard "$SHARD/6"
           fi
       - name: Summarize browser evidence
         if: always()
