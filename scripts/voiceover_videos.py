@@ -114,7 +114,7 @@ def mix_dynamic_audio(narration_wav: Path, out_wav: Path, duration: float) -> No
         [
             "ffmpeg", "-y", "-f", "lavfi",
             "-i", f"sine=frequency=60:duration={duration}",
-            "-af", "volume=0.08,afade=t=in:st=0:d=2,afade=t=out:st={max(0,duration-2)}:d=2",
+            "-af", f"volume=0.08,afade=t=in:st=0:d=2,afade=t=out:st={max(0,duration-2)}:d=2",
             str(bg_path),
         ],
         check=True, capture_output=True,
