@@ -53,7 +53,7 @@ behavior and keep changes within the task.
 | Build or verify the Rust desktop host | Follow the [desktop maintainer guide](desktop/README.md). Use a synthetic project for native app checks. |
 | Finish and roll out a change | Follow [Committing](#committing) and the [change closeout checklist](AGENT_PROFILE.md#close-out-a-change). |
 | Publish documentation or a release | Follow the [Pages and Wiki procedures](CONTRIBUTING.md#updating-documentation-and-pages) or [release procedure](CONTRIBUTING.md#preparing-a-release). These are separately authorized operations. |
-| Social/outreach publishing (only if a local `outreach/` workspace is linked, see [Where work belongs](CONTRIBUTING.md#where-work-belongs)) | Start at `outreach/AGENTS.md` and `outreach/START-HERE.md`; that workspace's approval gate (exact copy, media, account, time) governs before any send or schedule. |
+| Social/outreach publishing (only if a local `outreach/` workspace is linked, see [Where work belongs](CONTRIBUTING.md#where-work-belongs)) | **LLM agents** start at `outreach/AGENTS.md` (approval gates, tool/feed matrix, browser `9333` boundaries); **humans** start at `outreach/START-HERE.md` (dashboard cockpit). Keep outreach assets in `docs/` rather than duplicating into `outreach/` or `Publishing/`. |
 
 ## Data boundaries
 
@@ -90,8 +90,8 @@ behavior and keep changes within the task.
 - New metrics need formula documentation in `docs/METHODS.md` and caveats in
   `docs/STABILITY.md`. Update `CHANGELOG.md` under `[Unreleased]`.
 - One current product path, no legacy UI modes: forward existing projects via
-  explicit, reviewed release migrations (CONTRIBUTING.md), preserving retained
-  sources, immutable revisions and evidence links.
+  explicit, reviewed [release migrations](CONTRIBUTING.md#release-migrations-and-the-current-product-path),
+  preserving retained sources, immutable revisions and evidence links.
 - Keep historical manuscript snapshots immutable and local in `recovery.sqlite3`.
   Use the standard library (`sqlite3`, `difflib.SequenceMatcher`). Show revision
   trends in existing status lines, comparisons or chapter matrix cells. Leave
@@ -99,31 +99,25 @@ behavior and keep changes within the task.
 
 ## Review failure paths
 
-For changes involving writes, imports, external processes or private data,
-trace one real caller to its final effect. Review correctness and privacy
-before cosmetic cleanup, regardless of which tool produced the change.
-Reproduce the failure on synthetic data. Test delayed success, cancellation
-and failure where supported. Verify what the user sees, what persists and
-what reaches logs. Follow [failure review](AGENT_PROFILE.md#review-failure-paths)
-when a change crosses a runtime boundary.
+Review correctness, failure handling and privacy before cosmetic cleanup on
+every change, regardless of which tool produced it. When a change touches
+writes, imports, external processes or private data, follow
+[failure review](AGENT_PROFILE.md#review-failure-paths) across the affected
+runtime boundary.
 
 ## Committing
 
 - Commit product code, relevant tests, reusable tooling and maintained product
-  documentation only. Task plans, session notes and scratch output stay in the
-  ignored `.planning/` and `.artifacts/` dirs or `/tmp`, never under `docs/`.
-- Update the affected canonical documentation and changelog when behavior
-  changes. Follow the [documentation workflow](CONTRIBUTING.md#updating-documentation-and-pages)
-  for derived pages and unreleased labels.
-- Before committing, inspect both `git diff --cached --name-status` and the
-  full cached diff. Stage explicit product paths and leave ignored material
-  local. If confidential material is tracked, pause publication and handle
-  the finding privately through the maintainer procedure.
-- Close out authorized work via [change closeout](AGENT_PROFILE.md#close-out-a-change):
-  commit and push, refresh the browser service, and rebuild/verify the installed
-  desktop app when packaged product bytes change. Open a synthetic project in
-  the installed app to verify product changes. Documentation-only changes may
-  skip the desktop rebuild. State any skipped surface explicitly.
+  documentation only. Keep task plans, session notes and scratch output in
+  `.planning/`, `.artifacts/` or `/tmp`, never under `docs/`, and keep ignored
+  or confidential material out of Git.
+- Update the affected canonical documentation and `CHANGELOG.md` under
+  `[Unreleased]` when behavior changes, following the
+  [documentation workflow](CONTRIBUTING.md#updating-documentation-and-pages).
+- Stage explicit product paths, inspect staged diffs and execute authorized
+  commits, pushes and service or desktop rollouts via
+  [change closeout](AGENT_PROFILE.md#close-out-a-change) and the
+  [closeout and rollout procedure](CONTRIBUTING.md#change-closeout-and-local-rollout).
 
 ## What to read
 

@@ -59,26 +59,24 @@ Apply the same human review, deterministic checks and licensing requirements.
 | Product requirements, milestones, task plans and operational study protocols | `.planning/` | Local only, ignored |
 | Participant contact details, consent, session notes and recordings | Separate private study storage | Local only. Publish approved, de-identified findings separately when appropriate. |
 | Browser screenshots, traces and diagnostic scratch output | `.artifacts/` or `/tmp` | Local only; reviewed public examples are a separate deliberate addition |
-| Local outreach and marketing operations | Separate local storage, optionally linked through `outreach/` | Local only, ignored |
-| Upload copies of reviewed outreach attachments | `Publishing/<channel>/` in the checkout | Local only, ignored. Prepare the files from the chosen draft in the private Outreach dashboard. |
+| Local outreach and marketing operations | Separate local storage, optionally linked through `outreach/` | Local only, ignored. Governed by `outreach/AGENTS.md` (agents) and `outreach/START-HERE.md` (human cockpit); reference `docs/` assets directly rather than copying into `Publishing/` subfolders. |
 | Private manuscripts, retained source material, applications, agreements, correspondence and backups | Separate private project storage | Local only, including exports and diagnostics derived from them |
 | Local-only copies needed in a checkout | A `private/` or `confidential/` directory | Ignored at any depth and excluded from Pages staging |
 | Credentials and signing material | A credential store or the service's private configuration | Public examples use placeholders |
 
-`AGENTS.md` governs repository work; `AGENT_PROFILE.md` contains delegated
-operating rules. `docs/AGENTS.md` describes the shipped automation interface.
-Keep proposals clearly marked and task checklists out of product documentation.
+`docs/AGENTS.md` describes the shipped automation interface; keep proposals
+clearly marked and task checklists out of product documentation.
 
-Stage explicit product paths and review both `git diff --cached --name-status`
-and the full staged diff. Review generated HTML, PDFs, archives, images and
+Follow [change closeout](#change-closeout-and-local-rollout) when staging and
+committing changes. Review generated HTML, PDFs, archives, images and
 recordings for embedded project text, references and metadata. When a Git rule
-is unclear, diagnose the path with `git check-ignore -v -- PATH`. Check tracked
-paths against the repository's ignore rules with
-`git ls-files --cached --ignored --exclude-per-directory=.gitignore`.
-Ignore rules govern untracked files. Tracked files remain in the index.
-If private material is already tracked, pause publication and report it
-privately. Preserve local copies and coordinate any removal from Git history
-with the maintainer. Rotate credentials that have been exposed.
+is unclear, diagnose the path with `git check-ignore -v -- PATH`, and check
+tracked paths against the ignore rules with
+`git ls-files --cached --ignored --exclude-per-directory=.gitignore` (ignore
+rules govern untracked files; tracked files remain in the index). If private
+material is already tracked, pause publication and report it privately, preserve
+local copies, coordinate removal from Git history with the maintainer, and
+rotate any exposed credentials.
 
 ## Development setup
 
@@ -160,27 +158,23 @@ introducing a second incompatible checker configuration. For edited JavaScript,
 `node --check path/to/file.js` catches syntax errors before a browser run.
 These checks complement focused behavior tests; they do not prove runtime behavior.
 
-Create disposable checkouts under the ignored `.worktrees/` directory. Keep
+Create disposable checkouts under the ignored `.worktrees/` directory and keep
 results, receipts and review artifacts under the main checkout's `.artifacts/`.
 Set `LIXITY_BUILD_OUTPUT_ROOT` to an absolute shared directory there for
-release rehearsals and local macOS builds. Both scripts accept an explicit
-`--output-root` override and create a subdirectory for their own output.
-Use `git worktree remove <path>` after checking the checkout status, ignored
-files and evidence references. Preserve uncommitted changes and release evidence
-before removal. Pass the main checkout's absolute `desktop/target` as
-`CARGO_TARGET_DIR` to reuse its native build cache. For a direct check of the
-installed desktop's bundled Python, use `-I -B` to protect the app signature
-from new bytecode files.
+release rehearsals and local macOS builds; both scripts accept an explicit
+`--output-root` override and create a subdirectory for their own output. Pass
+the main checkout's absolute `desktop/target` as `CARGO_TARGET_DIR` to reuse its
+native build cache, and pass `-I -B` when invoking the installed desktop's
+bundled Python directly so new bytecode files do not break the app signature.
 
-After review, move retained release and QA evidence to separate local storage.
-Keep receipts, the associated revision, and reviewed media together. A local
-link from the original archive path preserves existing evidence references.
-Use `git worktree list` to inventory registered checkouts and
-`git worktree prune --dry-run --verbose` to identify stale registrations.
-An existing checkout needs its own status and evidence review before removal.
+Before removing a checkout with `git worktree remove <path>`, inspect its
+status, ignored files, uncommitted changes and evidence references (`git worktree list`
+inventories registered checkouts; `git worktree prune --dry-run --verbose`
+identifies stale registrations). After review, move retained release and QA
+evidence—receipts, associated revision and reviewed media together—to separate
+local storage, leaving a local link from the original archive path if needed.
 Check disk usage with `du -sh .artifacts desktop/build desktop/target` from the
-main checkout. Treat the Cargo target as a rebuildable cache. Review build
-outputs and artifact directories for receipts and retained evidence first.
+main checkout, treating `desktop/target` as a rebuildable cache.
 
 #### Trace runtime warnings
 
@@ -242,7 +236,7 @@ Run `make debt-report` for an advisory scan. Review
 comparisons. The scan requires a Git checkout. It compares a dirty tree
 (including new unignored files) with HEAD, or a clean HEAD with its first
 parent. With no parent the comparison is against HEAD itself. Use
-`make debt-report DEBT_BASE=v0.9.5 DEBT_ARGS="--depth 30"` to choose another
+`make debt-report DEBT_BASE=<ref> DEBT_ARGS="--depth 30"` to choose another
 base and history window. Only locally available commits are consulted.
 
 The terminal shows up to ten warnings. Both reports list all new signals
@@ -255,7 +249,7 @@ warnings. Both options leave unchanged findings advisory.
 Use `make debt-verify` to run the nine critical browser suites and retain a
 fresh report and browser diagnostics under `run-*`. It returns a nonzero
 exit status on missing or unsuccessful checks. A static scan never reuses
-previous outcomes. The release rehearsal records its own three journeys
+previous outcomes. The release rehearsal records its own four journeys
 in the rehearsal directory alongside the same two reports. Other suites
 remain `not_run`. A missing suite file is `missing`. Test results describe
 synthetic journeys, with no inference about line coverage or real users.
@@ -263,10 +257,9 @@ Changes to the checkout during verification invalidate the report.
 The rehearsal receipt marks an unavailable review explicitly. The number
 of findings does not gate release promotion.
 
-Review newly introduced failure handling first, then inspect persistent
-owners where a change could affect a draft, privacy or recovery. Compare
-the base and current values, reproduce the risk, and add an outcome test
-before refactoring. Check the original operation again after the fix.
+Follow [failure review](AGENT_PROFILE.md#review-failure-paths) when triaging
+new signals, inspecting persistent owners and verifying fixes against the
+original operation.
 
 - Scope covers Python and JavaScript in `src/lixity` and Rust in
   `desktop/src-tauri/src`. Vendor, minified, private and confidential inputs
@@ -353,35 +346,25 @@ journeys. Keep raw runs and private inputs local. A public issue or release
 note needs the reproducible fixture, action and result.
 
 At promotion, retain the rehearsal result for the reviewed commit alongside
-`make rc-verify` and the [published-channel verification](#preparing-a-release).
-For Desktop, check the installed build and run the affected action in a copy of
-Warehouse 4 using the real WebView. Keep the source revision and signed bundle
-identity with the [desktop rollout receipt](desktop/README.md). For Pages,
-confirm the [deployed commit and assets](#publish-and-verify-pages) after the
-run. Record skipped platforms and channels as unverified. This local rehearsal
-uses the same fixtures for fast feedback and the release checks cover the
-broader platform, artifact and publication contracts.
+`make rc-verify` and the [published-channel verification](#preparing-a-release),
+then complete any authorized [desktop](desktop/README.md#local-macos-development-rollout)
+or [Pages](#publish-and-verify-pages) checks and record skipped platforms or
+channels as unverified. This local rehearsal uses the same fixtures for fast
+feedback while the release gates cover the broader platform, artifact and
+publication contracts.
 
 #### CI and test environments
 
-Lixity is **local-first** and uses GitHub Actions **only where hosted runners,
-OIDC or release infrastructure are strictly technically necessary**:
-
-- **Run locally** for everyday development: `make check` (Ruff, `mypy --strict`,
-  full pytest with `-W error`), `make browser` / `make browser-changed`,
-  `make docs-check`, `make workflow-check`, dependency audits (`make audit`,
-  `npm run --prefix scripts/editor check`,
-  `python scripts/dependency_inventory.py audit-vendors`) and local macOS
-  desktop tests, Clippy and `.app`/`.dmg` rollouts.
-- **Reserve GitHub Actions** for cross-OS verification, installer builds,
-  signing and attestation, release qualification (`rc.yml`), immutable release
-  and PyPI publication (`release.yml`), and Pages deployment (`pages.yml`).
-  Build desktop installers with `desktop-release.yml` and verify their exact
-  Windows and Linux packages with `desktop.yml`.
-  [Desktop workflow inputs](desktop/README.md#installer-workflows)
-- **Keep triggers minimal**: only `release.yml` runs automatically (on `v*`
-  release tags). Do not add automatic `push`, `pull_request` or `schedule`
-  triggers for checks that can run locally.
+Following the [repository CI policy](AGENTS.md#layout-packaging-and-constraints),
+run everyday verification locally (`make check`, `make browser` /
+`make browser-changed`, `make docs-check`, `make workflow-check`, `make audit`,
+`npm run --prefix scripts/editor check`,
+`python scripts/dependency_inventory.py audit-vendors`, and local macOS
+desktop checks) and reserve GitHub Actions for cross-OS verification,
+installer builds (`desktop-release.yml`, verified by `desktop.yml`; see
+[desktop workflow inputs](desktop/README.md#installer-workflows)), release
+qualification/publication (`rc.yml`, `release.yml`) and Pages deployment
+(`pages.yml`). Only `release.yml` runs automatically on `v*` tags.
 
 Dispatch `tests`, `browser`, `dependencies` or `research-platforms`
 manually (`workflow_dispatch`) when targeted hosted evidence is needed, and
@@ -579,7 +562,7 @@ Commit, push, tag and publication each use their own operation.
    The candidate workflow (`rc.yml`) checks the release notes, then runs the
    reusable full source checks (`tests.yml`
    across Python 3.10 and 3.12, including isolated wheel build + smoke),
-   four Chromium shards (`browser.yml`), full native tests
+   six Chromium shards (`browser.yml`), full native tests
    (`research-platforms.yml` on `windows-latest` and `macos-latest`) and the
    dependency gate concurrently.
    The Python 3.12 source job stages its smoke-tested archives and a CycloneDX
@@ -595,7 +578,8 @@ Commit, push, tag and publication each use their own operation.
    verifies the draft manifest, digests and provenance with `verify-draft`,
    publishes the immutable GitHub Release and confirms it with `verify-github`.
    For an already published tag, `scripts/release_channels.py recover` retrieves
-   and verifies the immutable GitHub assets independently of candidate retention.
+   and verifies the immutable GitHub assets independently of candidate retention
+   or desktop handoff configuration changes.
    After GitHub publication and a successful or intentionally skipped PyPI
    step, the release pipeline considers Pages from that exact tag. The
    serialized Pages job checks whether the tag is still the latest published
@@ -635,19 +619,15 @@ artifacts belong in a new patch release, preserving the earlier checksums and
 provenance.
 
 The tag workflow always verifies the Python package. To include desktop
-installers for an upcoming tag, qualify a single desktop workflow run from
-the exact release commit on `main`. Set `DESKTOP_RELEASE_TAG`,
-`DESKTOP_RELEASE_RUN_ID` and `DESKTOP_RELEASE_QUALIFICATION` before pushing
-the tag. The first variable selects the tag, the second identifies the
-completed run, and the third contains its reviewed qualification JSON.
-The signed run produces `lixity-desktop-release-bundle`. Unsigned runs produce
-`lixity-desktop-test-bundle`. The preflight checks the completed signed run and
-its exact source SHA. The workflow verifies the hosted desktop build attestations and
-uploads the qualified files to the same draft as the Python package. It
-verifies the draft and the immutable release against those bytes. PyPI receives
-the wheel and sdist from the separate Python directory. Already published tags
-recover their immutable files even after the desktop handoff configuration changes
-or the original build artifact expires.
+installers for an upcoming tag, qualify a single `desktop-release.yml` run from
+the exact release commit on `main` (signed runs produce
+`lixity-desktop-release-bundle`; unsigned runs produce
+`lixity-desktop-test-bundle`) and set `DESKTOP_RELEASE_TAG`,
+`DESKTOP_RELEASE_RUN_ID` and the reviewed `DESKTOP_RELEASE_QUALIFICATION` JSON
+before pushing the tag. Preflight checks the signed run and exact source SHA,
+and the tag workflow verifies the desktop build attestations before attaching
+the qualified installers to the same release draft while keeping Python
+wheel/sdist uploads to PyPI separate.
 [Desktop qualification and catalog procedure](desktop/README.md#public-desktop-downloads)
 
 If a tag-triggered run fails, check the workflow, the remote tag target, the
@@ -859,19 +839,18 @@ for archived material and its scope.
 
 ## Release migrations and the current product path
 
-Maintain one current product and UI path. Existing projects move forward at
-releases through explicit, reviewed migrations when conversion is needed; do not
-add legacy UI modes or parallel compatibility branches for an older presentation.
-A presentation-only change does not require rewriting project data. Discuss
+Under the [single-path convention](AGENTS.md#working-conventions) and
+[agent workflow](AGENT_PROFILE.md#evolve-one-current-product-path), a
+presentation-only change does not require rewriting project data; discuss
 concrete unresolved data or workflow conflicts before implementing a migration.
-
-For changes that require conversion, document the affected versions, exact scope,
-implemented procedure, validation and recovery in the release notes and relevant
-usage guide. Test on a synthetic project and a restored copy before applying to
-the original. Preserve retained source bytes, immutable revisions, provenance and
-evidence links. Do not relabel schema versions, rewrite accepted history or delete
-old records merely to make a project open in the new UI. Version intentional
-public JSON contract changes explicitly.
+When existing projects actually require conversion, document the affected
+versions, exact scope, implemented procedure, validation and recovery in the
+release notes and relevant usage guide. Test on a synthetic project and a
+restored copy before applying to the original. Preserve retained source bytes,
+immutable revisions, provenance and evidence links. Do not relabel schema
+versions, rewrite accepted history or delete old records merely to make a
+project open in the new UI. Version intentional public JSON contract changes
+explicitly.
 
 Use the [verified backup and restore procedure](docs/PROJECT_BACKUP.md) for
 project copies and the [manifest storage migration](docs/research/USAGE.md#migrate-manifest-storage)
@@ -886,12 +865,15 @@ Project migration, release publication and restart each require their own scope.
 
 ## Change closeout and local rollout
 
-Use these steps when the task authorizes commit, push and rollout. A desktop
-rebuild applies when packaged product bytes change.
+Use these steps when the task authorizes commit, push and rollout.
+Documentation-only changes may skip the desktop rebuild; state any skipped
+surface explicitly.
 
 1. **Verify and review.** Run the affected checks, inspect `git diff` and
-   `git diff --stat`, then stage explicit product paths. Inspect both
-   `git diff --cached --name-status` and the complete staged diff.
+   `git diff --stat`, then stage explicit product paths and leave ignored
+   material local. Inspect both `git diff --cached --name-status` and the
+   complete staged diff; if confidential material is tracked, pause publication
+   and follow the [remediation steps](#where-work-belongs).
 2. **Commit and push.** Record the commit SHA. Do not mix unrelated local edits
    into the commit.
 3. **Browser service.** For runtime or shared-UI changes, follow the
@@ -902,8 +884,8 @@ rebuild applies when packaged product bytes change.
    Build from the reviewed commit and exercise the changed workflow in the
    installed app with a synthetic project.
 5. **Report.** State the commit SHA, installed app code hash, browser-service
-   state, checks and any surface not verified. A green build or test suite alone
-   does not complete the rollout.
+   state, checks and any surface skipped or not verified. A green build or test
+   suite alone does not complete the rollout.
 
 ## Pull requests
 
@@ -915,11 +897,12 @@ rebuild applies when packaged product bytes change.
    `docs/STABILITY.md`.
 5. Report degraded behavior. If a measurement cannot be determined, return
    unknown rather than guessing. Distinguish unreadable, invalid and absent data.
-6. Replace obsolete interfaces through an explicit release transition rather than
-   adding compatibility branches by default. Document the replacement and any
-   required project migration; test the current path and migration behavior.
-   If a transition warning is deliberately retained, state its removal version
-   and test that ordinary current usage remains warning-free under `-W error`.
+6. Replace obsolete interfaces through an explicit
+   [release migration](#release-migrations-and-the-current-product-path) rather
+   than adding compatibility branches by default, and test the current path and
+   migration behavior. If a transition warning is deliberately retained, state
+   its removal version and test that ordinary current usage remains warning-free
+   under `-W error`.
 7. When a change crosses Python, Rust or JavaScript, name the owner of the
    decision in the review description. Point to the existing call sites that
    consume its result and to the checks for the payload they receive. A port

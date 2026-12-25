@@ -3,6 +3,10 @@
 Follow the repository's scope, data boundaries, maintainer procedures and
 shipped automation contract. [Repository guidance](AGENTS.md) ·
 [Maintainer procedures](CONTRIBUTING.md) · [Automation contract](docs/AGENTS.md)
+If a local `outreach/` workspace is linked and in scope, read `outreach/AGENTS.md`
+for its public feed/API routes, browser boundaries (`9333` vs. forbidden `9222`),
+and publishing approval gates before asking the maintainer for public links or
+manual checks.
 
 ## Work with authors and maintainers
 
@@ -140,9 +144,8 @@ Check live geometry at the affected breakpoints from 320px to 2560px.
 Implement the current behavior directly without legacy UI modes or parallel
 compatibility branches. Discuss unresolved data or workflow conflicts before
 implementing them; existing authorization does not require another design gate.
-When existing projects need conversion, follow the reviewed release-migration
-workflow in [CONTRIBUTING.md](CONTRIBUTING.md#release-migrations-and-the-current-product-path),
-preserving retained source bytes, immutable revisions and evidence links.
+When existing projects need conversion, follow the
+[release-migration workflow](CONTRIBUTING.md#release-migrations-and-the-current-product-path).
 
 ## Fail explicitly when an answer is unknown
 
