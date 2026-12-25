@@ -125,9 +125,11 @@ filled through the separate [qualification and publication procedure](#public-de
 
 Native packages include [Rust notices](THIRD_PARTY_NOTICES.txt) generated from
 the locked workspace. The runtime build checks the notice fingerprint offline.
-After changing Rust dependencies or the license policy, run
+After changing Rust dependencies, workspace crate versions (`desktop/Cargo.toml` /
+`desktop/Cargo.lock`), or the license policy, run
 `python desktop/scripts/generate_third_party_notices.py` from the repository root
-with [cargo-about 0.9.3](https://github.com/EmbarkStudios/cargo-about/releases/tag/0.9.3).
+with [cargo-about 0.9.3](https://github.com/EmbarkStudios/cargo-about/releases/tag/0.9.3)
+(pass `--cargo-about PATH` if it is outside default `PATH`).
 Review `desktop/notice-supplements.json` for notices from upstream revisions
 whose published crates omit the license file. Commit the reviewed notice
 changes with the dependency update. See the [licensing guide](../docs/LICENSING.md)

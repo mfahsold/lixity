@@ -550,7 +550,8 @@ Alternative and power-user paths that reach the same features (all legitimate, p
 | Goal | Happy path | Other ways that work |
 | --- | --- | --- |
 | Chapter comparison | `Analysis overview` → `Compare chapters` → `Chapter matrix` | Heatmap cell click, KPI tile click, command palette (`Ctrl+K` / `Ctrl+P`) |
-| Sentence rhythm & dialogue | `Analysis overview` → `Explore patterns` → sentence lengths or quoted text; `Analysis On` → `Measure`, or `D` (**Dialogue only**) | Measure layers (`Sentence length`, `Sticky sentences`, `Dialogue-tag density`, `Word echoes`, `Indirect speech`), command palette, KPI tile drill-down, outlier stepper `◀` / `▶` |
+| Sentence rhythm, dialogue & scenes | `Analysis overview` → `Explore patterns` → sentence lengths, quoted text or `Scenes & style registers`; `Analysis On` → `Measure`, or `D` (**Dialogue only**) | Story Arc quarters (`Q1–Q4`), `Story rehearsal` (`L3`), measure layers (`Sentence length`, `Sticky sentences`, `Dialogue-tag density`, `Word echoes`, `Indirect speech`), command palette, KPI tile drill-down, outlier stepper `◀` / `▶` |
+| Metric & craft definitions | `How it’s measured` / `Messung erklärt` in any panel, or `Help` controls (`?`) | Command palette `Metric & craft guide`, desktop **Help → Metric & craft guide** |
 | Tense review | `Analysis overview` → `Review passages`, or paragraph review badge with `Analysis On` | Command palette `Highlight Grammatical Tense`, `#flags` triage table `Show in manuscript`, `.chip` click in chapter strip |
 | Feature-rank projection & scenes | `Compare chapters` → `Style` → projection, or `Explore patterns` → scenes | Command palette `Open Style Space Comparison` / `Open Scenes & Registers`, `Stil` tabs (`Heatmap` / `Bänder` / `Projektion der Merkmalsränge`), 3D canvas point click |
 | Try leaving out a sentence | Open a sentence length finding and choose `How does the paragraph read without one sentence?` to start with that occurrence. Alternatively, use Paragraph `…` → `Paragraph details` → `How does the paragraph read without one sentence?` | Choose a sentence and toggle it in the preview. Requires at least two verified sentences. Closing the preview resets it. The manuscript and measurements stay unchanged. |
@@ -787,10 +788,14 @@ default outputs and JSON contracts are unchanged.
 ### Compare scene evidence and rehearse an intent
 
 Open **Analysis overview → Explore patterns → Scenes & style
-registers**. Read down the two tracks in manuscript order. One shows the share
-of counted words within recognized quotations or marked speech. The other shows
-mean words per sentence. Each track has its own unit and scale. If there are no
-scene dividers, the rows use chapters as their units.
+registers**. Read down the four-quarter **Narrative arc** (`Q1–Q4`) cards, any
+**Editorial review prompts** (low-hook runs, flat-ASL streaks or consecutive
+additive openings), and then the scene table in manuscript order. The table shows
+word shares inside quotations or marked speech, mean words per sentence, and an
+**Opening transition · Closing impulse** column (`Causal / turn` vs. `Additive /
+time` openers and `0–3` closing hook cues). Each track keeps its own unit and
+scale; pacing plateaus (three or more steady low-hook scenes in a row) are noted
+without prescribing rewrites. If there are no scene dividers, the rows use chapters as their units.
 
 Open a scene's detail to see how many quotation blocks are short, medium or
 long and how the two halves compare. Check the counted words, sentences and
@@ -799,7 +804,9 @@ have the same share with very different block lengths. **Who has the floor
 here?** is a question to take back to the text. Any voice entered in a card is
 the author's own reading. [How the measurements work](METHODS.md#scene-evidence-and-dramaturgical-rehearsal)
 
-Open **Story rehearsal** in the scene panel to add a card. Choose a
+Open **Story rehearsal** in the scene panel to add a card. The header summarizes
+open setups, turns, payoffs and stale cards that need re-anchoring, with filter
+pills (**All cards**, **Open setups**, **Needs re-anchoring**). Choose a
 scene and a beat such as **Question**, **Delayed answer** or **Revelation**.
 Write what that beat should disclose and, optionally, which voice it belongs
 to and what effect you want to investigate. Save to retain the card with the
@@ -883,12 +890,14 @@ keys from the corresponding view or control.
 | Clear a research list filter | `Escape` in the source or dossier filter field |
 | Open Teleprompter | `P` in the manuscript reader |
 | Toggle marked speech highlighting | `D` when the **Dialogue only** control is visible in the reader |
-| Open the command palette | `Cmd/Ctrl+K` or `Cmd/Ctrl+P` in the workspace. In Markdown text, `Cmd/Ctrl+K` inserts a link. |
+| Open the command palette | `Cmd/Ctrl+K` or `Cmd/Ctrl+P` in the workspace (also opens **Metric & craft guide**). In Markdown text, `Cmd/Ctrl+K` inserts a link. |
+| Open the offline metric reference (desktop) | **Help → Metric & craft guide** in the native desktop menu |
 | Format in the writing editor | `Cmd/Ctrl+B` for bold or `Cmd/Ctrl+I` for italics |
 | Import a manuscript in the desktop app | `Cmd/Ctrl+Shift+I` from the native File menu |
 
-Where a control provides help, its tooltip shows the name, explanation or
-shortcut as needed for the current platform. Text already visible in a field's
+Where a control provides help, its tooltip gives a compact one-line summary and
+points longer rules, thresholds and formulas to the offline **How it’s measured**
+reference guide (localized across seven languages). Text already visible in a field's
 help or button label can serve the same purpose on its own. Mouse hints wait
 briefly for deliberate hovering and switch faster between neighboring controls.
 Keyboard focus and explicit touch explanations show help immediately. An open

@@ -190,7 +190,8 @@ or equivalent validation across languages. See [Stability](STABILITY.md) and
 | How is the dialogue structured? | [`lixity dialogue`](#lixity-dialogue) | turns, turn lengths, turns per 1,000 words, dialogue paragraphs |
 | Who appears where — and when not? | [`lixity characters`](#lixity-characters) | mentions, chapters present, span, longest gap |
 | Where do scene lengths and endings differ? | [`lixity pacing`](#lixity-pacing) | scenes, scene length, ASL curve, ending-cue count 0–3 |
-| How does one scene compare with declared registers or targets? | [`lixity scenes`](#scene-registers-and-project-targets) | scene selection, register references and planned scenes |
+| How does one scene compare with declared registers or story quarters? | [`lixity scenes`](#scene-registers-and-project-targets) | scene selection, opening transitions, closing hooks (0–3), plateaus, `--arc`, register references, planned scenes |
+| I want to inspect scenes on a visual storyboard canvas | [`lixity canvas`](#lixity-canvas) | JSON Canvas 1.0 scenes/chapters with transition, hook and plateau annotations |
 | Which tense observations have I reviewed? | [`lixity analysis-review`](#lixity-analysis-review) | current observations and explicitly saved kept/changed/later decisions |
 | What repeats itself? | [`lixity motifs`](#lixity-motifs) | motif presence, top content words, repeated n-grams |
 | How do word-pattern and quotation/short-sentence cues vary? | [`lixity showing`](#lixity-showing) | standardized signal groups and their difference; not a narrative classification |
@@ -221,7 +222,8 @@ lixity --help
 lixity style --help
 ```
 
-Use `lixity COMMAND --help` for command options. Explicit analysis flags
+Use `lixity COMMAND --help` for concise command summaries, examples and the
+matching `Manual:` URL. Explicit analysis flags
 override project settings. [Report language](#report-language) explains
 language selection. See [capability discovery](#lixity-about-and-lixity-completion)
 for commands, formats, feature IDs, languages and thresholds. [Automation

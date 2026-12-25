@@ -673,8 +673,10 @@ and check the relevant tool arguments in the connected client. A running
 stdio server keeps the code it loaded at startup.
 
 For a checkout service, run `make doctor` to check the virtual environment and
-listener together. If the editable package metadata is stale or development
-dependencies changed, refresh the environment with `make install-dev`.
+listener together. If the editable package metadata is stale (`distribution_version`
+differs from `cli_version`) or development dependencies changed, refresh the
+environment with `make install-dev` (or `uv pip install --offline --no-deps --python .venv/bin/python -e .`
+for offline editable metadata alone).
 Finish active renders, save open drafts and record the project selections you
 want to reopen. The runtime workspace URLs last for one server process. Then
 run `make restart` and `make doctor` with the same `LIXITY_PORT` if you chose a
