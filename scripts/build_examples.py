@@ -43,6 +43,7 @@ from scripts.example_publications import (  # noqa: E402
     SITE,
     _finalize,
     _head_metadata,
+    _inject_head_after_title,
     _insert_notice,
     _notice,
     _replace_title,
@@ -236,7 +237,7 @@ def build_classic(root: Path, example: ClassicExample) -> tuple[Path, Path]:
         about=(example.title, example.author),
         preview_image=example.preview_image,
     )
-    report = report.replace("</head>", head + "</head>", 1)
+    report = _inject_head_after_title(report, head)
     version = source_version(root)
     notice = _notice(
         f"Public-domain example: {example.title}",

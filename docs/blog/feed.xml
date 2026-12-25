@@ -5,9 +5,45 @@
   <subtitle>Write, revise and share a manuscript in Lixity with worked examples.</subtitle>
   <link rel="alternate" type="text/html" href="https://lixity.de/blog/index.html"/>
   <link rel="self" type="application/atom+xml" href="https://lixity.de/blog/feed.xml"/>
-  <updated>2026-12-24T00:00:00Z</updated>
+  <updated>2026-12-25T00:00:00Z</updated>
   <icon>https://lixity.de/favicon.ico</icon>
   <author><name>Matthias Fahsold</name><uri>https://github.com/mfahsold</uri></author>
+  <entry>
+    <id>https://lixity.de/blog/warehouse-4-dossier-pruefung-de.html</id>
+    <title xml:lang="de">Wer hat den Fahrer gesehen? | Lixity</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/warehouse-4-dossier-pruefung-de.html"/>
+    <published>2026-11-30T00:00:00Z</published>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <author><name>Lixity</name></author>
+    <summary xml:lang="de" type="text">Wie du in Lixity einen Zeugenbrief mit dem Finale von Warehouse 4 vergleichst und eine Lücke in der Beweiskette entdeckst.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/vom-zaehlen-zum-wiederfinden-de.html</id>
+    <title xml:lang="de">Woher hatte ich das eigentlich? | Lixity</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/vom-zaehlen-zum-wiederfinden-de.html"/>
+    <published>2026-11-29T00:00:00Z</published>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="de" type="text">Wie aus einer Frage am Manuskript die Verbindung zwischen Textstelle, Quelle und Notiz in Lixity entstand.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/lixity-093-manuscript-revision.html</id>
+    <title xml:lang="en">Who sees the scratches first? | Lixity</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-093-manuscript-revision.html"/>
+    <published>2026-11-26T00:00:00Z</published>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="en" type="text">How to move a clue in Lixity and test whether the reader can reach a conclusion before Mara does.</summary>
+  </entry>
+  <entry>
+    <id>https://lixity.de/blog/from-counting-to-finding-again.html</id>
+    <title xml:lang="en">Where did I get that detail? | Lixity</title>
+    <link rel="alternate" type="text/html" href="https://lixity.de/blog/from-counting-to-finding-again.html"/>
+    <published>2026-11-29T00:00:00Z</published>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <author><name>Matthias Fahsold</name></author>
+    <summary xml:lang="en" type="text">How a question about a sentence grew into Lixity’s way of keeping a draft, a source and a note within reach of one another.</summary>
+  </entry>
   <entry>
     <id>https://lixity.de/blog/what-is-lixity.html</id>
     <title xml:lang="en">What is Lixity? One offline workspace for writing, revision and research</title>
@@ -117,24 +153,6 @@
     <summary xml:lang="de" type="text">Drei kleine Änderungen, die bestimmen, was man beim Lesen wann erfährt.</summary>
   </entry>
   <entry>
-    <id>https://lixity.de/blog/warehouse-4-dossier-pruefung-de.html</id>
-    <title xml:lang="de">Wer hat den Fahrer gesehen? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/warehouse-4-dossier-pruefung-de.html"/>
-    <published>2026-11-30T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Lixity</name></author>
-    <summary xml:lang="de" type="text">Wie du in Lixity einen Zeugenbrief mit dem Finale von Warehouse 4 vergleichst und eine Lücke in der Beweiskette entdeckst.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/vom-zaehlen-zum-wiederfinden-de.html</id>
-    <title xml:lang="de">Woher hatte ich das eigentlich? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/vom-zaehlen-zum-wiederfinden-de.html"/>
-    <published>2026-11-29T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="de" type="text">Wie aus einer Frage am Manuskript die Verbindung zwischen Textstelle, Quelle und Notiz in Lixity entstand.</summary>
-  </entry>
-  <entry>
     <id>https://lixity.de/blog/tense-switches.html</id>
     <title xml:lang="en">She waited. The handle moves. | Lixity</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/tense-switches.html"/>
@@ -216,15 +234,6 @@
     <summary xml:lang="en" type="text">How to try two timings for one movement in Lixity and give an editor a precise question to answer.</summary>
   </entry>
   <entry>
-    <id>https://lixity.de/blog/lixity-093-manuscript-revision.html</id>
-    <title xml:lang="en">Who sees the scratches first? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/lixity-093-manuscript-revision.html"/>
-    <published>2026-11-26T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">How to move a clue in Lixity and test whether the reader can reach a conclusion before Mara does.</summary>
-  </entry>
-  <entry>
     <id>https://lixity.de/blog/intentional-registers.html</id>
     <title xml:lang="en">A letter in someone else’s voice | Lixity</title>
     <link rel="alternate" type="text/html" href="https://lixity.de/blog/intentional-registers.html"/>
@@ -232,15 +241,6 @@
     <updated>2026-12-16T00:00:00Z</updated>
     <author><name>Matthias Fahsold</name></author>
     <summary xml:lang="en" type="text">How to keep a deliberate change of register visible in Lixity when you review the rest of the novel.</summary>
-  </entry>
-  <entry>
-    <id>https://lixity.de/blog/from-counting-to-finding-again.html</id>
-    <title xml:lang="en">Where did I get that detail? | Lixity</title>
-    <link rel="alternate" type="text/html" href="https://lixity.de/blog/from-counting-to-finding-again.html"/>
-    <published>2026-11-29T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <author><name>Matthias Fahsold</name></author>
-    <summary xml:lang="en" type="text">How a question about a sentence grew into Lixity’s way of keeping a draft, a source and a note within reach of one another.</summary>
   </entry>
   <entry>
     <id>https://lixity.de/blog/englische-lesefassung-sprachrunde-de.html</id>

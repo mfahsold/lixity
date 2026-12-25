@@ -530,6 +530,15 @@ def _replace_title(report: str, title: str) -> str:
     return report.replace(match.group(0), f"<title>{html.escape(title)}</title>", 1)
 
 
+def _inject_head_after_title(document: str, head: str) -> str:
+    """Insert head metadata directly after ``</title>`` ahead of inline styles."""
+    head_part, sep, rest = document.partition("</head>")
+    _require(sep == "</head>", "the document must carry a closing head tag")
+    if "</title>" in head_part:
+        return head_part.replace("</title>", "</title>\n" + head, 1) + sep + rest
+    return head_part + head + sep + rest
+
+
 def _insert_notice(report: str, notice: str) -> str:
     _require(report.count("</header>") == 1, "the dashboard must carry exactly one header")
     # Public explanation belongs to the document, outside the native project rail.
