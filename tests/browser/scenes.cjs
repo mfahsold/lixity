@@ -52,7 +52,7 @@ const documents = JSON.parse(fixtures.stdout);
         await page.goto('http://lixity.test/');
         assert.equal(await page.locator('#scenes .scene-detail').count(), 2);
         assert.equal(await page.locator('#scenes .scene-planned').count(), 1);
-        assert.equal(await page.locator('#scenes svg, #scenes b').count(), 0);
+        assert.equal(await page.locator('#scenes svg:not(.lixity-icon), #scenes b').count(), 0);
         assert.equal(await page.evaluate(() => window.injected), undefined);
         const rows = page.locator('#scenes .scene-overview tbody tr');
         assert.deepEqual(await rows.evaluateAll(elements => elements.map(row => row.dataset.sceneRow)), ['1:1', '1:2']);
@@ -198,7 +198,11 @@ server.serve_forever()
       await page.locator('#workbench-overview-open').click();
       await openAnalysisSection(page, 'scenes');
       const catalogue = page.locator('#scenes > .scene-measurements');
-      assert.equal(await catalogue.getAttribute('open'), null);
+      assert.equal(await page.locator('#scenes > .scene-measurements').getAttribute('open'), null);
+      assert.equal(await page.locator('#scenes .scene-arc-card').count(), 4,
+        'Sixteen scenes span four contiguous word-balanced narrative quarters');
+      assert.ok(await page.locator('#scenes .scene-arc-questions').isVisible());
+      assert.equal(await page.locator('#scenes svg:not(.lixity-icon), #scenes b').count(), 0);
       assert.equal(await page.locator('#scenes .scene-overview tbody tr').count(), 19);
       assert.equal(await catalogue.locator('.scene-detail').count(), 19);
       assert.equal(await catalogue.locator('.scene-detail summary').first().isVisible(), false);
@@ -330,6 +334,13 @@ async function rehearse(page, url, directory, original) {
   await add('1:1', 'question', '<em>What was in the letter?</em>');
   await add('1:2', 'reveal', 'The letter was empty.');
   assert.equal(await cards.locator('em').count(), 0, 'Authored intentions render as text');
+  const summaryStrip = board.locator('#scene-rehearsal-summary');
+  assert.equal(await summaryStrip.isVisible(), true);
+  assert.ok((await summaryStrip.locator('#scene-rehearsal-summary-text').textContent()).includes('1'));
+  await summaryStrip.locator('[data-intent-filter="open"]').click();
+  assert.equal(await board.locator('[data-intent-id]:visible').count(), 1);
+  await summaryStrip.locator('[data-intent-filter="all"]').click();
+  assert.equal(await board.locator('[data-intent-id]:visible').count(), 2);
   const sourceOrder = await measured();
   const beforeOrder = await order();
   const beforeMove = fs.readFileSync(statePath);

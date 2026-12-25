@@ -226,52 +226,52 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div class="section-title"><h2 id="heading-measurements">Manuscriptmetingen</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
 <p>Deze formules beschrijven woordvariatie op verschillende manieren. Vergelijk hoofdstukken met een vergelijkbare lengte en vertelstem.</p>
 <dl>
-<div id="measure-words"><dt>Geanalyseerde woorden</dt><dd><p>Woorden in het geanalyseerde proza, inclusief inleiding, lijsten en blokcitaten. Alineaprofielen kunnen minder tekst omvatten.</p></dd></div>
-<div id="measure-asl"><dt>Gemiddeld aantal woorden per zin</dt><dd><p>Gemiddeld aantal woorden per herkende zin. Beschrijft lengte, geen spanning of verteltempo.</p><p>Een zin van 8 woorden en een van 16 woorden geven gemiddeld 12 woorden per zin. De verdeling laat ook zien hoe vaak korte en lange zinnen voorkomen.</p></dd></div>
-<div id="measure-ttr"><dt>TTR</dt><dd><p>Verschillende woordvormen gedeeld door getelde woorden. Langere passages verlagen de verhouding vaak; vergelijk vergelijkbare lengtes en soortgelijke onderwerpen.</p></dd></div>
-<div id="measure-yules"><dt>Yule’s K</dt><dd><p>Hogere K = meer overheersing door veelvoorkomende woordvormen; K = 0 als elke vorm één keer voorkomt. Lengte en context beïnvloeden de vergelijking; geen kwaliteitsscore.</p></dd></div>
-<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Verwacht aandeel verschillende woordvormen in een trekking van 42 woorden: 0,5 betekent gemiddeld 21 verschillende vormen. Exact berekend, zonder steekproeven te simuleren. Onderwerp en de manier waarop woorden worden geteld beïnvloeden de vergelijking nog steeds.</p><p>HD-D, MTLD en Maas vereisen minstens 100 getelde woorden. MATTR vereist een volledig venster van 50 woorden. Bij een ontbrekende waarde blijft de vergelijking open. Herlees een vergelijkbare passage voordat je een conclusie trekt.</p></dd></div>
-<div id="measure-guiraud_r"><dt><span id="measure-guiraud"></span>Guiraud R</dt><dd><p>Verschillende woordvormen gedeeld door de vierkantswortel van het aantal woorden (V/√N). Dezelfde woordenschat geeft een lagere waarde in een langere passage; vergelijk teksten van vergelijkbare lengte en over vergelijkbare onderwerpen.</p></dd></div>
-<div id="measure-mtld"><dt>MTLD</dt><dd><p>Schat de lengte van woordreeksen totdat herhaalde vormen de verhouding van verschillende vormen tot 0,72 of lager brengen, gemiddeld over beide leesrichtingen. De laatste onvolledige reeks telt naar verhouding mee; hoger betekent langere gevarieerde reeksen. Het minimum van 100 woorden garandeert geen betrouwbaarheid.</p></dd></div>
-<div id="measure-mattr"><dt>MATTR</dt><dd><p>Gemiddeld aandeel verschillende woordvormen in overlappende vensters van 50 woorden. Hoger betekent meer vormen per venster; vergelijkingen vragen dezelfde venstergrootte en vergelijkbare onderwerpen.</p></dd></div>
-<div id="measure-maas_a2"><dt><span id="measure-maas"></span>Maas a²</dt><dd><p>Brengt de omvang van de woordenschat in verband met de tekstlengte. Lagere waarden betekenen volgens deze formule minder concentratie op herhaalde woordvormen; vergelijk soortgelijke tekstcontexten. Niet beschikbaar voor korte teksten.</p></dd></div>
-<div id="measure-flesch"><dt>Flesch</dt><dd><p>Taalformule met woorden per zin en geschatte lettergrepen per woord. Hoger = makkelijker lezen volgens dit model; geen toets van kwaliteit of begrip.</p><p>Daalt de Flesch-score, controleer dan of de zinnen langer zijn of de woorden meer lettergrepen hebben. Eigennamen en vaktermen kunnen de schatting beïnvloeden.</p></dd></div>
-<div id="measure-lix"><dt>LIX</dt><dd><p>Gemiddelde zinslengte plus het percentage woorden met meer dan 6 tekens. Hoger = langere zinnen of woorden; geen leeftijds- of kwaliteitsbeoordeling.</p><p>Stijgt LIX, vergelijk dan de zinslengte en het aandeel lange woorden. Herlees de passage om te zien welke lange woorden daar nuttig zijn.</p></dd></div>
-<div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Lange woorden</dt><dd><p>Aandeel getelde woorden boven de ingestelde grens voor lange woorden. Dit is een onderdeel van LIX, niet de LIX-score zelf. Woordlengte bewijst geen moeilijkheid of kwaliteit.</p></dd></div>
+<div id="measure-words"><dt>Geanalyseerde woorden</dt><dd><p>Getelde prozawoorden (incl. aanhef, lijsten en blokcitaten). Zie gids.</p></dd></div>
+<div id="measure-asl"><dt>Gemiddeld aantal woorden per zin</dt><dd><p>Gemiddeld aantal woorden per zin; lees twee alinea’s hardop. Zie gids.</p><p>Een zin van 8 woorden en een van 16 woorden geven gemiddeld 12 woorden per zin. De verdeling laat ook zien hoe vaak korte en lange zinnen voorkomen.</p></dd></div>
+<div id="measure-ttr"><dt>TTR</dt><dd><p>Verschillende woorden gedeeld door totaal (lengtegevoelig). Zie gids.</p><p>De verhouding V/N daalt naarmate een tekst langer wordt; vergelijk gelijke lengtes.</p></dd></div>
+<div id="measure-yules"><dt>Yule’s K</dt><dd><p>Hogere K = meer overheersing door frequente woorden; check motieven. Zie gids.</p><p>Yule’s K meet hoe sterk herhaalde woorden domineren (0 = geen herhaling); bewuste motieven verhogen K.</p></dd></div>
+<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Verwachte woordvormen bij 42 willekeurige woorden (0,5 ≈ 21 vormen). Details in gids.</p><p>HD-D, MTLD en Maas vereisen minstens 100 getelde woorden. MATTR vereist een volledig venster van 50 woorden. Bij een ontbrekende waarde blijft de vergelijking open. Herlees een vergelijkbare passage voordat je een conclusie trekt.</p></dd></div>
+<div id="measure-guiraud_r"><dt><span id="measure-guiraud"></span>Guiraud R</dt><dd><p>Verschillende woordvormen gedeeld door √N; vergelijk gelijke lengtes. Zie gids.</p><p>V / √N dempt de lengte-invloed ten opzichte van TTR; bij grote lengteverschillen zijn MATTR en MTLD stabieler.</p></dd></div>
+<div id="measure-mtld"><dt>MTLD</dt><dd><p>Gemiddelde reeks voordat herhaling de ratio naar 0,72 drukt; hoger = gevarieerder. Zie gids.</p><p>Gemiddelde reeks tot TTR daalt naar 0,72 (≥ 100 woorden), grotendeels onafhankelijk van lengte.</p></dd></div>
+<div id="measure-mattr"><dt>MATTR</dt><dd><p>Gemiddelde woordvariatie per venster van 50 woorden (lengte-onafhankelijk). Zie gids.</p><p>Gemiddelde TTR in schuivende vensters van 50 woorden, onafhankelijk van hoofdstuklengte.</p></dd></div>
+<div id="measure-maas_a2"><dt><span id="measure-maas"></span>Maas a²</dt><dd><p>Koppelt woordenschat aan lengte; lager = bredere woordspreiding. Zie gids.</p><p>Logaritmische maat voor woordvariatie; lager wijst op breder woordgebruik.</p></dd></div>
+<div id="measure-flesch"><dt>Flesch</dt><dd><p>Kortere zinnen en minder lettergrepen verhogen de score; geen maat voor begrip. Zie gids.</p><p>Daalt de Flesch-score, controleer dan of de zinnen langer zijn of de woorden meer lettergrepen hebben. Eigennamen en vaktermen kunnen de schatting beïnvloeden.</p></dd></div>
+<div id="measure-lix"><dt>LIX</dt><dd><p>Telt zinslengte en woorden &gt; 6 tekens op. Controleer stijgingen hardop.</p><p>Stijgt LIX, vergelijk dan de zinslengte en het aandeel lange woorden. Herlees de passage om te zien welke lange woorden daar nuttig zijn.</p></dd></div>
+<div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Lange woorden</dt><dd><p>Aandeel woorden boven de lengtegrens; controleer jargon hardop.</p><p>Aandeel woorden van meer dan 6 tekens; eigennamen en vaktermen verhogen het cijfer los van zinsbouw.</p></dd></div>
 </dl>
 </section>
 <section id="flags" aria-labelledby="heading-flags" tabindex="-1">
 <div class="section-title"><h2 id="heading-flags">Werkwoordstijdsignalen</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
-<p>Lixity markeert alinea’s vanaf het gekozen niveau bij een combinatie van tijden in de alinea of een wisseling ten opzichte van de vorige alinea.</p>
+<p>Alinea’s met gemengde of wisselende tijden op jouw niveau; lees de context ervoor.</p>
 <p>Lees de zin rond de aanwijzing. Verandert de stem, haalt iemand een herinnering op of speelt de handeling zich op een ander moment af?</p>
 <dl>
 <div id="measure-tense_cue"><dt>Tellingen en vergelijking</dt><dd><p>Eén aanwijzing kan uit meerdere woorden bestaan. De standaardregel voor Engels telt “has arrived” één keer als verleden tijd, ook als de aankomst nu nog van belang is. De methode bepaalt hoe woorden worden gegroepeerd en ingedeeld.</p></dd></div>
-<div id="measure-chapter_tense"><dt>Welke tijd overheerst?</dt><dd><p>Bij minder dan 2 aanwijzingen is de indeling neutraal. Anders overheerst een tijd boven 60%. Komt geen van beide boven de 60%, dan is de indeling ‘gemengd’.</p><p>Voor gemengd tijdgebruik in een alinea gelden aparte drempels. Ook als één tijd overheerst, kan de alinea die drempels halen.</p></dd></div>
+<div id="measure-chapter_tense"><dt>Welke tijd overheerst?</dt><dd><p>Overheerst boven 60% bij ≥ 2 aanwijzingen; anders ‘gemengd’ (&lt; 2: ‘neutraal’). Zie gids.</p><p>De mengdrempel per alinea staat los van de hoofdtijd van het hoofdstuk. Zie gids.</p></dd></div>
 <div id="measure-tense_mix"><dt>Wat is de standaarddrempel voor gemengd tijdgebruik?</dt><dd><p>Voor gemengd tijdgebruik zijn per tijd minstens 2 aanwijzingen en minstens 25% van alle aanwijzingen nodig.</p><p>Bij 9 aanwijzingen voor de tegenwoordige en 3 voor de verleden tijd overheerst de tegenwoordige tijd. De verleden tijd haalt precies de vereiste 25%. Bij 9 en 2 blijft het aandeel onder de drempel. Deze berekening gebruikt de huidige tellingen.</p></dd></div>
 <div id="measure-tense_quotes"><dt>Citaten</dt><dd><p>Wordt de drempel ook buiten herkende citaten gehaald? Als de grenzen onduidelijk zijn en de mogelijke tellingen verschillende antwoorden geven, blijft de vraag open. De vergelijking is niet beschikbaar als gegevens ontbreken of de regel dit niet toelaat.</p><p>Citaten omvatten ook gemarkeerde directe rede. De vergelijking telt bijzinnen mee. De prioriteit voor controle blijft gelijk.</p></dd></div>
 <div id="measure-tense_switch"><dt>Vorige alinea tonen</dt><dd><p>Er is een wisseling als de overheersende tijd in opeenvolgende alinea’s van hetzelfde hoofdstuk van heden naar verleden gaat of omgekeerd. Een scènescheiding, blokcitaat of ander tussenliggend blok onderbreekt de directe link. De wisseling kan wel meetellen. De vergelijking begint bij elk hoofdstuk opnieuw.</p></dd></div>
-<div id="measure-severity"><dt>Welke passages krijgen een markering?</dt><dd><p>Niveau 0 betekent dat er geen wisseling of menging is gevonden. Niveaus 1 tot en met 3 geven de prioriteit voor controle aan. De standaardanalyse voor Engels houdt ook rekening met citaten en bijzinnen. Jij beoordeelt of de wisseling past.</p><p>Kies 1 voor alle tijdsmeldingen. De standaarddrempel 2 toont niveau 2 en 3. Kies 3 voor alleen de hoogste prioriteit.</p></dd></div>
-<div id="measure-tense_chapters"><dt>Hoofdstukken met werkwoordstijdsignalen</dt><dd><p>Toont alle alinea’s in hoofdstukken met aanwijzingen voor werkwoordstijd. Filter afzonderlijke aanwijzingen in de controlelijst in het analyseoverzicht.</p></dd></div>
-<div id="measure-tense_reason"><dt>Reden of context</dt><dd><p>De filters beperken alleen deze lijst. Een alinea kan aan meerdere criteria voldoen. Openstaande controles omvatten nog niet beoordeelde en uitgestelde aanwijzingen en verouderde beslissingen.</p></dd></div>
+<div id="measure-severity"><dt>Welke passages krijgen een markering?</dt><dd><p>Niveau 0 neutraal; 1–3 geven gemengde of wisselende tijden aan. Zie gids.</p><p>1 toont alles; 2 (standaard) niveaus 2–3; 3 alleen hoogste prioriteit.</p></dd></div>
+<div id="measure-tense_chapters"><dt>Hoofdstukken met werkwoordstijdsignalen</dt><dd><p>Toont hoofdstukken met tijd-aanwijzingen (verfijn in Overzicht).</p></dd></div>
+<div id="measure-tense_reason"><dt>Reden of context</dt><dd><p>Filters beperken alleen deze lijst (Open = onbeoordeeld, uitgesteld en verouderd).</p></dd></div>
 <div id="measure-tense_position"><dt>Aanwijzingen tonen</dt><dd><p>Het filter wijzigt alleen de lijst. Tellingen en vergelijkingen gelden voor de hele alinea.</p></dd></div>
 <div id="measure-tense_decision"><dt>Beoordeling openen</dt><dd><p>Met “Bewust behouden” leg je een bewuste keuze vast en met “Door mij gewijzigd” een bewerking die je zelf hebt gedaan. Beide beslissingen laten het manuscript ongemoeid. Met “Later beoordelen” blijft de passage openstaan.</p></dd></div>
 </dl>
 </section>
 <section id="pacing" aria-labelledby="heading-pacing" tabindex="-1">
 <div class="section-title"><h2 id="heading-pacing">Zinsritme</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
-<p>Een langere balk betekent gemiddeld langere zinnen. Open twee hoofdstukken met balken van verschillende lengte en lees uit elk een alinea hardop. Hoe beïnvloeden dialogen, handelingen en alineawisselingen het tempo?</p>
+<p>Langere balken = langere zinnen; lees twee contrasterende hoofdstukken hardop. Zie gids.</p>
 <dl>
-<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Variatie in zinslengte</dt><dd><p>Variatie in zinslengtes ten opzichte van hun gemiddelde. 0 = gelijke lengtes; hoger = meer variatie. Geen kwaliteitsoordeel.</p><p>Twee passages met dezelfde gemiddelde zinslengte kunnen een verschillend ritme hebben. Controleer in de verdeling hoe vaak korte zinnen voorkomen. Lees de passage in volgorde om reeksen en overgangen te horen.</p></dd></div>
+<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Variatie in zinslengte</dt><dd><p>Variatie in zinslengte t.o.v. gemiddelde (0 = gelijkmatig; hoger = contrast). Zie gids.</p><p>Twee passages met dezelfde gemiddelde zinslengte kunnen een verschillend ritme hebben. Controleer in de verdeling hoe vaak korte zinnen voorkomen, vooral in het middendeel van het boek. Lees de passage in volgorde om reeksen en overgangen te horen.</p></dd></div>
 <div id="measure-pacing_cohesion"><dt>Woordbrug opeenvolgende zinnen</dt><dd><p>Aandeel opeenvolgende zinsparen in dezelfde alinea met minstens één gedeeld inhoudswoord.</p></dd></div>
-<div id="measure-pacing_monotony"><dt>Herhaalde zinsbeginnen</dt><dd><p>Aantal reeksen waarin 3 of meer opeenvolgende zinnen in dezelfde alinea met hetzelfde woord beginnen. Markeert mogelijke bewuste anaforen of onbedoelde herhaling aan het zinsbegin.</p></dd></div>
-<div id="measure-pacing_hook"><dt>Slotkenmerken (regel)</dt><dd><p>Heuristiek van 0–3: één punt voor een slotzin van 1–8 woorden, eindteken ?, ! of … en herkende geciteerde spraak. Geen gevalideerde maat voor spanning of kwaliteit.</p></dd></div>
-<div id="measure-start_entropy"><dt>Begin-entropie</dt><dd><p>Variatie in het eerste getelde woord van herkende zinnen. Herhaalde openingen zoals &#x27;ik&#x27; verlagen de waarde; uiteenlopende openingen verhogen die. Herhaling kan bewust zijn.</p></dd></div>
-<div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>Beginnen met «ik»</dt><dd><p>Aandeel herkende zinnen waarvan het eerste getelde woord &#x27;ik&#x27; is. 50% betekent dat de helft zo begint; dit kan bij de bedoelde vertelstem horen.</p></dd></div>
+<div id="measure-pacing_monotony"><dt>Herhaalde zinsbeginnen</dt><dd><p>Reeksen van 3+ gelijke zinsopeningen (anafoor of herhaling). Zie gids.</p></dd></div>
+<div id="measure-pacing_hook"><dt>Slotkenmerken (regel)</dt><dd><p>0–3 eindsignalen (≤ 8 w., ?/!/…, dialoog). Zie gids.</p></dd></div>
+<div id="measure-start_entropy"><dt>Begin-entropie</dt><dd><p>Variatie in zinsopeningen (hoger = gevarieerder; herhaling kan bewust zijn). Zie gids.</p></dd></div>
+<div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>Beginnen met «ik»</dt><dd><p>Zinnen beginnend met ‘ik’; lees hardop voor vertelstem vs. eentonigheid.</p></dd></div>
 </dl>
 </section>
 <section id="dist" aria-labelledby="heading-dist" tabindex="-1">
 <div class="section-title"><h2 id="heading-dist">Zinslengtes</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
-<p>Elke regel toont een groep zinslengtes, het aantal zinnen daarin en hun aandeel in het totaal. Lees een alinea hardop en luister waar de zinslengte verandert.</p>
+<p>Aantallen en aandelen per zinslengtegroep; lees hardop om verschuivingen te horen.</p>
 <p>De vier groepen lopen tot en met 6, van 7 tot 15, van 16 tot 25 en boven 25 woorden per zin.</p>
 <dl>
 <div id="measure-staccato_pct"><dt><span id="measure-staccato"></span>Aandeel korte zinnen</dt><dd><p>Lees een reeks korte zinnen hardop. Geven de pauzes elke gedachte gewicht of stokt het ritme?</p></dd></div>
@@ -284,85 +284,93 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Lidwoorden en voornaamwoorden zijn functiewoorden. Open een voorbeeld en lees de alinea waarin het staat.</p>
 <dl>
 <div id="measure-sticky"><dt>Aandeel zinnen met veel functiewoorden</dt><dd><p>Het filter selecteert zinnen met minstens 8 woorden en minstens 45 % functiewoorden.</p><p>Vijf van de acht woorden is 62,5%. Ook een eenvoudige zin kan dus gemarkeerd zijn. Lees de alinea en kijk of de gedachtegang en de verwijzingen duidelijk zijn.</p></dd></div>
-<div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Functiewoorden</dt><dd><p>Aandeel woorden uit de taalspecifieke functiewoordenlijst, zoals lidwoorden en voornaamwoorden. Hoger = meer lijsttreffers, niet minder betekenis.</p><p>Is duidelijk waar woorden als “zij”, “dat” of “daarmee” hier naar verwijzen?</p></dd></div>
+<div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Functiewoorden</dt><dd><p>Aandeel functiewoorden (‘en’, ‘maar’, ‘ik’); kleurt stem en zinsbouw.</p><p>Is duidelijk waar woorden als “zij”, “dat” of “daarmee” hier naar verwijzen?</p></dd></div>
 </dl>
 </section>
 <section id="dialogue" aria-labelledby="heading-dialogue" tabindex="-1">
 <div class="section-title"><h2 id="heading-dialogue">Citaten en gemarkeerde replieken</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
-<p>Elke balk toont welk deel van de geanalyseerde woorden in dat hoofdstuk in herkende citaten of gemarkeerde replieken staat. Gedachten en titels kunnen dezelfde tekens hebben.</p>
+<p>Balk = aandeel hoofdstukproza in citaten of spraak (ook gedachten/titels mogelijk).</p>
 <p>Dit percentage geeft aan welk deel van de prozawoorden in herkende citaten of gemarkeerde rede staat.</p>
 <dl>
-<div id="measure-dialogue"><dt><span id="measure-dialog_pct"></span>Woorden in citaten en gemarkeerde replieken</dt><dd><p>Aandeel woorden dat volledig binnen herkende citaten of gemarkeerde replieken valt. Titels of gedachten kunnen dezelfde tekens gebruiken.</p><p>Lees de passage hardop. Als er een personage spreekt, passen de woorden bij het personage en de situatie?</p></dd></div>
+<div id="measure-dialogue"><dt><span id="measure-dialog_pct"></span>Woorden in citaten en gemarkeerde replieken</dt><dd><p>Aandeel woorden in citaten of gemarkeerde spraak. Controleer wie spreekt.</p><p>Lees de passage hardop. Als er een personage spreekt, passen de woorden bij het personage en de situatie?</p></dd></div>
 <div id="measure-dlg_short_turns"><dt>Korte citaten (≤ 12 woorden)</dt><dd><p>Aandeel herkende passages met 1–12 woorden. Lees de passage om te zien of iemand spreekt.</p></dd></div>
 <div id="measure-dlg_long_turns"><dt>Lange citaten (≥ 80 woorden)</dt><dd><p>Herkende passages met 80 woorden of meer. Lees lange monologen of verklarende passages in hun context.</p></dd></div>
-<div id="measure-dlg_voice_contrast"><dt>Verschil in zinslengte</dt><dd><p>Woorden per zin in herkende citaten en gemarkeerde replieken min woorden per zin in de overige tekst zonder onduidelijke passages. Een negatieve waarde wijst op kortere zinnen in gemarkeerde passages. Beide groepen moeten bruikbare zinnen bevatten.</p></dd></div>
+<div id="measure-dlg_voice_contrast"><dt>Verschil in zinslengte</dt><dd><p>Zinslengteverschil tussen citaten en verteltekst (&lt; 0 = korter in dialoog). Zie gids.</p></dd></div>
 <div id="measure-dialogue_tag"><dt>Werkwoorden bij citaten</dt><dd><p>Markeert patronen zoals “zei” of “vroeg” bij herkende citaten en gemarkeerde replieken.</p><p>Lees de gemarkeerde passage met de spreekaanduiding. Is duidelijk wie spreekt?</p></dd></div>
 <div id="measure-indirect_speech"><dt>Indirecte rede</dt><dd><p>Lixity markeert aanwijzingen voor weergegeven woorden of gedachten buiten herkende citaten.</p><p>Lees de zin samen met de vorige. Is duidelijk van wie de weergegeven woorden of gedachte zijn?</p></dd></div>
 </dl>
 </section>
 <section id="showing" aria-labelledby="heading-showing" tabindex="-1">
 <div class="section-title"><h2 id="heading-showing">Oppervlaktesignalen</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
-<p>De aantallen zijn omgerekend naar 1.000 woorden, zodat je hoofdstukken van verschillende lengtes kunt vergelijken. Lees de passage om te zien wat het gemarkeerde woord daar doet.</p>
+<p>De aantallen zijn omgerekend naar 1.000 woorden, zodat je hoofdstukken van verschillende lengtes kunt vergelijken. Veel filterwerkwoorden («voelde», «zag», «dacht») scheppen afstand tussen personage en actie, terwijl zintuiglijke details directheid brengen.</p>
 <dl>
-<div id="measure-filter"><dt><span id="measure-filter_density"></span><span id="measure-perception"></span>Perceptiefilters</dt><dd><p>Treffers van het ingestelde patroon voor waarnemingen, gedachten en herinneringen per 1.000 woorden. Lees de passage om te zien wie iets waarneemt of denkt.</p><p>Is duidelijk wie hier iets opmerkt, zich iets herinnert of nadenkt?</p></dd></div>
-<div id="measure-sensory"><dt><span id="measure-sensory_density"></span>Zintuiglijke dichtheid</dt><dd><p>Treffers van het ingestelde patroon voor zintuiglijke indrukken per 1.000 woorden. Lees de passage om te zien welke details je kunt horen, zien of voelen.</p><p>Welke concrete indruk geeft de passage, bijvoorbeeld een geluid of een geur?</p></dd></div>
-<div id="measure-modal"><dt><span id="measure-modal_density"></span><span id="measure-modals"></span>Modale werkwoorden</dt><dd><p>Modale woordmarkers per 1.000 woorden. Onderscheidt betekenissen zoals mogelijkheid en verplichting niet en meet geen zekerheid.</p><p>Maakt de context duidelijk wat mogelijk, verplicht of toegestaan is en voor wie?</p></dd></div>
-<div id="measure-nominal"><dt><span id="measure-nominalization_density"></span>Naamwoorduitgangen</dt><dd><p>Treffers van het ingestelde patroon voor naamwoordstijl per 1.000 woorden. Standaard zoekt het naar uitgangen zoals -ing, -heid en -schap. Lees de passage om te zien welke handeling of eigenschap het naamwoord aanduidt.</p><p>Als een zelfstandig naamwoord een handeling samenvat, is dan nog duidelijk wat er gebeurt?</p></dd></div>
-<div id="measure-passive"><dt><span id="measure-passive_density"></span>Passiefpatronen</dt><dd><p>Passiefpatronen per 1.000 woorden. Heuristiek: ook bijvoeglijke deelwoorden en andere toepassingen kunnen tellen; sommige passiefvormen ontbreken.</p><p>Wie deed het? Probeer die persoon eens bij naam te noemen. Wat geef je dan te vroeg prijs?</p></dd></div>
-<div id="measure-adjective_density"><dt>Bijvoeglijke uitgangen</dt><dd><p>Woorden met geselecteerde bijvoeglijke uitgangen per 1.000 woorden. Heuristiek: andere uitgangen ontbreken; ook andere woordsoorten kunnen passen.</p></dd></div>
+<div id="measure-filter"><dt><span id="measure-filter_density"></span><span id="measure-perception"></span>Perceptiefilters</dt><dd><p>Waarnemings-/denkwerkwoorden per 1.000 woorden. Check wie filtert. Zie gids.</p><p>Is duidelijk wie hier iets opmerkt, zich iets herinnert of nadenkt?</p></dd></div>
+<div id="measure-sensory"><dt><span id="measure-sensory_density"></span>Zintuiglijke dichtheid</dt><dd><p>Zintuiglijke aanwijzingen per 1.000 woorden. Details in gids.</p><p>Welke concrete indruk geeft de passage, bijvoorbeeld een geluid of een geur?</p></dd></div>
+<div id="measure-modal"><dt><span id="measure-modal_density"></span><span id="measure-modals"></span>Modale werkwoorden</dt><dd><p>Modale woorden per 1.000 woorden (alleen frequentie, geen betekenis). Zie gids.</p><p>Maakt de context duidelijk wat mogelijk, verplicht of toegestaan is en voor wie?</p></dd></div>
+<div id="measure-nominal"><dt><span id="measure-nominalization_density"></span>Naamwoorduitgangen</dt><dd><p>Nominale patronen per 1.000 woorden (bijv. -tie/-ing). Zie gids.</p><p>Als een zelfstandig naamwoord een handeling samenvat, is dan nog duidelijk wat er gebeurt?</p></dd></div>
+<div id="measure-passive"><dt><span id="measure-passive_density"></span>Passiefpatronen</dt><dd><p>Mogelijke passiefvormen per 1.000 woorden; check wie handelt. Zie gids.</p><p>Wie deed het? Probeer die persoon eens bij naam te noemen. Wat geef je dan te vroeg prijs?</p></dd></div>
+<div id="measure-adjective_density"><dt>Bijvoeglijke uitgangen</dt><dd><p>Woorden met bijvoeglijke uitgangen per 1.000 woorden (heuristiek). Zie gids.</p></dd></div>
 </dl>
 </section>
 <section id="motifs" aria-labelledby="heading-motifs" tabindex="-1">
 <div class="section-title"><h2 id="heading-motifs">Motieven &amp; herhalingen</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
-<p>Een projectmotief telt treffers van een opgeslagen zoekpatroon. De zoekfunctie voor herhalingen zoekt terugkerende woordreeksen. Lees de passages om te zien of «bij het raam» als motief werkt, de plaats aangeeft of onbedoeld terugkomt.</p>
+<p>Een projectmotief telt treffers van een opgeslagen zoekpatroon. De zoekfunctie voor herhalingen zoekt terugkerende woordreeksen. Lees de passages om te zien of «bij het raam» als bewust opzetje/motief werkt of onbedoeld terugkomt.</p>
 <dl>
 <div id="measure-echo"><dt>Woordecho’s</dt><dd><p>Lixity telt elk voorkomen van een woord van minstens vier tekens dat in dezelfde alinea terugkomt en niet in de functiewoordenlijst staat. Hoofdletters maken geen verschil.</p><p>Lees de vindplaatsen achter elkaar. Is de herhaling bedoeld om passages te verbinden of een idee te benadrukken?</p></dd></div>
 </dl>
 </section>
 <section id="characters" aria-labelledby="heading-characters" tabindex="-1">
 <div class="section-title"><h2 id="heading-characters">Personagevermeldingen</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
-<p>Telt namen in de tekst, zonder aanwezigheid in een scène af te leiden. Naampatronen kunnen overlappen: één vermelding kan bij meerdere figuren tellen. Perspectiefhoofdstukken zijn door de auteur opgegeven.</p>
-<p>Voer namen of naampatronen in het project in. Als een naam een paar hoofdstukken wegvalt, kijk dan of de figuur via voornaamwoorden nog aanwezig is.</p>
+<p>Telt ingestelde naampatronen (geen voornaamwoorden; overlap mogelijk). Zie gids.</p>
+<p>Voer namen of naampatronen in het project in. Als een naam een paar hoofdstukken wegvalt, kijk dan of de figuur via voornaamwoorden aanwezig blijft of dat de verhaallijn inzakt.</p>
 <dl>
 <div id="measure-chr_gap"><dt>Interne tussenruimte</dt><dd><p>Langste reeks hoofdstukken zonder vermelding tussen de eerste en laatste vermelding.</p></dd></div>
 <div id="measure-chr_share"><dt>Dekking van vermeldingen</dt><dd><p>Aandeel van alle hoofdstukken waarin de naam minstens eenmaal voorkomt.</p></dd></div>
-<div id="measure-chr_voices"><dt>Personagestemmen vs. verteller</dt><dd><p>Deterministische toewijzing aan één spreker in aangrenzend venster (dubbelzinnige beurten overgeslagen). Descriptieve vergelijking.</p></dd></div>
-<div id="measure-chr_interactions"><dt>Personage-interacties</dt><dd><p>Deterministische sprekerwisselingen tussen opeenvolgende toegewezen beurten en gedeelde hoofdstukken. Descriptief signaal, geen oordeel.</p></dd></div>
+<div id="measure-chr_voices"><dt>Personagestemmen vs. verteller</dt><dd><p>Toegewezen beurten t.o.v. de verteller (beschrijvend; zie gids).</p></dd></div>
+<div id="measure-chr_interactions"><dt>Personage-interacties</dt><dd><p>Directe sprekerwisselingen en gedeelde hoofdstukken (beschrijvend; zie gids).</p></dd></div>
 </dl>
 </section>
 <section id="scenes" aria-labelledby="heading-scenes" tabindex="-1">
 <div class="section-title"><h2 id="heading-scenes">Scènes en stijlregisters</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
-<p>Lixity meet elke scène afzonderlijk. Stel registers en streefbereiken in via lixity.toml. Zonder scènescheiding meet Lixity elk hoofdstuk als één scène.</p>
-<p>Woord- en zinsaantallen tonen de steekproefgrootte. HD-D vereist 100 woorden; zinsvariatie vereist twee zinnen. Standaardfouten zijn benaderingen, geen gevalideerde betrouwbaarheidsintervallen. Een streepje betekent niet beschikbaar; een waargenomen nul bewijst geen zekerheid.</p>
-<p>Puur descriptieve overgangssignalen (tijd, plaats, personage) binnen expliciete scènes; geen structureel voorschrift.</p>
+<p>Meet elke scène apart (of elk hoofdstuk). Stel registers en streefbereiken in via lixity.toml.</p>
+<p>Aantallen tonen steekproef; HD-D vanaf 100 woorden, variatie vanaf 2 zinnen (‘–’ = ontbreekt). Zie gids.</p>
+<p>Vier kwarten vergelijken eindhaken, wendingen en openingsovergangen (details in gids).</p>
+<dl>
+<div id="measure-scene_transition"><dt>Openingsovergang</dt><dd><p>Bepaalt scènestarts buiten citaten: oorzakelijk («omdat/maar»), tijdsgebonden («daarna») of direct. Zie gids.</p><p>Beginnen meerdere scènes op rij met «daarna/later», controleer dan de oorzakelijke spanning («omdat/maar/toch») tussen actie en reactie.</p></dd></div>
+<div id="measure-scene_hooks"><dt>Aanwijzingen aan begin en slot van scènes</dt><dd><p>Openingstype en 0–3 eindsignalen (korte zin, ?/!/…, dialoog). Details in de gids.</p><p>Zwakke eindhaken in het middendeel kunnen op minder vaart wijzen: welke open vraag of keuze trekt naar de volgende scène?</p></dd></div>
+<div id="measure-scene_dynamic"><dt>Verschil tussen helften</dt><dd><p>Vergelijkt zinslengte en dialoog tussen beide scènehelften (≥ 120 woorden). Zie gids.</p><p>Blijven tempo en dialoog tussen beide scènehelften gelijk, controleer dan of het doel of de machtsverhouding in de scène echt kantelt.</p></dd></div>
+<div id="measure-pacing_plateaus"><dt>Reeksen opeenvolgende scènes</dt><dd><p>Toont ≥ 3 scènes op rij met zwak eindsignaal, vlak ritme of tijdsovergangen. Zie gids.</p><p>Drie of meer vlakke scènes op rij duiden mogelijk op een inzakkend middendeel.</p></dd></div>
+<div id="measure-implicit_breaks"><dt>Aanwijzingen voor impliciete scènewissels</dt><dd><p>Puur descriptieve overgangssignalen (tijd, plaats, personage) binnen expliciete scènes; geen structureel voorschrift.</p></dd></div>
+<div id="measure-scene_arc"><dt>Manuscriptkwarten &amp; open lijnen</dt><dd><p>Vier op woordvolume gebalanceerde kwarten (K1–K4) tonen mogelijke inzakkende middendelen. Zie gids.</p><p>Vergelijk K1–K4 met elkaar en koppel L3-kaarten zodat opgezette vragen tijdig een keerpunt en inlossing krijgen.</p></dd></div>
+</dl>
 </section>
 <section id="style" aria-labelledby="heading-style" tabindex="-1">
 <div class="section-title"><h2 id="heading-style">Stijl</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
 <p>Vergelijk een hoofdstuk met de kenmerkende waarden van meetbare hoofdstukken uit hetzelfde manuscript. Begin bij de ruwe waarde en de hoeveelheid tekst. Een briefhoofdstuk kan bewust anders klinken.</p>
 <p>Elke meting vereist minstens 2 meetbare hoofdstukken. Bij gelijke waarden ontbreekt de spreiding die nodig is voor de vergelijking.</p>
-<p>Een plusteken betekent hoger dan gebruikelijk voor dit manuscript. Een minteken betekent lager. Selecteer een cel om de waarden in hun eigen eenheid te zien, zoals woorden per zin, en het hoofdstuk te lezen.</p>
+<p>Plus boven, min onder de mediaan; klik op een cel voor waarden en hoofdstuk. Zie gids.</p>
 <dl>
-<div id="measure-heatmap"><dt>Stijl-röntgen (Heatmap)</dt><dd><p>Hoofdstukken vergeleken met de manuscriptmediaan per kenmerk, gecorrigeerd voor spreiding en geschatte meetonzekerheid. Blauw = lager, oranje = hoger. Klik voor uitleg en toegang tot het hoofdstuk. Geen vergelijking (–) onder 100 woorden; voor zinsverdeling ook onder 5 zinnen.</p></dd></div>
-<div id="measure-fingerprint"><dt>Stijlvingerafdruk</dt><dd><p>De mediaan per kenmerk beschrijft een typisch hoofdstuk van dit manuscript. Verschillen kunnen bewuste wisselingen van stem of register weerspiegelen.</p></dd></div>
-<div id="measure-passport"><dt>Stijlreferentie</dt><dd><p>Beschrijvende stijlbanden van het manuscript (mediaan ± 2σ). Bewuste wisselingen van stem of register kunnen afwijken; geen schrijfeisen.</p></dd></div>
-<div id="measure-consistency"><dt>Vergelijkingen binnen de grens</dt><dd><p>Aandeel meetbare vergelijkingen per hoofdstuk en kenmerk binnen de gekozen afwijkingsgrens. Geen kwaliteitsscore. Onvoldoende gegevens: –.</p></dd></div>
-<div id="measure-dimensions"><dt id="dimensions">Projectie van kenmerkrangen</dt><dd><p>Verkennende projectie van gestandaardiseerde kenmerkrangen van volledige hoofdstukken. Nabijheid geldt voor de getoonde assen. Variantieaandelen komen uit de geregulariseerde rangmatrix, niet uit aangetoonde literaire registers. Onvolledige hoofdstukken worden weggelaten.</p></dd></div>
-<div id="measure-structural"><dt id="structural">Stijl door de hoofdstukken heen</dt><dd><p>Vergelijk stijlkenmerken tussen hoofdstukken en tussen de twee helften van het manuscript. Voor mogelijke stijlwisselingen is een volledige reeks hoofdstukken nodig. Trends en vergelijkingen tussen helften kunnen beschikbare waarden gebruiken. De signalen helpen te kiezen welke hoofdstukken je herleest.</p></dd></div>
-<div id="measure-fdr"><dt>Ongekalibreerde selectie (zelfvergelijking)</dt><dd><p>Bij het vergelijken van veel kenmerken van hoofdstukken markeert een nominale regel voor meervoudig toetsen een selectie voor beoordeling. Lees deze signalen samen met hun omvang en de tekstcontext; foutpercentages voor hoofdstukken zijn niet gekalibreerd.</p></dd></div>
+<div id="measure-heatmap"><dt>Stijl-röntgen (Heatmap)</dt><dd><p>Blauw onder, oranje boven hoofdstukmediaan (&lt; 100 w. / 5 zinnen: geen vergelijk). Klik voor details.</p><p>Berekend vanaf 120 woorden en 2 zinnen; toont z*-afstand boven (+) of onder (−) de mediaan.</p></dd></div>
+<div id="measure-fingerprint"><dt>Stijlvingerafdruk</dt><dd><p>Mediaan per kenmerk (bewuste stemwissels kunnen opvallen). Zie gids.</p><p>Mediaan per kenmerk over meetbare hoofdstukken; brieven of ander perspectief wijken vaak bewust af.</p></dd></div>
+<div id="measure-passport"><dt>Stijlreferentie</dt><dd><p>Beschrijvende stijlbanden (mediaan ± 2σ), geen schrijfregels. Zie gids.</p><p>Beschrijvende bandbreedte mediaan ± 2σ; uitschieters zijn leessignalen, geen fouten.</p></dd></div>
+<div id="measure-consistency"><dt>Vergelijkingen binnen de grens</dt><dd><p>Aandeel metingen binnen de grens (‘–’ = te weinig gegevens). Zie gids.</p><p>Aandeel beschikbare metingen binnen de actieve z*-drempel; “–” betekent ontbrekend.</p></dd></div>
+<div id="measure-dimensions"><dt id="dimensions">Projectie van kenmerkrangen</dt><dd><p>Nabijheid op rangassen van volledige hoofdstukken (onvolledige weggelaten; variantie in gids).</p><p>Geregulariseerde PCA op gestandaardiseerde rangen van alleen volledige hoofdstukken.</p></dd></div>
+<div id="measure-structural"><dt id="structural">Stijl door de hoofdstukken heen</dt><dd><p>Vergelijkt stijlkenmerken over hoofdstukken en boekhelften (zie gids).</p><p>Toetst trends en verschuivingen tussen hoofdstukken en boekhelften met nominale kansen.</p></dd></div>
+<div id="measure-fdr"><dt>Ongekalibreerde selectie (zelfvergelijking)</dt><dd><p>Nominale voorselectie over hoofdstukvergelijkingen; lees in samenhang (gids).</p><p>Gebruikt Benjamini–Hochberg met nominale q als zoekhulp, niet als foutenbewijs.</p></dd></div>
 </dl>
 </section>
 <section id="matrix" aria-labelledby="heading-matrix" tabindex="-1">
 <div class="section-title"><h2 id="heading-matrix">Hoofdstukmatrix</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
 <p>Elke rij vat één hoofdstuk samen. Een streepje geeft aan dat een vergelijkingswaarde ontbreekt. Open een gemarkeerde passage en kijk welk effect het patroon in het hoofdstuk heeft.</p>
 <dl>
-<div id="measure-chapter_flags"><dt>Werkwoordstijdsignalen</dt><dd><p>Aantal alinea’s dat de actieve ernstgrens bereikt. Revisieaanwijzingen, geen fouten of FDR-resultaten.</p></dd></div>
-<div id="measure-chapter_deviation"><dt>afwijking</dt><dd><p>Aantal kenmerken boven de afwijkingsdrempel. 0 = geen overschrijding; – = geen vergelijking. Geen FDR-selectie of kwaliteitsoordeel.</p><p>Lees het teken samen met de oorspronkelijke waarde en de referentie. Een hogere waarde kan passen bij een andere vertelstem of een scène met een andere functie. Vergelijk met een hoofdstuk dat een vergelijkbare functie heeft.</p></dd></div>
-<div id="measure-layer"><dt>Over deze vergelijking</dt><dd><p>Alineawaarden ten opzichte van de hoofdstukmediaan: blauw = lager, oranje = hoger. Ring = afwijking |z| ≥ 1,5; geen kwaliteitsoordeel.</p></dd></div>
+<div id="measure-chapter_flags"><dt>Werkwoordstijdsignalen</dt><dd><p>Alinea’s op of boven je controleniveau (loep-signalen, geen fouten).</p></dd></div>
+<div id="measure-chapter_deviation"><dt>afwijking</dt><dd><p>Kenmerken boven afwijkingsgrens (0 = geen; – = ontbreekt). Klik voor details.</p><p>Lees het teken samen met de oorspronkelijke waarde en de referentie. Een hogere waarde kan passen bij een andere vertelstem of een scène met een andere functie. Vergelijk met een hoofdstuk dat een vergelijkbare functie heeft.</p></dd></div>
+<div id="measure-layer"><dt>Over deze vergelijking</dt><dd><p>Alinea t.o.v. mediaan: blauw lager, oranje hoger; ring = |z| ≥ 1,5.</p></dd></div>
 </dl>
 </section>
 <section id="register-targets" aria-labelledby="heading-register-targets" tabindex="-1">
 <div class="section-title"><h2 id="heading-register-targets">Hoofdstukregisters (optioneel)</h2><a class="topics" href="#topics">Alle onderwerpen</a></div>
-<p>Groepeert hoofdstukken met een eigen stem (brieven, andere verteller). Vrijgesteld van FDR; z-waarden blijven relatief aan het boek. Kenmerken, geen score.</p>
+<p>Groepeert aparte stemmen (bijv. brieven); slaat FDR over, alleen beschrijvend. Zie gids.</p>
 <p>Scènedoelen worden apart ingesteld in lixity.toml. Analysefilters wijzigen de weergave, niet de vergelijkingsbasis.</p>
 </section>
 <section id="revisions" aria-labelledby="heading-revisions" tabindex="-1">

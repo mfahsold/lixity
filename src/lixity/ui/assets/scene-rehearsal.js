@@ -20,6 +20,8 @@
   const back = document.getElementById("scene-intent-return");
   const returnButton = back.querySelector("button");
   const orderActions = document.getElementById("scene-rehearsal-order-actions");
+  const summaryWrap = document.getElementById("scene-rehearsal-summary");
+  const summaryText = document.getElementById("scene-rehearsal-summary-text");
   const empty = document.getElementById("scene-rehearsal-empty");
   const reload = board.querySelector('[data-intent-action="load"]');
   const sceneLinks = new Map(Array.from(document.querySelectorAll(".scene-overview [data-scene-row]"), row => [
@@ -30,6 +32,7 @@
   let requireReload = false;
   let order = [];
   let editing = null;
+  let activeFilter = "all";
   const fieldNames = ["scene_id", "kind", "intent", "voice", "hypothesis"];
   const readFields = () => Object.fromEntries(fieldNames.map(key => [key, form.elements.namedItem(key).value]));
   let initialFields = readFields();
@@ -74,19 +77,48 @@
     }
   }
 
+  function renderSummary(cardsList) {
+    if (!summaryWrap || !summaryText) return;
+    if (!state || !cardsList.length) {
+      summaryWrap.hidden = true;
+      summaryText.textContent = "";
+      return;
+    }
+    const open = cardsList.filter(c => c.kind === "question" || c.kind === "delayed_answer").length;
+    const turns = cardsList.filter(c => c.kind === "turning_point").length;
+    const payoffs = cardsList.filter(c => c.kind === "reveal" || c.kind === "resolution").length;
+    const stale = cardsList.filter(c => c.review_status === "stale").length;
+    let line = uiFormat("scene_rehearsal_summary", {open, turns, payoffs});
+    if (stale > 0) line += " · " + uiFormat("scene_rehearsal_stale_count", {count: stale});
+    summaryText.textContent = line;
+    summaryWrap.querySelectorAll("[data-intent-filter]").forEach(btn => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.intentFilter === activeFilter));
+    });
+    summaryWrap.hidden = false;
+  }
+
+  function matchesFilter(card) {
+    if (activeFilter === "open") return card.kind === "question" || card.kind === "delayed_answer";
+    if (activeFilter === "stale") return card.review_status === "stale";
+    return true;
+  }
+
   function render() {
     updateEditor();
     const dirty = isDraftOrder();
-    empty.hidden = !state || state.cards.length > 0;
+    const cardsList = state ? state.cards : [];
+    empty.hidden = !state || cardsList.length > 0;
+    renderSummary(cardsList);
     orderActions.hidden = !dirty;
     orderActions.querySelectorAll("button").forEach(button => {
       button.disabled = pending || (requireReload && button.dataset.intentAction === "save_order");
     });
-    const cards = new Map(state ? state.cards.map(card => [card.id, card]) : []);
+    const cards = new Map(cardsList.map(card => [card.id, card]));
     list.replaceChildren(...order.map((id, index) => {
       const card = cards.get(id);
       const node = template.content.firstElementChild.cloneNode(true);
       node.dataset.intentId = id;
+      node.hidden = !matchesFilter(card);
       function field(key, text) {
         const el = node.querySelector('[data-intent-field="' + key + '"]');
         el.textContent = text;
@@ -246,6 +278,12 @@
     }
   });
   board.addEventListener("click", async event => {
+    const filterButton = event.target.closest("button[data-intent-filter]");
+    if (filterButton && summaryWrap) {
+      activeFilter = filterButton.dataset.intentFilter || "all";
+      render();
+      return;
+    }
     const button = event.target.closest("button[data-intent-action]");
     if (!button || pending) return;
     const action = button.dataset.intentAction;

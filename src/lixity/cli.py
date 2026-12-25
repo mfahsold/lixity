@@ -1468,6 +1468,147 @@ def _cmd_excerpt(args: argparse.Namespace, text: str, source_sha: str | None) ->
     return _run_text_report(args, render, source_file=args.file)
 
 
+def _format_cli_arc_questions(
+    questions: list[dict[str, Any]],
+    labels: Mapping[str, str],
+    language_key: str,
+    whole: Callable[[int], str],
+) -> list[str]:
+    from .format import num
+
+    rendered: list[str] = []
+    for question in questions:
+        kind = str(question.get("kind") or "")
+        vals = question.get("values") or {}
+        start = str(question.get("start_id", ""))
+        end = str(question.get("end_id", start))
+        if kind == "plateau_run":
+            rendered.append(labels["scene_arc_q_plateau"].format(
+                start=start, end=end, count=whole(int(vals.get("count", 0))),
+            ))
+        elif kind == "additive_chain":
+            rendered.append(labels["scene_arc_q_additive"].format(
+                start=start, end=end, count=whole(int(vals.get("count", 0))),
+            ))
+        elif kind == "mid_momentum_dip":
+            q_key = str(vals.get("quarter", "q2"))
+            q_label = labels.get(f"scene_arc_{q_key}", q_key)
+            rendered.append(labels["scene_arc_q_mid_dip"].format(
+                quarter=q_label,
+                start=start,
+                end=end,
+                hook="—" if vals.get("hook") is None else num(vals["hook"], language_key, 2),
+                edge_hook="—" if vals.get("edge_hook") is None else num(vals["edge_hook"], language_key, 2),
+                steady=whole(int(vals.get("steady", 0))),
+                count=whole(int(vals.get("count", 0))),
+            ))
+        elif kind == "filter_heavy_scene":
+            rendered.append(labels["scene_arc_q_filter"].format(
+                start=start,
+                filter=num(vals.get("filter", 0.0), language_key, 2),
+                sensory=num(vals.get("sensory", 0.0), language_key, 2),
+            ))
+    return rendered
+
+
+def _print_scenes_arc_rich(
+    scene_report: Mapping[str, Any],
+    labels: Mapping[str, str],
+    language_key: str,
+    *,
+    whole: Callable[[int], str],
+) -> None:
+    from rich import box
+    from rich.console import Console
+    from rich.table import Table
+
+    from .format import num, pct, safe_text
+
+    con = Console(file=sys.stdout, highlight=False, markup=False)
+    items = scene_report.get("items") or []
+    quarters = scene_report.get("arc_quarters") or []
+    tsum = scene_report.get("transition_summary") or {}
+
+    if quarters:
+        arc_table = Table(
+            title=safe_text(labels["scene_arc_title"]),
+            box=box.SIMPLE_HEAVY,
+            header_style="bold cyan",
+        )
+        arc_table.add_column(safe_text(labels["scene_arc_title"].split()[0]), style="bold white", no_wrap=True)
+        arc_table.add_column(safe_text(labels["chapter"]), justify="right", no_wrap=True)
+        arc_table.add_column(safe_text(labels["words"]), justify="right", no_wrap=True)
+        arc_table.add_column(safe_text(labels["scene_exit_score"]), justify="right", no_wrap=True)
+        arc_table.add_column("C/A", justify="right", no_wrap=True)
+        arc_table.add_column(safe_text(labels["scene_arc_turns"]), justify="right", no_wrap=True)
+        arc_table.add_column(safe_text(labels["scene_arc_plateau_count"]), justify="right", no_wrap=True)
+        for q in quarters:
+            q_key = str(q.get("quarter", "q1"))
+            q_title = labels.get(f"scene_arc_{q_key}", q_key)
+            s_ch = int(q.get("start_chapter", 0))
+            e_ch = int(q.get("end_chapter", s_ch))
+            ch_span = str(s_ch) if s_ch == e_ch else f"{s_ch}–{e_ch}"
+            hook = q.get("mean_exit_hook_score")
+            hook_bar = ""
+            if hook is not None:
+                filled = max(0, min(3, round(float(hook))))
+                hook_bar = ("█" * filled + "░" * (3 - filled)) + f" {num(hook, language_key, 2)}"
+            else:
+                hook_bar = "—"
+            turns = int(q.get("accelerating_scenes", 0)) + int(q.get("dialogue_surge_scenes", 0))
+            conn = f"{whole(int(q.get('causal_adversative', 0)))}/{whole(int(q.get('additive_temporal', 0)))}"
+            arc_table.add_row(
+                safe_text(q_title),
+                ch_span,
+                whole(int(q.get("words", 0))),
+                hook_bar,
+                conn,
+                whole(turns),
+                whole(int(q.get("plateau_scenes", 0))),
+            )
+        con.print(arc_table)
+    elif items:
+        con.print(safe_text(labels["help_scene_arc"]))
+
+    if tsum.get("available"):
+        t_parts = [
+            f"{labels['scene_transition_' + key]}: {whole(int(tsum.get(key, 0)))}"
+            for key in ("causal_adversative", "additive_temporal", "direct")
+            if int(tsum.get(key, 0)) > 0
+        ]
+        if t_parts:
+            con.print(safe_text(f"{labels['scene_transition']}: {' · '.join(t_parts)}"))
+
+    if items:
+        sc_table = Table(title=safe_text(labels["panel_scenes"]), box=box.SIMPLE, header_style="bold green")
+        sc_table.add_column(safe_text(labels["scene_unit"]), style="bold white")
+        sc_table.add_column(safe_text(labels["words"]), justify="right")
+        sc_table.add_column(safe_text(labels["dialogue"]), justify="right")
+        sc_table.add_column(safe_text(labels["scene_transition"]))
+        sc_table.add_column(safe_text(labels["scene_exit_score"]), justify="right")
+        sc_table.add_column(safe_text(labels["scene_dynamic"]))
+        for item in items:
+            dlg = item["features"].get("dialog_pct")
+            cue = item.get("transition_cue") or "unavailable"
+            dyn = item.get("scene_dynamic") or "insufficient_length"
+            hook = item.get("exit_hook_score")
+            sc_table.add_row(
+                safe_text(f"{item['id']} · {item['scene_title']}"),
+                whole(int(item["words"])),
+                "—" if dlg is None else pct(float(dlg), language_key),
+                safe_text(labels.get(f"scene_transition_{cue}", cue)),
+                "—" if hook is None else f"{int(hook)}/3",
+                safe_text(labels.get(f"scene_dynamic_{dyn}", dyn)),
+            )
+        con.print(sc_table)
+
+    questions = scene_report.get("arc_questions") or []
+    if questions:
+        con.print(safe_text(f"{labels['scene_arc_questions_title']}:"))
+        for idx, q_text in enumerate(_format_cli_arc_questions(questions, labels, language_key, whole), 1):
+            con.print(safe_text(f"  {idx}. {q_text}"))
+
+
 def _cmd_analysis_report(
     args: argparse.Namespace, text: str, config: CorpusConfig, resolved: ResolvedLanguage,
 ) -> int:
@@ -1510,6 +1651,9 @@ def _cmd_analysis_report(
             )
             quote_ranges = {"short": f"≤{whole(short_limit)}", "medium": medium_range,
                             "long": f"≥{whole(long_limit)}"}
+            if getattr(args, "arc", False):
+                _print_scenes_arc_rich(scene_report, labels, resolved.key, whole=whole)
+                return EXIT_OK
             for item in scene_report["items"]:
                 group = item["group"] or labels["scene_unassigned"]
                 print(safe_text(f"{item['id']} · {item['chapter_title']} · {group}"))
@@ -1544,6 +1688,12 @@ def _cmd_analysis_report(
                     f"  {labels['scene_filter_per_1000']}: {num(item['filter_per_1000'], resolved.key, 2)} · "
                     f"{labels['scene_sensory_per_1000']}: {num(item['sensory_per_1000'], resolved.key, 2)}"
                 )
+                transition = item.get("transition_cue")
+                if transition and transition != "unavailable":
+                    print(
+                        f"  L0 · {labels['scene_transition']}: {labels['scene_transition_' + transition]} · "
+                        f"{labels['scene_exit_score']}: {int(item.get('exit_hook_score', 0))}/3"
+                    )
                 for field, label_key, unit in FEATURES:
                     value = item["features"][field] if field != "asl" or item["sentences"] else None
                     target = item["targets"].get(field)
@@ -1575,6 +1725,17 @@ def _cmd_analysis_report(
                         f"{whole(p['scene_count'])} · {labels['scene_mean_words']}: "
                         f"{mean_asl} · {labels['scene_plateau_' + p['reason']]}"
                     ))
+            tsum = scene_report.get("transition_summary") or {}
+            if tsum.get("additive_runs"):
+                for run in tsum["additive_runs"]:
+                    print(safe_text(
+                        f"  {labels['scene_additive_runs']} · {run['start_id']}–{run['end_id']} · {whole(run['scene_count'])}"
+                    ))
+            questions = scene_report.get("arc_questions") or []
+            if questions:
+                print(safe_text(f"{labels['scene_arc_questions_title']} ({whole(len(questions))})"))
+                for q_text in _format_cli_arc_questions(questions, labels, resolved.key, whole):
+                    print(safe_text(f"  - {q_text}"))
             planned_items = scene_report.get("planned_items", [])
             if planned_items:
                 print(labels["scene_planned"])
@@ -1895,6 +2056,8 @@ def _add_report_options(p: argparse.ArgumentParser, name: str) -> bool:
             "--language", default=None, help="Language profile (default: project setting or en)"
         )
         p.add_argument("--json", action="store_true", help="JSON output (scene schema v1)")
+        p.add_argument("--arc", action="store_true",
+                       help="Render a Rich 4-quarter story-arc summary, opening connectors and editorial prompts")
         p.add_argument("-o", "--output", help="Write report text or JSON to a file instead of stdout")
         p.add_argument("--chapter", type=_positive_chapter, metavar="N",
                        help="Select a canonical chapter number; comparisons retain the full manuscript")

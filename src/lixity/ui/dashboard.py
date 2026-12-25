@@ -566,6 +566,8 @@ class _DashboardRenderer:
                         "line",
                         "sentence_dist",
                         "pac_sticky_items",
+                        "scene_rehearsal_summary",
+                        "scene_rehearsal_stale_count",
                     )
                     if self.speech_enabled or not key.startswith("speech_")
                 },
@@ -1936,6 +1938,22 @@ class _DashboardRenderer:
                 jump="#dist" if has_tokens else None, destination=L("sentence_dist"),
             )
         )
+        scenes_data = self.data.content.scenes
+        if isinstance(scenes_data, Mapping) and scenes_data.get("items") and self.scenes_panel:
+            questions = scenes_data.get("arc_questions") or ()
+            plateaus = scenes_data.get("pacing_plateaus") or ()
+            tsum = scenes_data.get("transition_summary")
+            add_runs = tsum.get("additive_runs", ()) if isinstance(tsum, Mapping) else ()
+            cue_total = len(questions) or (len(plateaus) + len(add_runs))
+            tile_val = N(cue_total, 0) if cue_total else N(len(scenes_data["items"]), 0)
+            rhythm_tiles.append(
+                kpi(
+                    tile_val,
+                    help_term(labels, "scene_arc", L("overview_craft_impulse")),
+                    jump="#scenes",
+                    destination=L("panel_scenes"),
+                )
+            )
         return rhythm_tiles
 
     def _quotation_scope(self, metrics: CorpusMetrics) -> str:

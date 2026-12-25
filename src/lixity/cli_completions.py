@@ -246,7 +246,7 @@ _lixity_complete() {
         return 0
     fi
     if [[ ${COMP_WORDS[1]} == scenes ]]; then
-        COMPREPLY=( $(compgen -W "--help --project $edition_opt --language --json --chapter --scene --latest" -- "$cur") )
+        COMPREPLY=( $(compgen -W "--help --project $edition_opt --language --json --arc --chapter --scene --latest -o --output" -- "$cur") )
         _lixity_complete_paths -f "$cur"
         return 0
     fi
@@ -500,9 +500,12 @@ __LIXITY_ZSH_COMMANDS__
             '--help[Help]' \
             '--language[Language profile]:profile:(auto de en fr es it pt nl generic)' \
             '--json[Scene JSON with selection scope]' \
+            '--arc[Rich 4-quarter story-arc table and review prompts]' \
             '--chapter[Canonical chapter number]:chapter:' \
             '(--latest)--scene[Exact measured or planned scene ID]:scene:' \
-            '(--scene)--latest[Last measured scene in document order]'
+            '(--scene)--latest[Last measured scene in document order]' \
+            '-o[output file]:file:_files' \
+            '--output[output file]:file:_files'
           ;;
         profile)
           _arguments \

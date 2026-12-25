@@ -930,3 +930,20 @@ def test_sensory_links_use_first_measured_paragraph_or_keep_the_chapter():
     links = panel.findall(".//p[@class='ctl-note sensory-transition']/a")
     assert [a.get("href") for a in links] == ["#p-1", "#ch-2"]
     assert all(a.get("data-layer") == "sensory" for a in links)
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_scenes_panel_renders_four_arc_quarters_without_b_or_svg(locale):
+    labels = get_language_profile(locale).labels
+    report = synthetic_scenes()
+    html = render_scenes_panel(report, labels, locale)
+    panel = ElementTree.fromstring(html)  # noqa: S314
+    assert panel.find(".//b") is None and panel.find(".//svg") is None
+    cards = panel.findall(".//article[@class]")
+    assert len([c for c in cards if "scene-arc-card" in c.attrib.get("class", "")]) == 4
+    prompts = panel.find(".//details[@class='panel-disclosure scene-arc-questions']")
+    assert prompts is not None
+    assert "open" in prompts.attrib
+    text = "".join(panel.itertext())
+    assert labels["scene_arc_title"] in text
+    assert labels["scene_transition"] in text

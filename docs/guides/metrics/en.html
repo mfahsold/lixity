@@ -226,52 +226,52 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div class="section-title"><h2 id="heading-measurements">Manuscript measurements</h2><a class="topics" href="#topics">All topics</a></div>
 <p>These formulas describe vocabulary variety in different ways. Compare chapters of similar length and narrative voice.</p>
 <dl>
-<div id="measure-words"><dt>Analyzed word tokens</dt><dd><p>Words in analyzed prose, including preamble, lists and blockquotes. Paragraph profiles can cover less text.</p></dd></div>
-<div id="measure-asl"><dt>Average words per sentence</dt><dd><p>The average number of words per sentence. Read two paragraphs aloud. Do the sentences vary in length or fall into the same beat?</p><p>One 8-word sentence and one 16-word sentence average 12 words per sentence. The distribution also shows how often short and long sentences occur.</p></dd></div>
-<div id="measure-ttr"><dt>TTR</dt><dd><p>Distinct word forms divided by counted words. Longer passages often lower the ratio; compare similar lengths and topics.</p></dd></div>
-<div id="measure-yules"><dt>Yule’s K</dt><dd><p>Higher K = more dominance by frequent word forms; K = 0 if each form appears once. Length and context affect comparisons; not a quality score.</p></dd></div>
-<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Expected share of distinct word forms in a 42-word draw: 0.5 means 21 different forms on average. Calculated exactly, not by sampling. Topic and how words are counted still affect comparisons.</p><p>HD-D, MTLD and Maas need at least 100 counted words. MATTR needs a full 50-word window. A missing value leaves the comparison open. Reread a comparable passage before drawing a conclusion.</p></dd></div>
-<div id="measure-guiraud_r"><dt><span id="measure-guiraud"></span>Guiraud R</dt><dd><p>Different word forms divided by the square root of the word count (V/√N). The same vocabulary gives a lower score in a longer passage; compare similar lengths and topics.</p></dd></div>
-<div id="measure-mtld"><dt>MTLD</dt><dd><p>Estimates the run length before repeated word forms bring the variety ratio to 0.72 or below, averaging both reading directions. A partial final run counts proportionally; higher means longer varied runs. The 100-word minimum does not guarantee reliability.</p></dd></div>
-<div id="measure-mattr"><dt>MATTR</dt><dd><p>Average share of different word forms in overlapping 50-word windows. Higher means more forms per window; comparisons need the same window size and comparable topics.</p></dd></div>
-<div id="measure-maas_a2"><dt><span id="measure-maas"></span>Maas a²</dt><dd><p>Relates vocabulary size to text length. Lower values mean less concentration on repeated word forms under this formula; compare similar text contexts. Short inputs are unavailable.</p></dd></div>
-<div id="measure-flesch"><dt>Flesch</dt><dd><p>Shorter sentences and fewer estimated syllables per word raise the score. Read a dense passage aloud. Where do you have to start again? This formula cannot measure comprehension.</p><p>When Flesch falls, check whether sentences grew longer or words gained syllables. Names and technical terms can shift the estimate.</p></dd></div>
-<div id="measure-lix"><dt>LIX</dt><dd><p>This score adds average sentence length to the percentage of words over six characters. If it rises, check which changed. A familiar place name may be long and easy to read.</p><p>When LIX rises, compare sentence length and the share of long words. Read the passage and check which long words are doing useful work.</p></dd></div>
-<div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Long words</dt><dd><p>Share of counted words longer than the configured long-word threshold. This is one input to LIX, not the LIX score itself. Word length does not establish difficulty or quality.</p></dd></div>
+<div id="measure-words"><dt>Analyzed word tokens</dt><dd><p>Counted prose words (incl. preamble, lists, blockquotes). See guide.</p></dd></div>
+<div id="measure-asl"><dt>Average words per sentence</dt><dd><p>Mean words per sentence; read two paragraphs aloud to hear cadence. See guide.</p><p>One 8-word sentence and one 16-word sentence average 12 words per sentence. The distribution also shows how often short and long sentences occur.</p></dd></div>
+<div id="measure-ttr"><dt>TTR</dt><dd><p>Distinct word forms divided by counted words (length-sensitive; see guide).</p><p>Type-Token Ratio (V/N) drops naturally as passages grow longer; compare chapters of comparable word count.</p></dd></div>
+<div id="measure-yules"><dt>Yule’s K</dt><dd><p>Higher K means frequent words dominate more; check word list for intentional motifs.</p><p>Yule’s K captures repetition concentration (K = 0 means every counted word form appears once); deliberate motifs raise K legitimately.</p></dd></div>
+<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Expected distinct forms in a 42-word draw (0.5 ≈ 21 forms). Exact value; details in guide.</p><p>HD-D, MTLD and Maas need at least 100 counted words. MATTR needs a full 50-word window. A missing value leaves the comparison open. Reread a comparable passage before drawing a conclusion.</p></dd></div>
+<div id="measure-guiraud_r"><dt><span id="measure-guiraud"></span>Guiraud R</dt><dd><p>Distinct words divided by √N; compare passages of similar length.</p><p>Guiraud’s R (V / √N) dampens sample-size bias compared with raw TTR; for very unequal lengths prefer MATTR or MTLD.</p></dd></div>
+<div id="measure-mtld"><dt>MTLD</dt><dd><p>Mean run length before repeated words reduce ratio to 0.72; higher = more varied. See guide.</p><p>Average token run before running TTR falls to 0.72 (requires ≥ 100 words), staying largely stable across differing chapter lengths.</p></dd></div>
+<div id="measure-mattr"><dt>MATTR</dt><dd><p>Average vocabulary variety across 50-word windows (length-independent). See guide.</p><p>Averages Type-Token Ratio across overlapping 50-word windows so longer chapters do not shrink the vocabulary score.</p></dd></div>
+<div id="measure-maas_a2"><dt><span id="measure-maas"></span>Maas a²</dt><dd><p>Relates vocabulary size to length; lower means broader word spread. See guide.</p><p>Logarithmic type-token scaling; lower Maas a² reflects broader vocabulary spread relative to text length.</p></dd></div>
+<div id="measure-flesch"><dt>Flesch</dt><dd><p>Shorter sentences and fewer syllables per word raise the score; not comprehension. See guide.</p><p>When Flesch falls, check whether sentences grew longer or words gained syllables. Names and technical terms can shift the estimate.</p></dd></div>
+<div id="measure-lix"><dt>LIX</dt><dd><p>Adds average sentence length and words over six letters. Check increases aloud.</p><p>When LIX rises, compare sentence length and the share of long words. Read the passage and check which long words are doing useful work.</p></dd></div>
+<div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Long words</dt><dd><p>Share of words above the long-word cutoff; check jargon and compounds aloud.</p><p>Share of counted words exceeding 6 characters; compound nouns, names, or specialized terminology raise it independently of sentence structure.</p></dd></div>
 </dl>
 </section>
 <section id="flags" aria-labelledby="heading-flags" tabindex="-1">
 <div class="section-title"><h2 id="heading-flags">Tense findings</h2><a class="topics" href="#topics">All topics</a></div>
-<p>These paragraphs mix tenses or shift tense at your review level. Read the preceding paragraph too. Does a memory or a line of dialogue explain the change?</p>
+<p>Paragraphs mixing or shifting tense at your review level; check the prior paragraph in context.</p>
 <p>Read the sentence around the cue. Does the voice change, is someone remembering, or does the action move to another time?</p>
 <dl>
 <div id="measure-tense_cue"><dt>Counts and comparison</dt><dd><p>One cue can span several words. The default English pattern counts “has arrived” once as past, even when the arrival matters now. Other methods may group or classify the words differently.</p></dd></div>
-<div id="measure-chapter_tense"><dt>Which tense dominates?</dt><dd><p>Fewer than 2 cues give a neutral label. Otherwise a tense dominates above 60%. If neither exceeds 60%, the label is “mixed”.</p><p>Paragraph mixtures have separate thresholds. A paragraph can meet them even when one tense dominates.</p></dd></div>
+<div id="measure-chapter_tense"><dt>Which tense dominates?</dt><dd><p>Dominates above 60% with ≥ 2 cues; else “mixed” (&lt; 2 cues: “neutral”). See guide.</p><p>Paragraph tense-mix cues use separate rules from dominant chapter tense. See guide.</p></dd></div>
 <div id="measure-tense_mix"><dt>What is the default mix threshold?</dt><dd><p>A mix needs at least 2 cues and at least 25% of all cues for each tense.</p><p>With 9 present and 3 past cues, present dominates. Past accounts for exactly 25%, so the mix qualifies. At 9 and 2 it falls below the threshold. This check uses the current counts.</p></dd></div>
 <div id="measure-tense_quotes"><dt>Quotes</dt><dd><p>Does the mix still qualify outside recognized quotes? If a boundary is unclear and the possible counts give different answers, the result stays open. The comparison is unavailable if the evidence is missing or the rule does not support this check.</p><p>Quotes include marked speech. This comparison keeps embedded clauses. It leaves review priority unchanged.</p></dd></div>
 <div id="measure-tense_switch"><dt>Show previous paragraph</dt><dd><p>A switch means opposite tenses dominate consecutive paragraphs in the same chapter. A scene break, block quote or other intervening block interrupts the direct link. The switch can still count. Each chapter starts a new comparison.</p></dd></div>
-<div id="measure-severity"><dt>Which findings appear?</dt><dd><p>Level 0 means no switch or mix was detected. Levels 1 to 3 indicate review priority. The default English analysis also considers quotes and embedded clauses. You decide whether the shift fits.</p><p>Choose 1 to see all tense findings. The default of 2 shows levels 2 and 3. Choose 3 for the highest priority only.</p></dd></div>
-<div id="measure-tense_chapters"><dt>Chapters with tense findings</dt><dd><p>Shows all paragraphs in chapters with tense cues. Filter individual cues in the review list in the analysis overview.</p></dd></div>
-<div id="measure-tense_reason"><dt>Reason or context</dt><dd><p>Filters narrow this list only. A paragraph can match several reasons. Pending reviews include unreviewed and deferred cues and stale decisions.</p></dd></div>
+<div id="measure-severity"><dt>Which findings appear?</dt><dd><p>Level 0 clear; 1–3 prioritize mixed or shifted tense cues. Details in reference.</p><p>1 shows all tense cues; 2 (default) shows levels 2–3; 3 shows top priority only.</p></dd></div>
+<div id="measure-tense_chapters"><dt>Chapters with tense findings</dt><dd><p>Shows chapters with tense cues (refine individual cues in Overview).</p></dd></div>
+<div id="measure-tense_reason"><dt>Reason or context</dt><dd><p>Filters narrow this list only (one paragraph can carry multiple signals; Pending = open + stale).</p></dd></div>
 <div id="measure-tense_position"><dt>Show cues</dt><dd><p>This filter only changes the list. Counts and comparisons use the whole paragraph.</p></dd></div>
 <div id="measure-tense_decision"><dt>Open review decision</dt><dd><p>Choose “Deliberately kept” to record an intentional choice or “Changed by me” to record an edit you made yourself. Both leave the manuscript untouched. “Review later” keeps the passage open for review.</p></dd></div>
 </dl>
 </section>
 <section id="pacing" aria-labelledby="heading-pacing" tabindex="-1">
 <div class="section-title"><h2 id="heading-pacing">Sentence rhythm</h2><a class="topics" href="#topics">All topics</a></div>
-<p>Longer bars mean longer sentences on average. Open two chapters with different bar lengths and read a paragraph from each aloud. How do dialogue, action and paragraph breaks affect the pace?</p>
+<p>Longer bars = longer sentences; read two contrasting chapters aloud. See guide.</p>
 <dl>
-<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Sentence length variation</dt><dd><p>Variation in sentence lengths relative to their mean. 0 = equal lengths; higher = more variation. Not a quality rating.</p><p>Two passages can have the same average sentence length but different rhythms. Use the distribution to see how common short sentences are. Read the passage in order to hear clusters and transitions.</p></dd></div>
+<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Sentence length variation</dt><dd><p>Sentence-length variation vs. mean (0 = uniform; higher = stronger contrast). See guide.</p><p>Two passages can have the same average sentence length but different rhythms. Use the distribution to see how common short sentences are, especially across middle chapters where prose can flatten out. Read the passage in order to hear clusters and transitions.</p></dd></div>
 <div id="measure-pacing_cohesion"><dt>Adjacent sentence overlap</dt><dd><p>Share of adjacent sentence pairs in the same paragraph that share at least one content word.</p></dd></div>
-<div id="measure-pacing_monotony"><dt>Repeated sentence starts</dt><dd><p>Count of runs where 3 or more consecutive sentences in the same paragraph begin with the identical word. Marks candidates for either deliberate anaphora or unintended sentence-start monotony.</p></dd></div>
-<div id="measure-pacing_hook"><dt>Closing cues (rule)</dt><dd><p>0–3 heuristic: one point each for a closing sentence of 1–8 words, terminal ?, ! or …, and detected quoted speech. This is not a validated suspense or quality measure.</p></dd></div>
-<div id="measure-start_entropy"><dt>Starter entropy</dt><dd><p>Variety of the first counted word of detected sentences. Repeated openings such as &#x27;I&#x27; lower this value; varied openings raise it. Repetition can be intentional.</p></dd></div>
-<div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>I-starts</dt><dd><p>The first counted word is “I”, including recognised contractions. Read consecutive openings aloud. Does the repetition strengthen the voice or sound accidental?</p></dd></div>
+<div id="measure-pacing_monotony"><dt>Repeated sentence starts</dt><dd><p>3 or more consecutive sentences share an opener (anaphora or repetition). See guide.</p></dd></div>
+<div id="measure-pacing_hook"><dt>Closing cues (rule)</dt><dd><p>Closing cues: dialogue, question, or 1–8 words (score 0–3). See guide.</p></dd></div>
+<div id="measure-start_entropy"><dt>Starter entropy</dt><dd><p>Variety of sentence openings (higher = more varied; repeats can be intentional).</p></dd></div>
+<div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>I-starts</dt><dd><p>Sentences starting with “I” or contractions; read aloud for voice vs. monotony.</p></dd></div>
 </dl>
 </section>
 <section id="dist" aria-labelledby="heading-dist" tabindex="-1">
 <div class="section-title"><h2 id="heading-dist">Sentence lengths</h2><a class="topics" href="#topics">All topics</a></div>
-<p>Each row shows a sentence-length group, how many sentences are in it and their share of all sentences. Read a paragraph aloud and listen for shifts in length.</p>
+<p>Sentence counts and shares per length group; read a paragraph aloud to hear shifts.</p>
 <p>The four groups contain up to 6, 7 to 15, 16 to 25, and more than 25 words per sentence.</p>
 <dl>
 <div id="measure-staccato_pct"><dt><span id="measure-staccato"></span>Share of short sentences</dt><dd><p>Read a run of short sentences aloud. Do the pauses give each thought weight or break the flow?</p></dd></div>
@@ -284,85 +284,93 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Articles and pronouns are examples of function words. Open a sentence and read the paragraph it belongs to.</p>
 <dl>
 <div id="measure-sticky"><dt>Share of sentences with many function words</dt><dd><p>The filter selects sentences with at least 8 words and at least 45% function words.</p><p>Five out of eight words is 62.5%. Even a simple sentence can match, as in “In the city, we had seen him yesterday.” Read it in context and check whether the train of thought and references are clear.</p></dd></div>
-<div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Function words</dt><dd><p>Words such as “and”, “but” and “I” link ideas or refer to people. Compare dialogue with narration. Which words give each voice its rhythm?</p><p>Can you tell what words like “she”, “that” or “it” refer to here?</p></dd></div>
+<div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Function words</dt><dd><p>Share of function words (“and”, “but”, “I”) shaping voice and syntax.</p><p>Can you tell what words like “she”, “that” or “it” refer to here?</p></dd></div>
 </dl>
 </section>
 <section id="dialogue" aria-labelledby="heading-dialogue" tabindex="-1">
 <div class="section-title"><h2 id="heading-dialogue">Quotes and marked speech</h2><a class="topics" href="#topics">All topics</a></div>
-<p>Each bar shows the share of analyzed chapter words inside recognized quotes or marked speech. Quoted thoughts and titles can contribute too.</p>
+<p>Bar width = share of chapter prose inside recognized quotes (thoughts/titles may match).</p>
 <p>The speech share counts words inside recognized quotes and marked speech as a percentage of prose words.</p>
 <dl>
-<div id="measure-dialogue"><dt><span id="measure-dialog_pct"></span>Words in quotes and marked speech</dt><dd><p>This share of words falls inside quotations or marked speech. Check who is speaking. Titles and thoughts can use the same marks.</p><p>Read the passage aloud. If a character is speaking, does the wording fit them and the moment?</p></dd></div>
+<div id="measure-dialogue"><dt><span id="measure-dialog_pct"></span>Words in quotes and marked speech</dt><dd><p>Share of counted words in quotes or marked speech. Check who speaks.</p><p>Read the passage aloud. If a character is speaking, does the wording fit them and the moment?</p></dd></div>
 <div id="measure-dlg_short_turns"><dt>Short spans (≤ 12 words)</dt><dd><p>Share of recognized spans with 1–12 words. Read the passage to see whether anyone is speaking.</p></dd></div>
 <div id="measure-dlg_long_turns"><dt>Long spans (≥ 80 words)</dt><dd><p>Recognized spans with 80 or more words. Read extended monologues or explanatory passages in context.</p></dd></div>
-<div id="measure-dlg_voice_contrast"><dt>Sentence length difference</dt><dd><p>Words per sentence in recognized quotes and marked speech minus words per sentence in the unambiguous surrounding text. A negative value indicates shorter sentences in marked passages. The comparison needs usable sentences from both.</p></dd></div>
+<div id="measure-dlg_voice_contrast"><dt>Sentence length difference</dt><dd><p>ASL difference between quoted speech and narration (&lt; 0 = shorter quotes). Details in reference.</p></dd></div>
 <div id="measure-dialogue_tag"><dt>Dialogue tags</dt><dd><p>Marks patterns such as “said” or “asked” near recognized quotes and marked speech.</p><p>Read the marked passage with its speech tag. Can you tell who is speaking?</p></dd></div>
 <div id="measure-indirect_speech"><dt>Indirect speech</dt><dd><p>Lixity highlights cues for reported speech or thought outside recognized quotations.</p><p>Read this sentence with the one before it. Can you tell whose words or thought are being reported?</p></dd></div>
 </dl>
 </section>
 <section id="showing" aria-labelledby="heading-showing" tabindex="-1">
 <div class="section-title"><h2 id="heading-showing">Surface signals</h2><a class="topics" href="#topics">All topics</a></div>
-<p>Pattern counts are scaled to 1,000 words to make chapters of different lengths easier to compare. Read the passage to see what the matched word does there.</p>
+<p>Pattern counts are scaled to 1,000 words to make chapters of different lengths easier to compare. Clusters of perception and filter cues (“felt”, “saw”, “thought”) often place narrator distance between character and action, whereas sensory detail and spoken dialogue create immediacy. Read each passage to see what the matched word does there.</p>
 <dl>
-<div id="measure-filter"><dt><span id="measure-filter_density"></span><span id="measure-perception"></span>Perception filters</dt><dd><p>Matches to the configured pattern for perception, thoughts and memories per 1,000 words. Read the passage to see whose perception or thought the words express.</p><p>Can you tell who is noticing, remembering or thinking here?</p></dd></div>
-<div id="measure-sensory"><dt><span id="measure-sensory_density"></span>Sensory density</dt><dd><p>Matches to the configured sensory pattern per 1,000 words. Read the passage to see what the character or reader can hear, see or feel.</p><p>What concrete impression comes through here, for example a sound or smell?</p></dd></div>
-<div id="measure-modal"><dt><span id="measure-modal_density"></span><span id="measure-modals"></span>Modals</dt><dd><p>Modal-word markers per 1,000 words. Does not distinguish meanings such as possibility and obligation or measure certainty.</p><p>Can you tell from the passage what is possible, required or allowed, and for whom?</p></dd></div>
-<div id="measure-nominal"><dt><span id="measure-nominalization_density"></span>Noun endings</dt><dd><p>Matches to the configured nominal-style pattern per 1,000 words. The default looks for endings such as -tion, -ment and -ness. Read the passage to see what action or quality the noun names.</p><p>If a noun sums up an action, can you still tell what happens?</p></dd></div>
-<div id="measure-passive"><dt><span id="measure-passive_density"></span>Passive patterns</dt><dd><p>Passive-related word patterns per 1,000 words. A heuristic: adjectival participles and other uses can match; some passive forms are missed.</p><p>Try naming the person who acted. Does that make the scene clearer or give too much away?</p></dd></div>
-<div id="measure-adjective_density"><dt>Adjective endings</dt><dd><p>Words with selected adjective endings per 1,000 words. A heuristic: other endings are missed and other word classes can match.</p></dd></div>
+<div id="measure-filter"><dt><span id="measure-filter_density"></span><span id="measure-perception"></span>Perception filters</dt><dd><p>Perception/thought verbs per 1,000 words. Check whose mind filters the scene. See guide.</p><p>Can you tell who is noticing, remembering or thinking here?</p></dd></div>
+<div id="measure-sensory"><dt><span id="measure-sensory_density"></span>Sensory density</dt><dd><p>Sensory cues per 1,000 words (sight, sound, touch). Details in reference.</p><p>What concrete impression comes through here, for example a sound or smell?</p></dd></div>
+<div id="measure-modal"><dt><span id="measure-modal_density"></span><span id="measure-modals"></span>Modals</dt><dd><p>Modal-word cues per 1,000 words (surface frequency, not certainty or sense). See guide.</p><p>Can you tell from the passage what is possible, required or allowed, and for whom?</p></dd></div>
+<div id="measure-nominal"><dt><span id="measure-nominalization_density"></span>Noun endings</dt><dd><p>Nominal-style pattern matches per 1,000 words (e.g. -tion/-ment). Details in reference.</p><p>If a noun sums up an action, can you still tell what happens?</p></dd></div>
+<div id="measure-passive"><dt><span id="measure-passive_density"></span>Passive patterns</dt><dd><p>Passive-related patterns per 1,000 words; check who acts in context. Details in reference.</p><p>Try naming the person who acted. Does that make the scene clearer or give too much away?</p></dd></div>
+<div id="measure-adjective_density"><dt>Adjective endings</dt><dd><p>Selected adjective-ending words per 1,000 words (surface heuristic). See guide.</p></dd></div>
 </dl>
 </section>
 <section id="motifs" aria-labelledby="heading-motifs" tabindex="-1">
 <div class="section-title"><h2 id="heading-motifs">Motifs &amp; repetition</h2><a class="topics" href="#topics">All topics</a></div>
-<p>A project motif counts matches to a saved search pattern. The repeat search finds recurring word sequences. Read each passage to see whether a phrase such as “at the window” acts as a motif, sets the scene or repeats unintentionally.</p>
+<p>A project motif counts matches to a saved search pattern. The repeat search finds recurring word sequences. Read each passage to see whether a phrase such as “at the window” works as a planted setup/payoff motif, anchors the scene or repeats unintentionally.</p>
 <dl>
 <div id="measure-echo"><dt>Word echoes</dt><dd><p>Lixity counts each occurrence of a word of four or more characters that repeats in the same paragraph and is outside the function-word list. Case is ignored.</p><p>Read each occurrence in turn. Is the repetition meant to connect the passages or emphasize an idea?</p></dd></div>
 </dl>
 </section>
 <section id="characters" aria-labelledby="heading-characters" tabindex="-1">
 <div class="section-title"><h2 id="heading-characters">Character name mentions</h2><a class="topics" href="#topics">All topics</a></div>
-<p>Counts names in prose, not presence in a scene. Name patterns can overlap, so one mention may count for multiple figures. POV chapters are declared in the project.</p>
-<p>Enter the names or name patterns in the project. When a name drops out for several chapters, check whether the character is still referred to with pronouns.</p>
+<p>Counts configured name patterns (not pronouns; patterns may overlap). Details in reference.</p>
+<p>Enter the names or name patterns in the project. When a name drops out for several chapters, check whether pronouns carry the character or whether a middle-book subplot quietly stalled.</p>
 <dl>
-<div id="measure-chr_gap"><dt>Internal gap</dt><dd><p>Longest run of chapters without a mention between the first and last mentions.</p></dd></div>
-<div id="measure-chr_share"><dt>Mention coverage</dt><dd><p>Share of all chapters in which the name is mentioned at least once.</p></dd></div>
-<div id="measure-chr_voices"><dt>Character voices vs. narrator</dt><dd><p>Deterministic single-speaker adjacent-window attribution (ambiguous turns skipped). Descriptive comparison, not a style score.</p></dd></div>
-<div id="measure-chr_interactions"><dt>Character interactions</dt><dd><p>Deterministic adjacent-turn speaker exchanges and shared chapter co-occurrence. Descriptive signal, not a quality score.</p></dd></div>
+<div id="measure-chr_gap"><dt>Internal gap</dt><dd><p>Longest run of chapters without a name mention; check reentry clarity. See guide.</p></dd></div>
+<div id="measure-chr_share"><dt>Mention coverage</dt><dd><p>Share of chapters mentioning the name at least once. See guide.</p></dd></div>
+<div id="measure-chr_voices"><dt>Character voices vs. narrator</dt><dd><p>Unambiguous character turns vs. narrator baseline (descriptive, details in reference).</p></dd></div>
+<div id="measure-chr_interactions"><dt>Character interactions</dt><dd><p>Adjacent attributed turn switches and shared chapters (descriptive, see reference).</p></dd></div>
 </dl>
 </section>
 <section id="scenes" aria-labelledby="heading-scenes" tabindex="-1">
 <div class="section-title"><h2 id="heading-scenes">Scenes &amp; style registers</h2><a class="topics" href="#topics">All topics</a></div>
-<p>Lixity measures each scene separately. Set registers and target ranges in lixity.toml. Without scene dividers, each chapter is measured as a scene.</p>
-<p>Word and sentence counts show the sample size. HD-D is unavailable below 100 words; sentence variation needs at least two sentences. Standard errors are approximations, not validated confidence intervals. A dash means unavailable; even an observed zero does not establish certainty.</p>
-<p>Purely descriptive transition cues (time, place, character) inside explicit scenes; not a structural prescription.</p>
+<p>Lixity measures scenes individually (or chapters without dividers). Set registers and target ranges in lixity.toml.</p>
+<p>Counts show sample size; HD-D needs ≥ 100 words, variation ≥ 2 sentences (“–” = missing). See guide.</p>
+<p>Four word-balanced quarters compare closing cues, scene turns and openings (details in reference).</p>
+<dl>
+<div id="measure-scene_transition"><dt>Opening transition</dt><dd><p>Checks non-quoted scene openings: causal (“because/but”), temporal (“then”), or direct. See guide.</p><p>When consecutive scenes open with additive cues (“then”, “later”), check cause and friction (“because”, “therefore”, “but”): scenes gain propulsion when one outcome sparks or resists the next.</p></dd></div>
+<div id="measure-scene_hooks"><dt>Scene opening &amp; closing cues</dt><dd><p>Opening voice and 0–3 closing cues (short line, ?/!/…, dialogue). Details in reference.</p><p>Strong openings followed by repeated 0–1 closing cues in the middle third often accompany sagging tension. Check what unanswered question, consequence or obstacle carries the reader forward.</p></dd></div>
+<div id="measure-scene_dynamic"><dt>Difference between halves</dt><dd><p>Compares sentence length and quotes between scene halves (≥ 120 words). See guide.</p><p>Measured from 120 words and 2 sentences upward: if ASL shifts less than 2.5 words and dialogue less than 15 pp between halves (“steady”) across several chapters, check whether power or goal direction genuinely turns inside the scene.</p></dd></div>
+<div id="measure-pacing_plateaus"><dt>Runs of consecutive scenes</dt><dd><p>Marks 3+ scenes in a row with low closing cues, flat tempo, or “then”-chains. See guide.</p><p>Runs of 3+ low-hook, flat-ASL or purely chronological scenes often surface around the sagging middle. Use them to review stakes, turn points and scene placement.</p></dd></div>
+<div id="measure-implicit_breaks"><dt>Implicit scene-break cues</dt><dd><p>Purely descriptive transition cues (time, place, character) inside explicit scenes; not a structural prescription.</p></dd></div>
+<div id="measure-scene_arc"><dt>Manuscript quarters &amp; open threads</dt><dd><p>Four word-balanced quarters (Q1–Q4) surface middle-book flattening vs. edges. See guide.</p><p>Compare Q1–Q4 across book quarters and pair them with L3 Rehearsal cards: ensure planted questions or delayed answers find visible turning points and payoffs before the finale.</p></dd></div>
+</dl>
 </section>
 <section id="style" aria-labelledby="heading-style" tabindex="-1">
 <div class="section-title"><h2 id="heading-style">Style</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Compare a chapter with typical values from measurable chapters of the same manuscript. Start with the raw value and the amount of text measured. A chapter written as a letter may deliberately sound different from the surrounding narrative.</p>
 <p>Each measure needs at least 2 measurable chapters. If every value is identical, there is no spread to use for comparison.</p>
-<p>A plus means higher than typical for this manuscript. A minus means lower. Select a cell to see the values in their own units, such as words per sentence, and read the chapter.</p>
+<p>Plus above, minus below manuscript median; select any cell for exact values. See guide.</p>
 <dl>
-<div id="measure-heatmap"><dt>Style X-ray (Heatmap)</dt><dd><p>Chapter features compared with the manuscript median, adjusted for spread and estimated measurement uncertainty. Blue = below, orange = above. Click for an explanation and access to the chapter. No comparison (–) below 100 words, or below 5 sentences for sentence-distribution features.</p></dd></div>
-<div id="measure-fingerprint"><dt>Style fingerprint</dt><dd><p>Each feature’s median describes a typical chapter in this manuscript. Differences can reflect intentional changes in voice or register.</p></dd></div>
-<div id="measure-passport"><dt>Style reference</dt><dd><p>Descriptive manuscript style bands (median ± 2σ). Intentional voice and register changes may differ; not writing requirements.</p></dd></div>
-<div id="measure-consistency"><dt>Comparisons within the limit</dt><dd><p>Share of measurable chapter-feature comparisons within the chosen deviation limit. Not a quality score. Insufficient data: –.</p></dd></div>
-<div id="measure-dimensions"><dt id="dimensions">Feature-rank projection</dt><dd><p>Exploratory projection of standardized feature ranks for complete chapters. Proximity applies to the displayed axes. Variance shares come from the regularized rank matrix, not established literary registers. Incomplete chapters are omitted.</p></dd></div>
-<div id="measure-structural"><dt id="structural">Style across chapters</dt><dd><p>Compare style features across chapters and between the two manuscript halves. Finding candidate changes requires a complete chapter series. Trends and half comparisons can use available values. Signals help you choose chapters to reread.</p></dd></div>
-<div id="measure-fdr"><dt>Uncalibrated selection (self-comparison)</dt><dd><p>When many chapter features are compared, a nominal multiple-testing rule marks a shortlist for review. Read these signals with their size and prose context; chapter error rates are not calibrated.</p></dd></div>
+<div id="measure-heatmap"><dt>Style X-ray (Heatmap)</dt><dd><p>Blue below, orange above chapter median (&lt; 100 words / 5 sentences: no comparison). Click for details.</p><p>Requires at least 120 words and 2 sentences per chapter; colors show robust z* distance above (+) or below (−) the manuscript median.</p></dd></div>
+<div id="measure-fingerprint"><dt>Style fingerprint</dt><dd><p>Median per feature across chapters (intentional voice shifts may stand out). See guide.</p><p>Aggregates each feature’s chapter median as a descriptive manuscript baseline; epistolary or dual-POV chapters often diverge intentionally.</p></dd></div>
+<div id="measure-passport"><dt>Style reference</dt><dd><p>Descriptive style bands (median ± 2σ), not rigid rules. See guide.</p><p>Descriptive median ± 2σ band across measurable chapters; excursions mark stylistic contrast for author review, not defects.</p></dd></div>
+<div id="measure-consistency"><dt>Comparisons within the limit</dt><dd><p>Share of measurable chapter metrics within cutoff (“–” = insufficient data). See guide.</p><p>Share of measurable chapter-metric pairs within your active z* threshold; missing measures show “–” instead of zero.</p></dd></div>
+<div id="measure-dimensions"><dt id="dimensions">Feature-rank projection</dt><dd><p>Nearness on rank axes of complete chapters (incomplete omitted; variance in guide).</p><p>Regularized PCA over standardized ranks of complete chapters only; unmeasured chapters are omitted and proximity depends on displayed axes.</p></dd></div>
+<div id="measure-structural"><dt id="structural">Style across chapters</dt><dd><p>Compares style features across chapters and book halves (details in reference).</p><p>Tests chapter sequences and book halves for candidate shifts; reported nominal probabilities assume independence and require context checks.</p></dd></div>
+<div id="measure-fdr"><dt>Uncalibrated selection (self-comparison)</dt><dd><p>Nominal shortlist across multiple chapter comparisons; check passages in context (reference).</p><p>Applies Benjamini–Hochberg q adjustment across chapter tests as a descriptive screen, not statistical proof of an error.</p></dd></div>
 </dl>
 </section>
 <section id="matrix" aria-labelledby="heading-matrix" tabindex="-1">
 <div class="section-title"><h2 id="heading-matrix">Chapter matrix</h2><a class="topics" href="#topics">All topics</a></div>
 <p>Each row summarizes one chapter. A dash indicates that a comparison value is unavailable. Open a marked passage and check whether the pattern fits what the chapter is doing.</p>
 <dl>
-<div id="measure-chapter_flags"><dt>Tense findings</dt><dd><p>Number of paragraphs meeting the active severity threshold. These are review hints, not errors or FDR results.</p></dd></div>
-<div id="measure-chapter_deviation"><dt>deviation</dt><dd><p>Number of features above the deviation threshold. 0 = none above it; – = no comparison. Not an FDR count or quality rating.</p><p>Read the sign together with the raw value and the reference. A higher value can fit a different narrator or scene function. Compare with a chapter that serves a similar purpose.</p></dd></div>
-<div id="measure-layer"><dt>About this comparison</dt><dd><p>Paragraph values relative to the chapter median: blue = lower, orange = higher. Ring = deviation |z| ≥ 1.5; not a quality rating.</p></dd></div>
+<div id="measure-chapter_flags"><dt>Tense findings</dt><dd><p>Paragraphs meeting the active severity level (review hints, not confirmed errors).</p></dd></div>
+<div id="measure-chapter_deviation"><dt>deviation</dt><dd><p>Features above deviation cutoff (0 = none; – = unavailable). Click cell for details.</p><p>Read the sign together with the raw value and the reference. A higher value can fit a different narrator or scene function. Compare with a chapter that serves a similar purpose.</p></dd></div>
+<div id="measure-layer"><dt>About this comparison</dt><dd><p>Paragraph vs. chapter median: blue lower, orange higher; ring = |z| ≥ 1.5.</p></dd></div>
 </dl>
 </section>
 <section id="register-targets" aria-labelledby="heading-register-targets" tabindex="-1">
 <div class="section-title"><h2 id="heading-register-targets">Chapter registers (optional)</h2><a class="topics" href="#topics">All topics</a></div>
-<p>Group chapters with a distinct voice (e.g. letters or another narrator). Assigned chapters skip FDR flags while z values still compare against the book. Ranges describe traits, not quality.</p>
+<p>Group distinct narrative voices (e.g. letters); skips FDR flags, descriptive only. See guide.</p>
 <p>Scene targets are set separately in lixity.toml. Analysis filters change the display, not the comparison reference.</p>
 </section>
 <section id="revisions" aria-labelledby="heading-revisions" tabindex="-1">

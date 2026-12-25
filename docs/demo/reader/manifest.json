@@ -42,7 +42,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-24T15:54:58.373876+00:00",
+  "created_at": "2026-12-25T14:32:42.312412+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -62,8 +62,8 @@
       "sha256": "6b68c58e4a6fa89906f7cc056e062a86e5ce9eb69365acc2f807adb51dd93266"
     },
     "assets/analysis.css": {
-      "byte_length": 325630,
-      "sha256": "e961fd4d78d5e404b99b41d3a78c7b8fb1a614adecfb8fbbabfd19cbd90bd450"
+      "byte_length": 327276,
+      "sha256": "a6c29a76588cacfa16ef2e75b8fabca77c6c324f3018a07c2565d5746f6c53d0"
     },
     "assets/audio/145ea6333088b60580537253f4257ca143825ab2de60d6ce8a37fbefce6788d5.m4a": {
       "byte_length": 1228426,
@@ -74,12 +74,12 @@
       "sha256": "3077ae4ddabbd73406dc56ee9ce16371d2beb05c4d98d64989b3233dc9d3d468"
     },
     "assets/publication.css": {
-      "byte_length": 315349,
-      "sha256": "bfae8a42bb7db63b92c307ee6e87c3d250cbd7eb17a77c117f816e1034bdfb2d"
+      "byte_length": 316995,
+      "sha256": "7fdbb5e78c565e02f950923e70000688c9b8dc75978e29fef5c7946482667b06"
     },
     "assets/publication.js": {
-      "byte_length": 845617,
-      "sha256": "109412fc50fe66cdb7403d15daff15e1f1c583da6cfbfed8bd6c09e72b9091cd"
+      "byte_length": 846382,
+      "sha256": "e54cdacd73521d98026a6a23bf4732dcadd5e11f4e91d6a3a39ca487cacb1e8d"
     },
     "assets/reader-audio.js": {
       "byte_length": 12641,
@@ -110,8 +110,8 @@
       "sha256": "02275d641340296d920390b2f0af0d3eddf539daa32fdb7b9148c18e3639d22d"
     },
     "index.html": {
-      "byte_length": 320135,
-      "sha256": "e5a1542773897097711d43eae450ff9fea56dd3b05a51c04c401a2a6567198d6"
+      "byte_length": 313710,
+      "sha256": "61b02076f611c008a69ba16a41bcd237456e9aa9fa868e13715506a2cfc7ce2b"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -160,7 +160,7 @@
   "mode": "reader",
   "product_version": "0.9.8",
   "project": {
-    "id": "urn:uuid:237379ec-d5bc-4604-a00b-be0e8e63685d",
+    "id": "urn:uuid:8bdd0b4d-4fe9-4f59-a3c3-95630992f017",
     "language": "en",
     "title": "Warehouse 4 — a reader's companion"
   },
@@ -169,7 +169,7 @@
       "chapters"
     ],
     "entry_count": 11,
-    "identity": "b030609750b878c8ac7b017368698632cfae4b6a3eda3128287d4fba4ef9281f",
+    "identity": "6680c5bdecd7c4a76ba800de254c090c378a41a903ddd6456f71abbad1468cdc",
     "max_chapter": 6,
     "profile": "readers"
   },

@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-24T15:54:55.754605+00:00",
+  "created_at": "2026-12-25T14:32:38.569021+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 356182,
-      "sha256": "0a4dc484066c6b0e4b4f45dff925683391e9c95cee029258354b9aaaeba8693c"
+      "byte_length": 357828,
+      "sha256": "242b04bd21c0e8cca51d2a185bb12097ff1576c61c6de531f641096b87ff800f"
     },
     "assets/report.js": {
-      "byte_length": 1581823,
-      "sha256": "2738aab91238ce5072bfbc47c2e081fa53f3bb07c9bf6994dd6e140083700d63"
+      "byte_length": 1582588,
+      "sha256": "6d931a7e520926a7daaa9c12224618bce79d582710302530a118c18dd1f70e7a"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 986640,
-      "sha256": "581d22281bf3eccddf46a05df355b8197ba6ffbb3625729eab908b22c043580d"
+      "byte_length": 972121,
+      "sha256": "abd8d0f476bb0070e431bd31eef0276b4e07a3a6248d17e611c106b786f2e606"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.8",
   "project": {
-    "id": "urn:uuid:eee97923-9d15-452d-87ef-d47ce75db99a",
+    "id": "urn:uuid:e6fda63d-8028-4b40-9983-ba13e694abc8",
     "language": "pt",
     "title": "A caixa do armazém 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "0b71a7a4ff0b9d2b1f9d7e159e37bfdda5481c154d2f947ed7a0649a52a54946"
+    "snapshot": "7c26f493e46c8294b17347eb1ad4f3214e64f26f3ce2f9c5654766f35ee8c595"
   },
   "schema_version": "lixity-read-only-site/1"
 }

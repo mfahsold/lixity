@@ -1369,6 +1369,16 @@ and returned as `null` rather than `0.0`. Single-revision manuscripts report
   revision has too few sentences or words for a metric. Deltas in
   `lixity-timeline/1` and `lixity-diff/1` are descriptive differences between
   two snapshots, never an editorial quality verdict.
+- **Opening discourse connectors & narrative-arc quarters (`transition_cue`,
+  `transition_summary`, `arc_quarters`, `arc_questions`):** `classify_opening_connector()`
+  relies on sentence-initial surface connectives in non-quoted opening sentences and
+  returns `"unavailable"` for `"generic"` or empty scenes; implicit causal links inside
+  parataxis or mid-sentence subordinators are counted as `"direct"`, and dialogue-first
+  openings always classify as `"direct"`. `arc_quarters` requires at least 4 measurable
+  scenes (`[]` otherwise), partitioning scenes by cumulative words rather than plot acts.
+  `arc_questions` are structured review prompts grounded solely in measured runs and
+  contrasts — steady middle chapters or temporal sequences can be intentional in episodic,
+  slice-of-life, or atmospheric narratives.
 
 ## Quotation review limits
 

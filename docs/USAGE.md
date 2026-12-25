@@ -655,7 +655,11 @@ lixity scenes --chapter 2
 lixity scenes --scene 2:1 --json
 lixity scenes --latest
 lixity scenes --chapter 2 --latest
+lixity scenes --arc
 ```
+
+Use `--arc` to inspect a Rich four-quarter story-arc table, causal vs. additive
+scene opening transitions, and structured editorial review prompts across the manuscript.
 
 The optional file defaults to the current workspace's manuscript; configure it
 explicitly as described [below](#default-manuscript). Chapter numbers and
@@ -745,7 +749,9 @@ in [automation contracts](AGENTS.md).
 ### `lixity canvas`
 
 Export manuscript scenes and chapters into the open [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/) format.
-The generated `.canvas` file arranges scenes visually in chapter groups with connected narrative sequence edges, ready to open in visual canvas tools such as Obsidian Canvas:
+The generated `.canvas` file arranges scenes visually in chapter groups annotated with words,
+dialogue share, ASL, opening transitions, closing impulses and color highlights (plateaus, dynamic turns)
+with connected narrative sequence edges, ready to open in visual canvas tools such as Obsidian Canvas:
 
 ```bash
 lixity canvas manuscript.md -o storyboard.canvas

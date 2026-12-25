@@ -47,6 +47,7 @@ pub struct MenuLabels {
     pub item_open_logs: String,
     pub item_check_updates: String,
     pub item_documentation: String,
+    pub item_metric_guide: String,
     #[cfg(target_os = "macos")]
     pub item_about: String,
     #[cfg(target_os = "macos")]
@@ -249,6 +250,7 @@ pub fn build_app_menu<R: Runtime>(app: &AppHandle<R>, locale: &str) -> tauri::Re
         .build()?;
 
     let help_menu = SubmenuBuilder::new(app, &l.menu_help)
+        .item(&MenuItemBuilder::with_id("help-metric-reference", &l.item_metric_guide).build(app)?)
         .item(&MenuItemBuilder::with_id("help-documentation", &l.item_documentation).build(app)?)
         .separator()
         .item(&MenuItemBuilder::with_id("help-check-updates", &l.item_check_updates).build(app)?)

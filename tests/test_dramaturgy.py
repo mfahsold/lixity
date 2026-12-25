@@ -412,3 +412,69 @@ def test_genre_corridor_ui_wiring_units_and_provenance(tmp_path: Path) -> None:
     exported_html = (bundle.files.get("report.html") or bundle.files["index.html"]).decode("utf-8")
     assert '<details class="genre-corridor" open>' in exported_html
     assert '<th scope="col">Metric</th>' in exported_html
+
+
+def test_opening_connectors_additive_chains_and_arc_quarters(tmp_path: Path, capsys) -> None:
+    manuscript = (
+        "## One\n\n"
+        '"Did you open the gate?" Mara cried.\n\n'
+        "---\n\n"
+        "Because the lock jammed, she stepped back.\n\n"
+        "## Two\n\n"
+        + ("Then the lantern swung in the fog. " * 2)
+        + ("He stood motionless by the wall. " * 22)
+        + "\n\n---\n\n"
+        + ("Later, the rain settled across the quay. " * 2)
+        + ("She waited beside the empty crate. " * 22)
+        + "\n\n---\n\n"
+        + ("The next morning, boats crowded the pier. " * 2)
+        + ("I felt the rope snap against my glove and saw the fog lifting and believed nothing remained. " * 12)
+        + "\n\n## Three\n\n"
+        "However, the ferry bell rang!\n"
+    )
+    en_report = scene_report(manuscript, CorpusConfig(language="en"))
+    cues = [item["transition_cue"] for item in en_report["items"]]
+    assert cues == [
+        "direct",
+        "causal_adversative",
+        "additive_temporal",
+        "additive_temporal",
+        "additive_temporal",
+        "causal_adversative",
+    ]
+    tsum = en_report["transition_summary"]
+    assert tsum["available"] is True
+    assert tsum["causal_adversative"] == 2
+    assert tsum["additive_temporal"] == 3
+    assert tsum["direct"] == 1
+    assert tsum["additive_runs"] == [{"start_id": "2:1", "end_id": "2:3", "scene_count": 3}]
+    assert len(en_report["arc_quarters"]) == 4
+    kinds = {q["kind"] for q in en_report["arc_questions"]}
+    assert {"additive_chain", "filter_heavy_scene"} <= kinds
+
+    de_text = (
+        "## Eins\n\nWeil das Tor klemmte, blieb sie stehen.\n\n---\n\n"
+        "Dann kehrte Ruhe ein.\n\n---\n\n»Kommst du?«, rief er.\n\n---\n\nDoch niemand antwortete."
+    )
+    de_report = scene_report(de_text, CorpusConfig(language="de"))
+    assert [it["transition_cue"] for it in de_report["items"]] == [
+        "causal_adversative",
+        "additive_temporal",
+        "direct",
+        "causal_adversative",
+    ]
+
+    gen_report = scene_report(en_text := manuscript, CorpusConfig(language="generic"))
+    assert all(it["transition_cue"] == "unavailable" for it in gen_report["items"])
+    assert gen_report["transition_summary"]["available"] is False
+
+    ms_path = tmp_path / "arc.md"
+    ms_path.write_text(en_text, encoding="utf-8")
+    assert cli.main(["scenes", str(ms_path), "--language", "en", "--arc"]) == 0
+    arc_out = capsys.readouterr().out
+    assert "Q1 · Opening" in arc_out
+    assert "Editorial review prompts" in arc_out
+    out_file = tmp_path / "arc.txt"
+    assert cli.main(["scenes", str(ms_path), "--language", "en", "--arc", "-o", str(out_file)]) == 0
+    assert out_file.read_text(encoding="utf-8") == arc_out
+

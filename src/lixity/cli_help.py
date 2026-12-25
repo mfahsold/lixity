@@ -104,11 +104,9 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'excerpt': (
         'AGENTS.md',
         (
-            'The envelope is lixity-excerpt/1: exact displayed text, source SHA-256, line-anchored '
-            'spans and marks as a separate projection. Paragraph ordinals are 1-based; the reader '
-            'anchor #p-N is 0-based and echoed as index. Offsets are Unicode codepoints, start '
-            'inclusive and end exclusive. Missing optional marks are reported in availability, '
-            'never silently dropped; --strict turns that into a non-zero exit.'
+            'Prints lixity-excerpt/1 (exact text, source SHA-256, line spans, Unicode codepoint offsets). '
+            'Paragraphs are 1-based; #p-N anchors are 0-based. Missing marks report unavailability unless '
+            '--strict triggers non-zero exit.'
         ),
         ('lixity excerpt manuscript.md --paragraph 3 --context 1',
          'lixity excerpt manuscript.md --chapter 2 --marks analysis --evidence --json',
@@ -142,26 +140,26 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'pacing': (
         'USAGE.md#lixity-pacing',
         (
-            'Measures scene structure and lexical ending cues. These are heuristic reading aids, not a '
-            'validated suspense or pacing score.'
+            'Measures scene structure, length entropy, sticky-sentence glue and lexical ending cues. '
+            'These are heuristic reading aids, not a validated suspense or pacing score.'
         ),
         ('lixity pacing manuscript.md --language en', 'lixity pacing --project ./novel --json'),
     ),
     'scenes': (
         'USAGE.md#scene-registers-and-project-targets',
         (
-            'Quote lengths describe the distribution of recognized text blocks. Changes within a scene '
-            'compare counted words and sentences in the first and second halves. Select one scene or chapter '
-            'without narrowing the comparison baseline. latest means the last measured scene in document order.'
+            'Measures scenes individually across quote shares, half-shifts, opening connectors, closing '
+            'hooks (0–3), plateaus and 4-quarter story arcs (--arc for tables and prompts). Filters '
+            'narrow output without shrinking the project baseline; latest selects the last measured scene.'
         ),
-        ('lixity scenes --project ./novel --latest', 'lixity scenes manuscript.md --scene 1:1 --json'),
+        ('lixity scenes --project ./novel --latest', 'lixity scenes --project ./novel --arc',
+         'lixity scenes manuscript.md --scene 1:1 --json'),
     ),
     'canvas': (
         'USAGE.md#lixity-canvas',
         (
-            'Export manuscript scenes and chapters as JSON Canvas 1.0. Use -o to write a .canvas '
-            'file or omit it to print the canvas to stdout. Use lixity research canvas for dossiers '
-            'and their relationships.'
+            'Exports scenes and chapters as JSON Canvas 1.0 with word counts, transitions, hooks and '
+            'plateau/dynamic color cues (-o writes a file; omit for stdout). Use research canvas for dossiers.'
         ),
         ('lixity canvas --project ./novel', 'lixity canvas --project ./novel -o ./story.canvas'),
     ),
@@ -285,13 +283,9 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'read-aloud': (
         'AUDIO.md#lixity-read-aloud',
         (
-            'Native rendering requires a separately installed matching worker; an explicit external '
-            'profile sends speech text to its configured provider. The fixed local ZONOS3 binding uses '
-            'an isolated MLX worker and model tempo; other adapters use FFmpeg for tempo changes. MP3 '
-            'still needs FFmpeg. New default profiles use speed 1.1. Invocations do not save profile '
-            'overrides. Rendering normally reads/writes private segment cache; previews bypass it. '
-            'Explicit --project plus --chapter retains completed WAV audio in .lixity/audio/exports/. '
-            'Plan/export modes make no synthesis request and need no worker.'
+            'Renders via the matching native worker or an explicit external profile (new defaults use '
+            'speed 1.1; MP3 needs FFmpeg). Segment cache is skipped on --preview; --project + --chapter '
+            'retains WAV in .lixity/audio/exports/. Export/plan flags never synthesize or start workers.'
         ),
         ('lixity read-aloud --project ./novel --preview --plan-only',
          'lixity read-aloud --project ./novel --preview --speed 1.0 -o preview.wav'),
@@ -299,12 +293,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-export-plan': (
         'AUDIO.md#audio-export-and-external-providers',
         (
-            'Defaults to timeline JSON on stdout; use -o to write a file. Reads project settings and '
-            'saved directions but no saved reference audio. No worker/provider is contacted. --ssml is '
-            'a lossy projection and reports unsupported controls on stderr. Rendering-only --progress, '
-            '--speech-target, --no-audio-cache and --fresh-audio remain accepted but have no effect. '
-            '--plan-only does not switch this command away from its default timeline; use read-aloud '
-            '--plan-only for the native plan.'
+            'Writes a timeline JSON (default) or lossy --ssml plan without workers, saved audio or '
+            'provider calls. Use read-aloud --plan-only for the native speech plan.'
         ),
         ('lixity audio-export-plan --project ./novel -o manuscript.timeline.json',
          'lixity audio-export-plan --project ./novel --chapter 2 --ssml -o chapter-2.ssml'),
@@ -312,23 +302,16 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-status': (
         'AUDIO.md#audio-status',
         (
-            "Omitting --project probes Qwen endpoints by default; --engine chooses another engine's "
-            'endpoints. The fixed MLX ZONOS3 path reports isolated-worker, runtime and model-cache '
-            'readiness without loading weights or exposing paths. Other external-provider status '
-            'remains unknown and does not contact the provider. This read-only snapshot does not start '
-            'workers or certify later rendering quality.'
+            'Probes Qwen endpoints (or --engine / MLX ZONOS3 runtime/cache readiness) read-only without '
+            'starting workers or loading weights.'
         ),
         ('lixity audio-status --project ./novel --json', 'lixity audio-status --engine qwen3-base --json'),
     ),
     'audio-microphone': (
         'AUDIO.md#microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record',
         (
-            'The status and devices actions inspect hardware. set changes the ALSA mixer immediately '
-            'and requires --gain. --card and --control apply to status and set. Without --card, ALSA '
-            'selects its default mixer. With --device, status reads the named input’s ALSA card '
-            'and discovers its capture control when --control is omitted. calibrate records '
-            'one sample from the selected input and reports any suggested '
-            'gain adjustment separately.'
+            'Inspects inputs/mixers (status, devices), sets ALSA gain (set --gain), or runs a test '
+            'capture (calibrate) via local capture tools.'
         ),
         ('lixity audio-microphone devices --json',
          'lixity audio-microphone set --card 1 --control Mic --gain 35'),
@@ -336,29 +319,17 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-calibrate': (
         'AUDIO.md#microphone-settings-and-calibration-audio-microphone-audio-calibrate-audio-reference-record',
         (
-            'Uses local capture tools after a configurable countdown. --gain requests an immediate '
-            'ALSA capture mixer change before recording. An explicit --device keeps capture on the '
-            'selected input. A suggested adjustment requires a verified input and mixer range. '
-            'Measurements describe the signal from a temporary recording.'
+            'Records a short temporary capture (with optional ALSA --gain) to measure level and suggest '
+            'mixer adjustments.'
         ),
         ('lixity audio-calibrate --duration 8 --countdown 4 --json', 'lixity audio-calibrate --gain 35'),
     ),
     'audio-reference': (
         'AUDIO.md#experimental-reference-voices',
         (
-            'All actions except calibration-text require --project. create needs --audio and '
-            '--transcript-file and saves immutable audio plus exact transcript under '
-            '.lixity/audio-references/. inspect needs --reference-id and only reads it; it accepts a single '
-            'reference or a set and emits set metadata plus per-part transcript/duration/quality without '
-            'audio bytes or embeddings. record uses optional local capture tools. A supplied transcript saves '
-            'a reference. Use -o to retain '
-            'the raw WAV when recording without a transcript. generate calls the local Qwen '
-            'VoiceDesign worker and saves a synthetic reference using phonetic calibration text by default. '
-            'calibration-text prints plain text; other actions emit JSON. reference-take selects one manuscript excerpt. probe-script reads the exact '
-            'configured manuscript snapshot and emits a deterministic lixity-voice-probe-script/1 JSON '
-            'contract with source/settings/probe hashes, term provenance and status. Only status=ready '
-            'is savable. --target-seconds accepts 120–180; short or invalid source/configuration stays '
-            'explicit in JSON. Review transcript fidelity yourself.'
+            'Manages project voice references under .lixity/audio-references/ (create, inspect, record, '
+            'generate via VoiceDesign, calibration-text, reference-take, probe-script with '
+            '--target-seconds 120–180). Review transcript fidelity yourself.'
         ),
         ('lixity audio-reference calibration-text --language en --variant short',
          'lixity audio-reference create --project ./novel --audio reference.wav --transcript-file '
@@ -368,10 +339,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-import': (
         'AUDIO.md#retain-or-import-chapter-audio',
         (
-            'Requires an explicit project and reviewed source_sha256 from audio-direction inspect; '
-            'select the same --manuscript for both. Copies up to 200 MiB of mono/stereo 16-bit PCM WAV '
-            'at 8-192 kHz into .lixity/audio/exports/, replacing the prior recording for that chapter. '
-            'Does not convert formats or verify spoken chapter fidelity. Prints chapter-audio JSON.'
+            'Imports mono/stereo 16-bit PCM WAV (8–192 kHz, ≤ 200 MiB) into .lixity/audio/exports/ using '
+            'reviewed --source-sha256 from audio-direction inspect (no format check or ASR).'
         ),
         ('lixity audio-direction inspect --project ./novel',
          'lixity audio-import --project ./novel --chapter 2 --audio chapter-2.wav --source-sha256 '
@@ -380,11 +349,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-transcribe': (
         'AUDIO.md#mlx-audio-on-apple-silicon',
         (
-            'Sends one explicitly selected audio file to an OpenAI-compatible MLX-Audio service. '
-            'The default model is Parakeet TDT v3 for 25 European languages and the default endpoint '
-            'is the local service at 127.0.0.1:8000. The model is loaded by MLX-Audio, not by Lixity. '
-            'Output includes transcript text and normalized word timestamps when the model supplies '
-            'them; recognition quality and timestamps remain external evidence to review.'
+            'Sends one audio file to an OpenAI-compatible MLX-Audio endpoint (default Parakeet TDT v3 '
+            'at 127.0.0.1:8000); review output text and word timestamps separately.'
         ),
         ('lixity audio-transcribe chapter-2.wav --language de -o chapter-2.asr.json',
          'lixity audio-import-transcript chapter-2.wav chapter-2.asr.json --language de -o '
@@ -393,12 +359,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-import-transcript': (
         'AUDIO.md#inspect-and-compare-externally-generated-audio',
         (
-            'Reads an ASR JSON object containing words[] or segments[].words[] and hashes the audio; '
-            'does not run recognition, decode the audio, or certify word/timing fidelity. Output is '
-            'lixity-audio-transcript/1 JSON on stdout or in -o. Invalid entries may be skipped; '
-            'multi-token words are split and overlapping times adjusted. Run audio-verify against the '
-            'matching timeline to validate comparison inputs. A top-level word array is currently '
-            'rejected by the CLI JSON loader.'
+            'Converts an external ASR JSON object (words[] or segments[].words[]) and audio SHA-256 '
+            'into lixity-audio-transcript/1 without running recognition.'
         ),
         ('lixity audio-import-transcript chapter-2.wav whisper-output.json --language en -o '
          'chapter-2.words.json',
@@ -407,11 +369,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-inspect': (
         'AUDIO.md#inspect-and-compare-externally-generated-audio',
         (
-            'Reads WAV/FLAC/MP3 and prints lixity-audio-audit/1 JSON without speech recognition or '
-            'network calls. FFmpeg is needed for compressed formats and unsupported WAV encodings. '
-            '--plan and matching --transcript together enable text/pause comparison; otherwise those '
-            'results remain unknown. Signal observations are heuristics, not a quality score. No '
-            'retained project files are written; decoding may use discarded temporary audio.'
+            'Audits WAV/FLAC/MP3 signal properties locally (FFmpeg for compressed formats); supply '
+            '--plan plus --transcript for text/pause comparison.'
         ),
         ('lixity audio-inspect chapter-2.wav',
          'lixity audio-inspect chapter-2.wav --plan chapter-2.timeline.json --transcript '
@@ -420,11 +379,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-verify': (
         'AUDIO.md#inspect-and-compare-externally-generated-audio',
         (
-            'Requires --plan; use audio-export-plan to create it. Prints lixity-audio-audit/1 JSON. '
-            'Text and plan-pause checks remain unknown unless --transcript supplies '
-            'lixity-audio-transcript/1 word timings bound to this audio SHA-256. Does not run '
-            'recognition or establish spoken fidelity. FFmpeg is needed for compressed formats and '
-            'unsupported WAV encodings; no retained project files are written.'
+            'Compares WAV/FLAC/MP3 against required --plan (and optional --transcript for text/pause '
+            'alignment) without running speech recognition.'
         ),
         ('lixity audio-verify chapter-2.wav --plan chapter-2.timeline.json',
          'lixity audio-verify chapter-2.wav --plan chapter-2.timeline.json --transcript '
@@ -433,12 +389,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-direction': (
         'AUDIO.md#passage-direction',
         (
-            'inspect is the read-only default and returns passage anchors plus '
-            'source/settings/direction hashes. add requires --chapter, --line, and an instruction, '
-            'saved profile or pause; it resolves its own current snapshot and writes a new range. save '
-            'requires a direction JSON object; remove requires --id. save/remove require all three '
-            'observed --expected-* hashes. Writes update .lixity/audio-directions.json without editing '
-            'manuscript text. No synthesis runs.'
+            'inspect reads anchors/hashes; add writes a new range; save/remove update '
+            '.lixity/audio-directions.json with --expected-* hashes without editing prose or synthesizing.'
         ),
         ('lixity audio-direction inspect --project ./novel',
          "lixity audio-direction add --project ./novel --chapter 1 --line 5 --instruction 'Read calmly.'"),
@@ -446,11 +398,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'audio-migrate': (
         'AUDIO.md#audio-settings-upgrades-and-recovery',
         (
-            'Default preview prints JSON without writes. Schema switches are mutually exclusive and '
-            'cannot be combined with --replace/--instructions. Applying requires the reviewed snapshot '
-            'token plus a new ZIP path outside the project; it backs up configuration then updates '
-            'root-local audio settings. Backup contains configuration, not manuscripts or retained '
-            'voice/direction data. Changed inputs or migration choices invalidate the snapshot.'
+            'Previews schema migrations by default; --apply requires --expected-snapshot and an '
+            'external --backup ZIP before updating root-local audio settings.'
         ),
         ('lixity audio-migrate --project ./novel --to-schema-5',
          'lixity audio-migrate --project ./novel --to-schema-5 --apply --expected-snapshot REVIEWED_TOKEN '
@@ -480,22 +429,17 @@ def finish_command_help(parser: argparse.ArgumentParser, name: str) -> None:
         sections.append(textwrap.fill(notes, width=76, break_long_words=False, break_on_hyphens=False))
     if name in {"read-aloud", "audio-export-plan", "audio-direction"}:
         sections.append(textwrap.fill(
-            "VoiceDesign generates segments independently; role-specific instructions can change "
-            "the perceived voice. Compare short read-aloud --preview samples before a chapter render. "
-            "Base uses a saved reference but does not accept free-form direction. Neither model "
-            "guarantees speaker continuity. read-aloud --no-direction omits saved passage direction, range "
-            "voices and pauses; profile pronunciation rules, tempo and standard pauses remain active.",
+            "VoiceDesign renders segments separately and Base skips free-form direction; test short "
+            "read-aloud --preview takes before full chapter synthesis. --no-direction skips passage "
+            "cues/voices while keeping pronunciation and tempo rules.",
             width=76, break_long_words=False, break_on_hyphens=False))
     if name in {"read-aloud", "audio-export-plan"}:
         from .speech_profiles import QWEN_VOICES
 
         sections.append(textwrap.fill(
-            "qwen3 uses preset voices: " + ", ".join(QWEN_VOICES) + ". "
-            "Qwen lists no German-native preset; review pronunciation in a short preview. "
-            "qwen3-design uses a description; qwen3-base uses a saved reference. "
-            "IMS-Toucan supports reference voices with IPA and structured prosody; free-text "
-            "acting prompts are unsupported. Existing F5 profiles remain readable, but the "
-            "bundled F5 loader is unavailable. See the audio manual for engine-specific limits.",
+            "qwen3 presets: " + ", ".join(QWEN_VOICES) + " (none German-native). "
+            "IMS-Toucan supports reference voices, IPA and structured prosody; F5/Piper details live "
+            "in the audio manual.",
             width=76, break_long_words=False, break_on_hyphens=False))
     if parser.epilog:
         sections.append(parser.epilog)

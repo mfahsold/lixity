@@ -47,6 +47,132 @@ def _scene_hook(hook_type: Any, L: Callable[[str], str]) -> str:
     return L("hook_type_unknown")
 
 
+_TRANSITION_CUES = frozenset({"causal_adversative", "additive_temporal", "direct", "unavailable"})
+
+
+def _scene_transition(cue: Any, L: Callable[[str], str]) -> str:
+    key = str(cue or "unavailable")
+    if key not in _TRANSITION_CUES:
+        key = "unavailable"
+    return L(f"scene_transition_{key}")
+
+
+def _scene_evidence_target(scene_id: str) -> str:
+    parts = scene_id.split(":", 1)
+    if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+        return f"scene-evidence-{parts[0]}-{parts[1]}"
+    return "scenes"
+
+
+def _format_arc_question(
+    question: Mapping[str, Any], labels: Mapping[str, str] | None,
+    L: Callable[[str], str], N: Callable[[Any], str],
+) -> str:
+    kind = str(question.get("kind") or "")
+    vals = question.get("values") or {}
+    start = esc(str(question.get("start_id", "")))
+    end = esc(str(question.get("end_id", start)))
+    if kind == "plateau_run":
+        text = label(labels, "scene_arc_q_plateau").format(
+            start=start, end=end, count=int(vals.get("count", 0)),
+        )
+    elif kind == "additive_chain":
+        text = label(labels, "scene_arc_q_additive").format(
+            start=start, end=end, count=int(vals.get("count", 0)),
+        )
+    elif kind == "mid_momentum_dip":
+        quarter_key = str(vals.get("quarter", "q2"))
+        quarter_label = L(f"scene_arc_{quarter_key}") if quarter_key in {"q1", "q2", "q3", "q4"} else esc(quarter_key)
+        text = label(labels, "scene_arc_q_mid_dip").format(
+            quarter=quarter_label,
+            start=start,
+            end=end,
+            hook=N(vals.get("hook")),
+            edge_hook=N(vals.get("edge_hook")),
+            steady=int(vals.get("steady", 0)),
+            count=int(vals.get("count", 0)),
+        )
+    elif kind == "filter_heavy_scene":
+        text = label(labels, "scene_arc_q_filter").format(
+            start=start, filter=N(vals.get("filter")), sensory=N(vals.get("sensory")),
+        )
+    else:
+        return ""
+    anchor = str(question.get("anchor_id", ""))
+    target = _scene_evidence_target(anchor)
+    return (
+        f'<li>{esc(text)} '
+        f'<a class="ctl-link" href="#{esc(target)}" data-jump="#{esc(target)}">'
+        f'{esc(anchor)} · {L("scene_arc_open_scene")}</a></li>'
+    )
+
+
+def _scene_arc(
+    scenes: Mapping[str, Any], labels: Mapping[str, str] | None,
+    L: Callable[[str], str], N: Callable[[Any], str],
+) -> str:
+    quarters = scenes.get("arc_quarters") or []
+    questions = scenes.get("arc_questions") or []
+    if not quarters and not questions:
+        return ""
+    parts: list[str] = ['<div class="scene-arc">']
+    if quarters:
+        parts.append(
+            f'<h3 id="scene-arc-heading">{help_term(labels, "scene_arc", L("scene_arc_title"))}</h3>'
+            f'<p class="ctl-note">{L("scene_arc_hint")}</p>'
+            '<div class="scene-arc-grid">'
+        )
+        for q in quarters:
+            q_key = str(q.get("quarter", "q1"))
+            title = L(f"scene_arc_{q_key}") if q_key in {"q1", "q2", "q3", "q4"} else esc(q_key)
+            s_ch = int(q.get("start_chapter", 0))
+            e_ch = int(q.get("end_chapter", s_ch))
+            ch_span = (
+                f'{L("chapter")} {s_ch}'
+                if s_ch == e_ch
+                else f'{L("chapter")} {s_ch}–{e_ch}'
+            )
+            hook = q.get("mean_exit_hook_score")
+            hook_pct = max(0.0, min(100.0, float(hook) / 3.0 * 100.0)) if hook is not None else 0.0
+            turns = int(q.get("accelerating_scenes", 0)) + int(q.get("dialogue_surge_scenes", 0))
+            causal = int(q.get("causal_adversative", 0))
+            additive = int(q.get("additive_temporal", 0))
+            plateau_cnt = int(q.get("plateau_scenes", 0))
+            flagged_cls = " scene-arc-card--flagged" if plateau_cnt > 0 else ""
+            target = _scene_evidence_target(str(q.get("focus_scene_id") or q.get("start_id") or ""))
+            conn_line = (
+                f'{causal} {L("scene_transition_causal_adversative")} · '
+                f'{additive} {L("scene_transition_additive_temporal")}'
+            )
+            plateau_badge = (
+                f' <span class="badge badge-warn">{plateau_cnt} {L("scene_arc_plateau_count")}</span>'
+                if plateau_cnt > 0
+                else ""
+            )
+            parts.append(
+                f'<article class="scene-arc-card{flagged_cls}">'
+                f'<div class="scene-arc-head"><strong>{title}</strong>'
+                f'<span class="ctl-note">{esc(ch_span)}</span></div>'
+                '<div class="scene-track scene-arc-hook">'
+                f'<span class="scene-track-bar"><i style="--v:{hook_pct:.1f}%"></i></span>'
+                f'<span>{N(hook)}/3</span></div>'
+                f'<p class="ctl-note">{esc(conn_line)} · {turns} {L("scene_arc_turns")}{plateau_badge}</p>'
+                f'<p class="scene-arc-action"><a class="ctl-link" href="#{esc(target)}" data-jump="#{esc(target)}">'
+                f'{esc(str(q.get("focus_scene_id") or q.get("start_id") or ""))} · {L("scene_arc_open_scene")}</a></p>'
+                '</article>'
+            )
+        parts.append('</div>')
+    formatted_questions = [q_html for item in questions if (q_html := _format_arc_question(item, labels, L, N))]
+    if formatted_questions:
+        parts.append(
+            f'<details class="panel-disclosure scene-arc-questions" open="open">'
+            f'<summary>{L("scene_arc_questions_title")} ({len(formatted_questions)})</summary>'
+            f'<ul>{"".join(formatted_questions)}</ul></details>'
+        )
+    parts.append('</div>')
+    return "".join(parts)
+
+
 def _scene_methods(
     scenes: Mapping[str, Any], language_key: str, L: Callable[[str], str], N: Callable[[Any], str],
 ) -> str:
@@ -64,6 +190,27 @@ def _scene_methods(
                 summary_bits.append(f'{L("scene_" + side + "_hook")}: {", ".join(counts)}')
         if summary_bits:
             technical_notes.append(f'<p class="ctl-note">{" · ".join(summary_bits)}</p>')
+
+    tsum = scenes.get("transition_summary")
+    if isinstance(tsum, Mapping) and tsum.get("available"):
+        t_bits = [
+            f'{_scene_transition(key, L)}: {int(tsum.get(key, 0))}'
+            for key in ("causal_adversative", "additive_temporal", "direct")
+            if int(tsum.get(key, 0)) > 0
+        ]
+        if t_bits:
+            technical_notes.append(
+                f'<p class="ctl-note"><strong>{L("scene_transition")}:</strong> {" · ".join(t_bits)}</p>'
+            )
+        runs = tsum.get("additive_runs") or []
+        if runs:
+            run_bits = [
+                f'{esc(str(run.get("start_id", "")))}–{esc(str(run.get("end_id", "")))} ({int(run.get("scene_count", 0))})'
+                for run in runs
+            ]
+            technical_notes.append(
+                f'<p class="ctl-note"><strong>{L("scene_additive_runs")}:</strong> {" · ".join(run_bits)}</p>'
+            )
 
     plateaus = scenes.get("pacing_plateaus") or []
     if plateaus:
@@ -93,22 +240,45 @@ def _scene_overview(
 ) -> str:
     parts: list[str] = []
     asl_limit = max((item["features"].get("asl") or 0.0 for item in items), default=0.0) or 1.0
+    has_craft_cues = any(
+        item.get("exit_hook_score") is not None
+        or (item.get("transition_cue") not in (None, "unavailable"))
+        for item in items
+    )
+    craft_th = (
+        f'<th scope="col">{help_term(labels, "scene_transition", L("scene_transition"))} · '
+        f'{help_term(labels, "scene_hooks", L("scene_exit_score"))}</th>'
+        if has_craft_cues
+        else ""
+    )
     parts.append(
         table_wrap_start(label(labels, "panel_scenes"), extra_class="scene-overview")
         + f'<thead><tr><th scope="col">{L("scene_unit")}</th>'
         f'<th scope="col">{L("scene_quote_share")} {scene_claim(labels, 0)}</th>'
         f'<th scope="col">{L("scene_mean_words")} {scene_claim(labels, 0)}</th>'
+        f'{craft_th}'
         '</tr></thead><tbody>'
     )
     for item in items:
         dialog = item["features"].get("dialog_pct")
         asl = item["features"].get("asl") if item["sentences"] else None
         target = f'scene-evidence-{item["chapter"]}-{item["scene"]}'
+        craft_td = ""
+        if has_craft_cues:
+            pills: list[str] = []
+            cue = item.get("transition_cue")
+            if cue and cue != "unavailable":
+                cls = "badge-warn" if cue == "additive_temporal" else "badge-neutral"
+                pills.append(f'<span class="badge {cls}">{_scene_transition(cue, L)}</span>')
+            hook_score = item.get("exit_hook_score")
+            if hook_score is not None:
+                pills.append(f'<span class="badge badge-neutral">{int(hook_score)}/3</span>')
+            craft_td = f'<td class="scene-craft-cell">{" ".join(pills) if pills else "–"}</td>'
         parts.append(
             f'<tr data-scene-row="{esc(item["id"])}"><th scope="row"><a href="#{esc(target)}" data-jump="#{esc(target)}">'
             f'{esc(item["chapter_title"])} · {L("scene_unit")} {item["scene"]}'
             f'</a></th><td class="num">{scene_track(dialog, 100, "—" if dialog is None else P(dialog))}</td>'
-            f'<td class="num">{scene_track(asl, asl_limit, N(asl))}</td></tr>'
+            f'<td class="num">{scene_track(asl, asl_limit, N(asl))}</td>{craft_td}</tr>'
         )
     parts.append('</tbody></table></div>')
     return "".join(parts)
@@ -121,6 +291,10 @@ def _scene_cues(
         f'{L("scene_" + side + "_hook")}: {_scene_hook(item[side + "_hook_type"], L)}'
         for side in ("entry", "exit") if item.get(side + "_hook_type")
     ]
+    if item.get("exit_hook_score") is not None:
+        metadata.append(f'{L("scene_exit_score")}: {int(item["exit_hook_score"])}/3')
+    if item.get("transition_cue") not in (None, "unavailable"):
+        metadata.append(f'{L("scene_transition")}: {_scene_transition(item["transition_cue"], L)}')
     metadata.extend(
         f'{L("scene_" + key)}: {N(item[key])}'
         for key in ("filter_per_1000", "sensory_per_1000") if item.get(key) is not None
@@ -278,6 +452,7 @@ def render_scenes_panel(
     # Keep comparisons visible, with one reversible catalogue for the detailed
     # tables rather than a second full list of scene summaries in the overview.
     if items:
+        parts.append(_scene_arc(scenes, labels, L, N))
         parts.append(_scene_overview(items, labels, L, N, _P))
         parts.append(_scene_measurements(scenes, labels, language_key, L, N))
     if rehearsal:

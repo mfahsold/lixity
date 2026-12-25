@@ -8,6 +8,7 @@ from typing import Any, TypedDict
 
 from .analyzer import CorpusAnalyzer
 from .diversity import MIN_TOKENS_LD
+from .dramaturgy import classify_opening_connector, compute_story_arc, summarize_transitions
 from .filter_cues import FilterMatcher
 from .language import compile_word_pattern, resolve_language
 from .markdown_parser import split_chapters, split_scenes
@@ -509,6 +510,9 @@ def scene_report(
             asl_shift, dialogue_shift, scene_dynamic, within_scene = _intra_scene_dynamics(
                 scene, scene_sentences, measured.words, word_re,
             )
+            transition_cue = classify_opening_connector(
+                scene.text, scene_sentences, scene.analysis.spans, resolved.key,
+            )
             entry_counts[entry_hook_type] = entry_counts.get(entry_hook_type, 0) + 1
             exit_counts[exit_hook_type] = exit_counts.get(exit_hook_type, 0) + 1
             item_dict: dict[str, Any] = {
@@ -519,6 +523,7 @@ def scene_report(
                 "entry_hook_type": entry_hook_type,
                 "exit_hook_type": exit_hook_type,
                 "exit_hook_score": exit_hook_score,
+                "transition_cue": transition_cue,
                 "asl_shift": asl_shift,
                 "dialogue_shift": dialogue_shift,
                 "scene_dynamic": scene_dynamic,
@@ -574,6 +579,13 @@ def scene_report(
                 "n": len(values), "median": centre,
                 "mad": mad(values, centre) if centre is not None else None,
             }
+    plateaus = _detect_pacing_plateaus(items)
+    transition_summary = summarize_transitions(items)
+    arc_quarters, arc_questions = compute_story_arc(
+        items,
+        plateaus=plateaus,
+        additive_runs=transition_summary["additive_runs"],
+    )
     report: dict[str, Any] = {"items": items, "baselines": baselines, "explicit_scene_breaks": breaks,
               "scenes_are_chapters": breaks == 0,
               "quote_block_limits": {"short_max_words": config.short_turn_max_words,
@@ -582,7 +594,10 @@ def scene_report(
                                       "asl_delta_words": _INTRA_SCENE_ASL_DELTA_WORDS,
                                       "quote_delta_pp": _INTRA_SCENE_QUOTE_DELTA_PP},
               "hook_distribution": {"entry": entry_counts, "exit": exit_counts},
-              "pacing_plateaus": _detect_pacing_plateaus(items),
+              "pacing_plateaus": plateaus,
+              "transition_summary": transition_summary,
+              "arc_quarters": arc_quarters,
+              "arc_questions": arc_questions,
               "implicit_breaks": implicit_breaks,
               "baseline_scope": "explicit register assignments within this manuscript only",
               "uncertainty_scope": "approximate core standard errors; no validated reliability or quality score"}

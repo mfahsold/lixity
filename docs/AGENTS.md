@@ -290,8 +290,10 @@ The archive audit reads the project explicitly named in its request.
 - `lixity_pacing`: Sentence-length rhythm, variation, `rhythm_profile` (`asl_cv`, `asl_iqr`, `length_entropy`, `normalized_entropy`, `bucket_shares`), sticky sentences, and narrative pacing (accepts optional `genre` corridor).
 - `lixity_scenes`: Measured scene units in manuscript order with sentence and
   quotation counts, quotation-block length classes, descriptive within-scene
-  changes and support, entry/exit cues, `implicit_breaks` and `pacing_plateaus`.
-  The tool reads text, independently of the project's author-intent records.
+  changes and support, opening transitions (`transition_cue`, `transition_summary`),
+  4-quarter narrative arcs (`arc_quarters`, `arc_questions`), entry/exit cues,
+  `implicit_breaks` and `pacing_plateaus`. The tool reads text, independently
+  of the project's author-intent records.
   [Scene measurements](METHODS.md#scene-evidence-and-dramaturgical-rehearsal)
 - `lixity_corridors`: List or evaluate optional non-prescriptive genre reference corridors (`crime_thriller`, `literary`, `romance`, `speculative`).
 - `lixity_dialogue`: Dialogue share, speaker cadence, dialogue tag density, adverbial tags (`adverbial_tags`, `adverbial_tag_pct`), `indirect_speech` (`indirect_speech`, `indirect_speech_per_1000`), `voice_separation` (dialogue vs. narrative prose), and `character_interactions` (`pairs`, `turn_dominance`).
@@ -900,7 +902,11 @@ deterministic proxies, with the following scope and availability rules.
   `sensory_per_1000`, and
   `scenes.hook_distribution` (`{"entry": {...}, "exit": {...}}`),
   `scenes.pacing_plateaus` (`[{start_id, end_id, scene_count, mean_asl, reason}]`
-  with `reason` `"low_exit_hooks"` or `"flat_pacing"`), `scenes.implicit_breaks`
+  with `reason` `"low_exit_hooks"` or `"flat_pacing"`), `scenes.transition_summary`
+  (`{available, total, causal_adversative, additive_temporal, direct, unavailable, additive_runs}`
+  plus per-scene `transition_cue`), `scenes.arc_quarters` (4 word-balanced quarter summaries
+  when `>= 4` scenes exist), `scenes.arc_questions` (up to 5 non-prescriptive review prompts),
+  `scenes.implicit_breaks`
   (`[{chapter, scene, paragraph_index, cue_type, cohesion_similarity, snippet}]`
   with `cue_type` in `{"time", "place", "character", "cohesion_drop"}` or
   `+`-joined combinations e.g. `"time+cohesion_drop"`, and `cohesion_similarity`

@@ -341,6 +341,7 @@ CATALOG_BINDINGS: dict[str, str] = {
     "item_toggle_theme": "cmd_toggle_theme_title",
     "item_teleprompter": "cmd_audio_teleprompter_title",
     "item_export_pdf": "cmd_export_pdf_title",
+    "item_metric_guide": "cmd_metric_guide_title",
 }
 
 

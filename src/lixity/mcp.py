@@ -51,9 +51,11 @@ _PACING_DESCRIPTION = (
 )
 _SCENES_DESCRIPTION = (
     "Scene-level measurements, entry/exit hook classification (dialogue/action/reflection/question), "
+    "opening discourse transition (transition_cue: causal_adversative/additive_temporal/direct/unavailable), "
     "hook distribution, within-scene changes in words per sentence and quoted-word share "
     "(asl_shift, dialogue_shift, within_scene, legacy scene_dynamic), and quote_blocks by word length "
-    "using the reported quote_block_limits. Also includes filter_per_1000, sensory_per_1000, corpus pacing_plateaus "
+    "using the reported quote_block_limits. Also includes filter_per_1000, sensory_per_1000, corpus pacing_plateaus, "
+    "transition_summary (with additive_runs), 4-quarter arc_quarters, non-prescriptive arc_questions "
     "and heuristic implicit_breaks. Measured scenes follow manuscript order. These fields describe text and its "
     "recognized quotation boundaries. They do not establish story time, speakers or reader effects."
 )

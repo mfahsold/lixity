@@ -18,6 +18,69 @@
     return (document.body && document.body.dataset && document.body.dataset.api) || "/api";
   }
 
+  async function openMetricGuide(hashFragment, fallbackTitle) {
+    var guide = document.body && document.body.dataset ? document.body.dataset.metricGuide : "";
+    if (!guide) return false;
+    var targetHash = hashFragment && String(hashFragment).startsWith("#") ? String(hashFragment) : "#" + (hashFragment || "topics");
+    var base = new URL(guide, location.href);
+    if (!window.lixityDesktop) {
+      window.open(base.href + targetHash, "_blank", "noopener");
+      return true;
+    }
+    var dialog = document.createElement("dialog");
+    dialog.className = "lixity-modal";
+    var titleText = fallbackTitle || label("cmd_metric_guide_title", "Measurement & Craft Reference");
+    dialog.setAttribute("aria-label", titleText);
+    dialog.innerHTML = '<div class="modal-card"><div class="modal-header"><h2></h2><button class="modal-close" type="button">×</button></div><div class="modal-body" role="status"></div></div>';
+    var heading = dialog.querySelector("h2");
+    heading.textContent = titleText;
+    var close = dialog.querySelector("button");
+    close.setAttribute("aria-label", label("modal_close", "Close"));
+    close.onclick = function () { dialog.close(); };
+    dialog.addEventListener("close", function () { dialog.remove(); }, {once: true});
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    var body = dialog.querySelector(".modal-body");
+    body.textContent = "…";
+    try {
+      var response = await window.LixityComponents.request(base.href);
+      if (!response.ok) throw new Error(String(response.status));
+      var doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      var sectionId = targetHash.slice(1);
+      var section = doc.getElementById(sectionId);
+      if (!section) throw new Error(targetHash);
+      body.replaceChildren();
+      if (sectionId === "topics") {
+        doc.querySelectorAll("main > section").forEach(function (sec) {
+          var h2 = sec.querySelector("h2");
+          if (h2) {
+            var secHead = document.createElement("h3");
+            secHead.textContent = h2.textContent;
+            body.appendChild(secHead);
+          }
+          sec.querySelectorAll("dt, p").forEach(function (item) {
+            var el = document.createElement(item.matches("dt") ? "strong" : "p");
+            el.textContent = item.textContent;
+            body.appendChild(el);
+          });
+        });
+      } else {
+        var title = section.querySelector("h2, h3, dt");
+        if (title) heading.textContent = title.textContent;
+        section.querySelectorAll("h3, dt, p, li").forEach(function (item) {
+          if (item === title) return;
+          var line = document.createElement(item.matches("dt,h3") ? "h3" : "p");
+          line.textContent = item.textContent;
+          body.appendChild(line);
+        });
+      }
+      return true;
+    } catch (error) {
+      body.textContent = label("error", "Error") + ": " + error.message;
+      return false;
+    }
+  }
+
   // Workspace guides use the desktop session cookie and project-specific settings.
   // Keep them in the authenticated window, including links rendered after startup.
   document.addEventListener("click", async function (event) {
@@ -28,38 +91,7 @@
     var base = new URL(guide, location.href);
     if (url.origin !== location.origin || url.pathname !== base.pathname || !url.hash) return;
     event.preventDefault();
-    var dialog = document.createElement("dialog");
-    dialog.className = "lixity-modal";
-    dialog.setAttribute("aria-label", link.textContent.trim());
-    dialog.innerHTML = '<div class="modal-card"><div class="modal-header"><h2></h2><button class="modal-close" type="button">×</button></div><div class="modal-body" role="status"></div></div>';
-    var heading = dialog.querySelector("h2");
-    heading.textContent = link.textContent.trim();
-    var close = dialog.querySelector("button");
-    close.setAttribute("aria-label", label("modal_close", "Close"));
-    close.onclick = function () { dialog.close(); };
-    dialog.addEventListener("close", function () { dialog.remove(); }, {once:true});
-    document.body.appendChild(dialog);
-    dialog.showModal();
-    var body = dialog.querySelector(".modal-body");
-    body.textContent = "…";
-    try {
-      var response = await window.LixityComponents.request(base.href);
-      if (!response.ok) throw new Error(String(response.status));
-      var doc = new DOMParser().parseFromString(await response.text(), "text/html");
-      var section = doc.getElementById(url.hash.slice(1));
-      if (!section) throw new Error(url.hash);
-      var title = section.querySelector("h2, h3, dt");
-      if (title) heading.textContent = title.textContent;
-      body.replaceChildren();
-      section.querySelectorAll("h3, dt, p, li").forEach(function (item) {
-        if (item === title) return;
-        var line = document.createElement(item.matches("dt,h3") ? "h3" : "p");
-        line.textContent = item.textContent;
-        body.appendChild(line);
-      });
-    } catch (error) {
-      body.textContent = label("error", "Error") + ": " + error.message;
-    }
+    openMetricGuide(url.hash, link.textContent.trim());
   });
 
   var statusDialog = null;
@@ -339,6 +371,9 @@
       case "help-check-updates":
         checkForUpdates();
         break;
+      case "help-metric-reference":
+        openMetricGuide("#topics");
+        break;
       default:
         break;
     }
@@ -579,6 +614,7 @@
 
   window.LixityDesktopBridge = Object.freeze({
     openSystemStatus: openSystemStatus,
+    openMetricGuide: openMetricGuide,
     checkForUpdates: checkForUpdates,
     openPath: openPath,
     handleMenuAction: handleMenuAction,

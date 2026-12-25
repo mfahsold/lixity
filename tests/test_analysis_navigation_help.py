@@ -170,3 +170,25 @@ def test_tense_summary_names_both_tenses_only_for_a_switch(language):
         assert expected in tense_summary(paragraph, labels)
         paragraph.switch = False
         assert tense_summary(paragraph, labels) == labels["reading_tense_mixed"]
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr", "es", "it", "pt", "nl"])
+def test_metric_reference_explains_dramaturgical_scene_concepts(language):
+    labels = get_language_profile(language).labels
+    rendered = metric_reference_document(language)
+    body = rendered.split("<body>", 1)[1].split("</body>", 1)[0]
+    root = ElementTree.fromstring(body)  # noqa: S314
+    scenes = root.find("./section[@id='scenes']")
+    assert scenes is not None
+    entries = {item.attrib["id"]: "".join(item.itertext()) for item in scenes.findall("./dl/div")}
+    for key in (
+        "measure-scene_transition",
+        "measure-scene_hooks",
+        "measure-scene_dynamic",
+        "measure-pacing_plateaus",
+        "measure-implicit_breaks",
+        "measure-scene_arc",
+    ):
+        assert key in entries
+        assert entries[key].strip()
+    assert labels["scene_arc_hint"] in "".join(scenes.itertext())

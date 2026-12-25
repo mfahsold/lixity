@@ -5,6 +5,21 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Add opening discourse connector classification (`causal_adversative`,
+  `additive_temporal`, `direct`, `unavailable` on `generic`), consecutive
+  additive opening chain detection (`additive_runs`), word-balanced four-quarter
+  narrative arc summaries (`arc_quarters`), and non-prescriptive editorial
+  review prompts (`arc_questions`) in `scenes` and CLI/MCP payloads.
+- Surface four-quarter narrative arc cards, editorial prompts, transition
+  badges, open-thread / setup-to-payoff balance filtering in L3 Scene Rehearsal,
+  an expanded seven-language metric & craft glossary (`scenes` entries plus
+  metric/threshold review notes and draft-review hints), Command Palette / Desktop Help
+  access to the offline reference modal, a Rich `lixity scenes --arc` view, and annotated
+  dramaturgical metadata in `lixity canvas` exports.
+- Tighten inline UI tooltips, panel guidance, and CLI `--help` text across all
+  seven languages to concise one-sentence summaries linked to the offline
+  metric reference guide (`metric_reference`) and user manuals.
+
 ## [0.9.8] - 2026-12-24
 
 - Add optional local Pokka 1.0 narration on Apple Silicon. Preview passages

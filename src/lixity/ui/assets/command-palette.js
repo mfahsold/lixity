@@ -254,6 +254,22 @@
         icon: "table"
       }
     ];
+    if (document.body && document.body.dataset && document.body.dataset.metricGuide) {
+      commands.push({
+        id: "open-metric-guide",
+        category: catAnalysis,
+        title: cmdText("cmd_metric_guide_title", "Measurement & Craft Reference"),
+        subtitle: cmdText("cmd_metric_guide_sub", "Open offline definitions, dramaturgical hints and project cutoffs"),
+        icon: "help-circle",
+        action: function () {
+          if (window.LixityDesktopBridge && typeof window.LixityDesktopBridge.openMetricGuide === "function") {
+            window.LixityDesktopBridge.openMetricGuide("#scenes");
+          } else {
+            window.open(document.body.dataset.metricGuide + "#scenes", "_blank", "noopener");
+          }
+        }
+      });
+    }
     if (typeof scrollAndFlash === "function") {
       analysisSections.forEach(function(command) {
         var target = document.getElementById(command.target);

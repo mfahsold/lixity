@@ -2059,6 +2059,28 @@ they do not estimate literary quality or a reader's experienced immersion.
   `indirect_speech_per_1000` (2 decimals) alongside `words`, `sentences`, `asl`,
   `asl_cv`, `dialogue_ratio`, `mattr`, `flags_count`, and `chapter_deltas`.
   Exposed via `lixity diff` and the read-only `revision_diff` MCP tool.
+- **Opening discourse connectors & narrative-arc quarters (`dramaturgy.py`, `scenes.py`):**
+  `classify_opening_connector()` inspects the first non-quoted narrative sentence
+  of each scene (`sentence_spans[0]` not overlapping recognized `quote_spans`) across
+  all seven curated languages (`de`, `en`, `fr`, `es`, `it`, `pt`, `nl`; returning
+  `"unavailable"` for `"generic"` or empty units and `"direct"` for quotation-first
+  openings). Clause-initial connectives classify each scene opening into
+  `"causal_adversative"` (*because, therefore, but, yet, however, instead, despite,
+  although* / *weil, deshalb, aber, doch, jedoch, trotzdem, stattdessen*, etc.),
+  `"additive_temporal"` (*and then, then, next, later, afterwards, meanwhile, the
+  next morning* / *und dann, dann, danach, später, unterdessen*, etc.), or `"direct"`.
+  `summarize_transitions()` aggregates counts and detects `additive_runs` (`>= 3`
+  consecutive `"additive_temporal"` openings). When at least 4 measurable scenes exist,
+  `compute_story_arc()` partitions them into 4 contiguous word-balanced quarters
+  (`q1..q4`), aggregating word-weighted `mean_asl`, `dialogue_pct`, `mean_exit_hook_score`,
+  connector counts, dynamic turn counts (`accelerating`, `dialogue_surge`, `steady`),
+  `plateau_scenes` (scenes in `pacing_plateaus` or `additive_runs`), and emitting up to 5
+  non-prescriptive structured `arc_questions` (`plateau_run`, `additive_chain`,
+  `mid_momentum_dip` when Q2/Q3 drops by `>= 0.5` closing-hook points below book edges with
+  majority steady or plateau scenes, and `filter_heavy_scene` when `words >= 120` and
+  `filter_per_1000 >= 15.0` exceeds `1.5 * sensory_per_1000`). Motivated by
+  narrative-arc pacing curves (Boyd et al., *Science Advances* 2020) and discourse
+  coherence frameworks.
 
 ### Scene evidence and dramaturgical rehearsal
 

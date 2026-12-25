@@ -226,52 +226,52 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <div class="section-title"><h2 id="heading-measurements">Medidas do manuscrito</h2><a class="topics" href="#topics">Todos os temas</a></div>
 <p>Estas fórmulas descrevem a diversidade do vocabulário de formas diferentes. Compara capítulos com extensão e voz narrativa semelhantes.</p>
 <dl>
-<div id="measure-words"><dt>Palavras analisadas</dt><dd><p>Palavras da prosa analisada, incluindo preâmbulo, listas e citações em bloco. Os perfis de parágrafo podem abranger menos texto.</p></dd></div>
-<div id="measure-asl"><dt>Média de palavras por frase</dt><dd><p>Média de palavras por frase detetada. Descreve o comprimento, não o suspense nem o ritmo narrativo.</p><p>Uma frase com 8 palavras e outra com 16 dão uma média de 12 palavras por frase. A distribuição também mostra com que frequência aparecem frases curtas e longas.</p></dd></div>
-<div id="measure-ttr"><dt>TTR</dt><dd><p>Formas de palavras distintas divididas pelas palavras contadas. A proporção tende a baixar em passagens longas; comparar comprimentos e temas semelhantes.</p></dd></div>
-<div id="measure-yules"><dt>Yule’s K</dt><dd><p>K maior = maior domínio das formas frequentes; K = 0 se cada forma aparece uma vez. Comprimento e contexto afetam a comparação; não é uma nota de qualidade.</p></dd></div>
-<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Proporção esperada de formas de palavra diferentes em uma seleção de 42 palavras: 0,5 significa 21 formas diferentes em média. Cálculo exato, sem simular amostras. O tema e a forma de contar as palavras ainda influenciam as comparações.</p><p>HD-D, MTLD e Maas precisam de pelo menos 100 palavras contadas. MATTR precisa de uma janela completa de 50 palavras. Se faltar um valor, a comparação fica em aberto. Relê um trecho comparável antes de tirar conclusões.</p></dd></div>
-<div id="measure-guiraud_r"><dt><span id="measure-guiraud"></span>Guiraud R</dt><dd><p>Formas de palavra diferentes divididas pela raiz quadrada do número de palavras (V/√N). O mesmo vocabulário dá um valor menor em uma passagem mais longa; compare comprimentos e temas semelhantes.</p></dd></div>
-<div id="measure-mtld"><dt>MTLD</dt><dd><p>Estima o comprimento das sequências até que formas repetidas reduzam a proporção de variedade a 0,72 ou menos, com a média das duas direções de leitura. A última sequência incompleta conta proporcionalmente; um valor maior indica sequências variadas mais longas. O mínimo de 100 palavras não garante a confiabilidade.</p></dd></div>
-<div id="measure-mattr"><dt>MATTR</dt><dd><p>Proporção média de formas de palavra diferentes em janelas sobrepostas de 50 palavras. Um valor maior indica mais formas por janela; as comparações exigem o mesmo tamanho de janela e temas comparáveis.</p></dd></div>
-<div id="measure-maas_a2"><dt><span id="measure-maas"></span>Maas a²</dt><dd><p>Relaciona o tamanho do vocabulário com o comprimento do texto. Segundo esta fórmula, valores menores indicam menos concentração em formas de palavra repetidas; compare contextos textuais semelhantes. Indisponível para textos curtos.</p></dd></div>
-<div id="measure-flesch"><dt>Flesch</dt><dd><p>Fórmula do idioma com palavras por frase e sílabas estimadas por palavra. Maior = leitura mais fácil no modelo; não avalia qualidade nem compreensão.</p><p>Se o valor de Flesch baixar, verifica se as frases ficaram mais longas ou se as palavras têm mais sílabas. Nomes próprios e termos técnicos podem alterar a estimativa.</p></dd></div>
-<div id="measure-lix"><dt>LIX</dt><dd><p>Comprimento médio das frases mais percentagem de palavras com mais de 6 caracteres. Maior = frases ou palavras mais longas; não indica idade nem qualidade.</p><p>Se o LIX subir, compara o comprimento das frases e a proporção de palavras longas. Relê o trecho para perceber que palavras longas são úteis.</p></dd></div>
-<div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Palavras longas</dt><dd><p>Proporção de palavras contadas acima do limite configurado de palavras longas. É um componente de LIX, não a pontuação LIX. O comprimento não demonstra dificuldade nem qualidade.</p></dd></div>
+<div id="measure-words"><dt>Palavras analisadas</dt><dd><p>Palavras de prosa contadas (inclui preâmbulo, listas e citações). Ver guia.</p></dd></div>
+<div id="measure-asl"><dt>Média de palavras por frase</dt><dd><p>Média de palavras por frase; lê dois parágrafos em voz alta. Ver guia.</p><p>Uma frase com 8 palavras e outra com 16 dão uma média de 12 palavras por frase. A distribuição também mostra com que frequência aparecem frases curtas e longas.</p></dd></div>
+<div id="measure-ttr"><dt>TTR</dt><dd><p>Formas distintas divididas pelo total de palavras (depende da extensão). Ver guia.</p><p>A razão V/N diminui com o tamanho do texto; compara trechos de extensão semelhante.</p></dd></div>
+<div id="measure-yules"><dt>Yule’s K</dt><dd><p>K maior = mais peso de palavras frequentes; revê motivos intencionais. Ver guia.</p><p>Yule’s K mede o domínio de palavras repetidas (0 = sem repetições); motivos intencionais elevam K.</p></dd></div>
+<div id="measure-hd_d"><dt>HD-D</dt><dd><p>Variedade esperada em amostra de 42 palavras (0,5 ≈ 21 formas). Detalhes no guia.</p><p>HD-D, MTLD e Maas precisam de pelo menos 100 palavras contadas. MATTR precisa de uma janela completa de 50 palavras. Se faltar um valor, a comparação fica em aberto. Relê um trecho comparável antes de tirar conclusões.</p></dd></div>
+<div id="measure-guiraud_r"><dt><span id="measure-guiraud"></span>Guiraud R</dt><dd><p>Formas distintas divididas por √N; compara trechos de extensão semelhante. Ver guia.</p><p>V / √N reduz o viés de extensão face ao TTR; para extensões muito distintas prefere MATTR ou MTLD.</p></dd></div>
+<div id="measure-mtld"><dt>MTLD</dt><dd><p>Trecho médio até a taxa cair a 0,72; maior = vocabulário mais variado. Ver guia.</p><p>Extensão média antes de o TTR descer a 0,72 (≥ 100 palavras), estável entre capítulos.</p></dd></div>
+<div id="measure-mattr"><dt>MATTR</dt><dd><p>Variedade lexical média em janelas móveis de 50 palavras. Ver guia.</p><p>Média de TTR em janelas móveis de 50 palavras, independente do comprimento do capítulo.</p></dd></div>
+<div id="measure-maas_a2"><dt><span id="measure-maas"></span>Maas a²</dt><dd><p>Relaciona vocabulário e extensão; menor = uso mais variado das palavras. Ver guia.</p><p>Escala logarítmica de diversidade lexical; valores menores indicam vocabulário mais variado.</p></dd></div>
+<div id="measure-flesch"><dt>Flesch</dt><dd><p>Frases curtas e menos sílabas sobem o índice; não mede compreensão. Ver guia.</p><p>Se o valor de Flesch baixar, verifica se as frases ficaram mais longas ou se as palavras têm mais sílabas. Nomes próprios e termos técnicos podem alterar a estimativa.</p></dd></div>
+<div id="measure-lix"><dt>LIX</dt><dd><p>Soma comprimento de frase e palavras com &gt; 6 letras. Ouve o trecho em voz alta.</p><p>Se o LIX subir, compara o comprimento das frases e a proporção de palavras longas. Relê o trecho para perceber que palavras longas são úteis.</p></dd></div>
+<div id="measure-long_word_pct"><dt><span id="measure-long_words"></span>Palavras longas</dt><dd><p>Fração de palavras longas (&gt; limite); ouve jargões e termos compostos.</p><p>Fração de palavras com mais de 6 letras; termos técnicos ou nomes elevam a taxa.</p></dd></div>
 </dl>
 </section>
 <section id="flags" aria-labelledby="heading-flags" tabindex="-1">
 <div class="section-title"><h2 id="heading-flags">Indícios de tempo verbal</h2><a class="topics" href="#topics">Todos os temas</a></div>
-<p>O Lixity assinala os parágrafos que atingem ou ultrapassam o nível escolhido por uma mistura de tempos verbais no parágrafo ou uma mudança em relação ao anterior.</p>
+<p>Parágrafos com mistura ou troca de tempo neste nível; confere o parágrafo anterior.</p>
 <p>Relê a frase que contém o indício. Muda a voz, alguém se lembra de algo ou a ação passa para outro momento?</p>
 <dl>
 <div id="measure-tense_cue"><dt>Contagens e comparação</dt><dd><p>Um indício pode abranger várias palavras. A regra predefinida do inglês conta «has arrived» uma vez como passado, mesmo que a chegada tenha efeitos no presente. O agrupamento e a classificação podem variar com o método.</p></dd></div>
-<div id="measure-chapter_tense"><dt>Que tempo predomina?</dt><dd><p>Com menos de 2 indícios, a classificação é neutra. Nos outros casos, predomina o tempo que ultrapassa 60%. Se nenhum ultrapassar esse valor, a classificação é «misto».</p><p>A mistura de tempos no parágrafo tem limiares próprios. Podem ser atingidos mesmo quando um tempo predomina.</p></dd></div>
+<div id="measure-chapter_tense"><dt>Que tempo predomina?</dt><dd><p>Predomina acima de 60% com ≥ 2 indícios; senão «misto» (&lt; 2: «neutro»). Ver guia.</p><p>A mistura num parágrafo usa limiares próprios, separados do tempo do capítulo. Ver guia.</p></dd></div>
 <div id="measure-tense_mix"><dt>Qual é o limiar de mistura predefinido?</dt><dd><p>Para haver mistura, cada tempo precisa de pelo menos 2 indícios e de pelo menos 25% do total.</p><p>Com 9 indícios de presente e 3 de passado, predomina o presente. O passado atinge exatamente os 25 % necessários. Com 9 e 2, fica abaixo do limiar. Este cálculo usa as contagens atuais.</p></dd></div>
 <div id="measure-tense_quotes"><dt>Citações</dt><dd><p>O limiar também é atingido fora das citações reconhecidas? Se os limites forem incertos e as contagens possíveis derem respostas diferentes, a questão fica em aberto. A comparação fica indisponível se faltarem dados ou se a regra não a permitir.</p><p>As citações incluem o discurso direto assinalado. A comparação inclui as orações subordinadas. A prioridade de revisão mantém-se.</p></dd></div>
 <div id="measure-tense_switch"><dt>Mostrar o parágrafo anterior</dt><dd><p>Há uma mudança quando o tempo predominante passa do presente ao passado ou vice-versa entre dois parágrafos consecutivos do mesmo capítulo. Um separador de cenas, uma citação em bloco ou outro bloco intermédio interrompe a ligação direta. A mudança pode continuar a contar. A comparação recomeça em cada capítulo.</p></dd></div>
-<div id="measure-severity"><dt>Que trechos são assinalados?</dt><dd><p>O nível 0 indica que não se detetou mudança nem mistura. Os níveis de 1 a 3 indicam a prioridade de revisão. A análise predefinida do inglês também considera citações e orações subordinadas. Cabe-te decidir se a mudança faz sentido.</p><p>O limiar 1 mostra todos os avisos de tempo verbal. O limiar predefinido 2 mostra os níveis 2 e 3. Escolhe 3 para ver apenas os de maior prioridade.</p></dd></div>
-<div id="measure-tense_chapters"><dt>Capítulos com indícios de tempo verbal</dt><dd><p>Mostra todos os parágrafos dos capítulos com indícios de tempo verbal. Filtre os indícios na lista de revisão da vista geral da análise.</p></dd></div>
-<div id="measure-tense_reason"><dt>Motivo ou contexto</dt><dd><p>Os filtros afetam apenas esta lista. Um parágrafo pode corresponder a vários motivos. As revisões pendentes incluem indícios por rever, revisões adiadas e decisões desatualizadas.</p></dd></div>
+<div id="measure-severity"><dt>Que trechos são assinalados?</dt><dd><p>Nível 0 limpo; 1–3 priorizam misturas ou trocas de tempo. Ver guia.</p><p>1 mostra tudo; 2 (padrão) os níveis 2–3; 3 só a prioridade máxima.</p></dd></div>
+<div id="measure-tense_chapters"><dt>Capítulos com indícios de tempo verbal</dt><dd><p>Mostra capítulos com indícios de tempo (ajusta no Resumo).</p></dd></div>
+<div id="measure-tense_reason"><dt>Motivo ou contexto</dt><dd><p>Os filtros limitam só esta lista (Pendentes = abertos, adiados e desatualizados).</p></dd></div>
 <div id="measure-tense_position"><dt>Mostrar indícios</dt><dd><p>O filtro altera apenas a lista. As contagens e comparações abrangem todo o parágrafo.</p></dd></div>
 <div id="measure-tense_decision"><dt>Abrir decisão de revisão</dt><dd><p>Com «Mantido de propósito» registas uma escolha deliberada e com «Alterado por mim» uma alteração que já fizeste. Ambas as decisões deixam o manuscrito intacto. «Revisar depois» mantém o trecho por rever.</p></dd></div>
 </dl>
 </section>
 <section id="pacing" aria-labelledby="heading-pacing" tabindex="-1">
 <div class="section-title"><h2 id="heading-pacing">Ritmo das frases</h2><a class="topics" href="#topics">Todos os temas</a></div>
-<p>Quanto mais longa for a barra, mais longas são as frases em média. Abra dois capítulos com barras de comprimentos diferentes e leia um parágrafo de cada um em voz alta. Como afetam o ritmo o diálogo, a ação e as mudanças de parágrafo?</p>
+<p>Barras mais longas = frases mais longas; lê dois capítulos em voz alta. Ver guia.</p>
 <dl>
-<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Variação no tamanho das frases</dt><dd><p>Variação do comprimento das frases face à média. 0 = comprimentos iguais; maior = mais variação. Não é uma nota de qualidade.</p><p>Dois trechos com o mesmo comprimento médio de frase podem ter ritmos diferentes. Vê na distribuição a frequência das frases curtas. Lê o trecho pela ordem do texto para ouvir as sequências e transições.</p></dd></div>
+<div id="measure-sentence_cv"><dt><span id="measure-cv"></span>Variação no tamanho das frases</dt><dd><p>Variação do comprimento das frases (0 = uniforme; maior = contraste). Ver guia.</p><p>Dois trechos com o mesmo comprimento médio de frase podem ter ritmos diferentes. Vê na distribuição a frequência das frases curtas, em especial nos capítulos do meio. Lê o trecho pela ordem do texto para ouvir as sequências e transições.</p></dd></div>
 <div id="measure-pacing_cohesion"><dt>Retomada entre frases vizinhas</dt><dd><p>Proporção de pares de frases consecutivas no mesmo parágrafo que partilham pelo menos uma palavra de conteúdo.</p></dd></div>
-<div id="measure-pacing_monotony"><dt>Inícios de frase repetidos</dt><dd><p>Número de sequências em que 3 ou mais frases consecutivas do mesmo parágrafo começam com a mesma palavra. Sinaliza possíveis anáforas intencionais ou repetição involuntária no início das frases.</p></dd></div>
-<div id="measure-pacing_hook"><dt>Indícios de fechamento (regra)</dt><dd><p>Heurística de 0 a 3: um ponto por frase final de 1–8 palavras, terminação em ?, ! ou … e fala citada detectada. Não é uma medida validada de suspense ou qualidade.</p></dd></div>
-<div id="measure-start_entropy"><dt>Entropia de inícios</dt><dd><p>Variedade da primeira palavra contada nas frases detectadas. Inícios repetidos como «eu» reduzem o valor; inícios variados o aumentam. A repetição pode ser intencional.</p></dd></div>
-<div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>Inícios em «eu»</dt><dd><p>Proporção de frases detectadas cuja primeira palavra contada é «eu». 50% significa que metade começa assim; isso pode fazer parte de uma voz narrativa intencional.</p></dd></div>
+<div id="measure-pacing_monotony"><dt>Inícios de frase repetidos</dt><dd><p>Séries de 3+ inícios iguais (anáfora ou repetição). Ver guia.</p></dd></div>
+<div id="measure-pacing_hook"><dt>Indícios de fechamento (regra)</dt><dd><p>0–3 sinais finais (≤ 8 pal., ?/!/…, diálogo). Ver guia.</p></dd></div>
+<div id="measure-start_entropy"><dt>Entropia de inícios</dt><dd><p>Variedade dos inícios de frase (maior = mais variado; repetir pode ser intencional). Ver guia.</p></dd></div>
+<div id="measure-first_person_start_rate"><dt><span id="measure-first_start"></span>Inícios em «eu»</dt><dd><p>Frases iniciadas por «eu»; lê em voz alta para distinguir voz de monotonia.</p></dd></div>
 </dl>
 </section>
 <section id="dist" aria-labelledby="heading-dist" tabindex="-1">
 <div class="section-title"><h2 id="heading-dist">Comprimentos de frase</h2><a class="topics" href="#topics">Todos os temas</a></div>
-<p>Cada linha mostra um grupo de comprimento, o número de frases que contém e a sua proporção no total. Lê um parágrafo em voz alta e ouve como o comprimento varia.</p>
+<p>Contagem e fração por faixa de frase; lê em voz alta para ouvir a cadência.</p>
 <p>Os quatro grupos abrangem até 6, de 7 a 15, de 16 a 25 e mais de 25 palavras por frase.</p>
 <dl>
 <div id="measure-staccato_pct"><dt><span id="measure-staccato"></span>Proporção de frases curtas</dt><dd><p>Lê em voz alta várias frases curtas seguidas. As pausas dão força às ideias ou quebram o ritmo?</p></dd></div>
@@ -284,85 +284,93 @@ section:target, dl > div:target, dl > div:has([id]:target) { border-color: var(-
 <p>Artigos e pronomes são exemplos de palavras funcionais. Abra um exemplo e leia o parágrafo em que aparece.</p>
 <dl>
 <div id="measure-sticky"><dt>Proporção de frases com muitas palavras funcionais</dt><dd><p>O filtro seleciona frases com pelo menos 8 palavras e pelo menos 45 % de palavras funcionais.</p><p>Cinco em oito palavras correspondem a 62,5%. Uma frase simples também pode ficar marcada. Lê o parágrafo e verifica se o fio do pensamento e as referências estão claros.</p></dd></div>
-<div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Palavras funcionais</dt><dd><p>Proporção de palavras da lista funcional do idioma, como artigos e pronomes. Maior = mais palavras da lista, não menos conteúdo.</p><p>Percebe-se a que se referem palavras como «ela», «o» ou «isso» neste trecho?</p></dd></div>
+<div id="measure-function"><dt><span id="measure-function_word_pct"></span><span id="measure-function_words"></span>Palavras funcionais</dt><dd><p>Proporção de palavras funcionais («e», «mas», «eu»); molda voz e sintaxe.</p><p>Percebe-se a que se referem palavras como «ela», «o» ou «isso» neste trecho?</p></dd></div>
 </dl>
 </section>
 <section id="dialogue" aria-labelledby="heading-dialogue" tabindex="-1">
 <div class="section-title"><h2 id="heading-dialogue">Citações e falas marcadas</h2><a class="topics" href="#topics">Todos os temas</a></div>
-<p>Cada barra mostra que proporção das palavras analisadas no capítulo está em citações ou falas reconhecidas. Pensamentos e títulos também podem usar as mesmas marcas.</p>
+<p>Largura = parte do capítulo em citações ou falas (inclui possíveis pensamentos).</p>
 <p>A percentagem de fala indica a parte das palavras da prosa que aparece em citações ou falas reconhecidas.</p>
 <dl>
-<div id="measure-dialogue"><dt><span id="measure-dialog_pct"></span>Palavras em citações e falas marcadas</dt><dd><p>Proporção de palavras inteiramente dentro de citações ou falas reconhecidas. Títulos ou pensamentos podem usar os mesmos sinais.</p><p>Lê o trecho em voz alta. Se uma personagem estiver a falar, as palavras combinam com ela e com a situação?</p></dd></div>
+<div id="measure-dialogue"><dt><span id="measure-dialog_pct"></span>Palavras em citações e falas marcadas</dt><dd><p>Percentagem de palavras em citações ou falas. Verifica quem fala.</p><p>Lê o trecho em voz alta. Se uma personagem estiver a falar, as palavras combinam com ela e com a situação?</p></dd></div>
 <div id="measure-dlg_short_turns"><dt>Trechos curtos (≤ 12 palavras)</dt><dd><p>Proporção de trechos reconhecidos com 1 a 12 palavras. Lê o trecho para perceber se alguém está a falar.</p></dd></div>
 <div id="measure-dlg_long_turns"><dt>Trechos longos (≥ 80 palavras)</dt><dd><p>Trechos reconhecidos com 80 ou mais palavras. Lê os monólogos longos ou os trechos explicativos no seu contexto.</p></dd></div>
-<div id="measure-dlg_voice_contrast"><dt>Diferença no comprimento das frases</dt><dd><p>Palavras por frase em citações e falas reconhecidas menos palavras por frase no restante texto sem ambiguidades. Um valor negativo indica frases mais curtas nos trechos marcados. São necessárias frases utilizáveis nos dois grupos.</p></dd></div>
+<div id="measure-dlg_voice_contrast"><dt>Diferença no comprimento das frases</dt><dd><p>Diferença entre falas e narração (&lt; 0 = falas mais curtas). Ver guia.</p></dd></div>
 <div id="measure-dialogue_tag"><dt>Verbos dicendi</dt><dd><p>Destaca padrões como «disse» ou «perguntou» perto de citações e falas reconhecidas.</p><p>Lê o trecho marcado com a indicação de fala. É claro quem está a falar?</p></dd></div>
 <div id="measure-indirect_speech"><dt>Discurso indireto</dt><dd><p>O Lixity destaca indícios de fala ou pensamentos relatados fora das citações reconhecidas.</p><p>Leia esta frase com a anterior. Percebe-se de quem são as palavras ou o pensamento relatados?</p></dd></div>
 </dl>
 </section>
 <section id="showing" aria-labelledby="heading-showing" tabindex="-1">
 <div class="section-title"><h2 id="heading-showing">Sinais de superfície</h2><a class="topics" href="#topics">Todos os temas</a></div>
-<p>As ocorrências são expressas por 1.000 palavras para comparar capítulos de extensões diferentes. Lê o trecho para ver a função da palavra marcada.</p>
+<p>As ocorrências são expressas por 1.000 palavras para comparar capítulos de extensões diferentes. Alta concentração de verbos de filtro («sentiu», «viu», «pensou») afasta a ação, enquanto detalhes sensoriais e diálogo trazem presença.</p>
 <dl>
-<div id="measure-filter"><dt><span id="measure-filter_density"></span><span id="measure-perception"></span>Filtros de percepção</dt><dd><p>Ocorrências do padrão definido para perceções, pensamentos e memórias por cada 1.000 palavras. Leia o trecho para identificar quem percebe ou pensa.</p><p>Percebe-se quem está a reparar em algo, a lembrar-se ou a pensar?</p></dd></div>
-<div id="measure-sensory"><dt><span id="measure-sensory_density"></span>Densidade sensorial</dt><dd><p>Ocorrências do padrão sensorial definido por cada 1.000 palavras. Leia o trecho para identificar o que se ouve, vê ou sente.</p><p>Que impressão concreta transmite o trecho, por exemplo um som ou um cheiro?</p></dd></div>
-<div id="measure-modal"><dt><span id="measure-modal_density"></span><span id="measure-modals"></span>Modais</dt><dd><p>Marcadores modais por 1.000 palavras. Não distingue sentidos como possibilidade e obrigação nem mede certeza.</p><p>O contexto esclarece o que é possível, necessário ou permitido, e para quem?</p></dd></div>
-<div id="measure-nominal"><dt><span id="measure-nominalization_density"></span>Terminações de substantivos</dt><dd><p>Ocorrências do padrão de estilo nominal definido no projeto por cada 1.000 palavras. Por defeito, procura terminações como -ção, -mento e -dade. Leia o trecho para identificar a ação ou qualidade que o nome indica.</p><p>Se um substantivo resume uma ação, percebe-se o que acontece?</p></dd></div>
-<div id="measure-passive"><dt><span id="measure-passive_density"></span>Padrões de passiva</dt><dd><p>Padrões próximos da passiva por 1.000 palavras. Heurística: podem contar particípios adjetivais e outros usos; algumas passivas não são detetadas.</p><p>Quem agiu? Experimente dizer o nome dessa pessoa. O que revelaria antes do tempo?</p></dd></div>
-<div id="measure-adjective_density"><dt>Terminações de adjetivos</dt><dd><p>Palavras com terminações adjetivais selecionadas por 1.000 palavras. Heurística: omite outras terminações e pode incluir outras classes de palavras.</p></dd></div>
+<div id="measure-filter"><dt><span id="measure-filter_density"></span><span id="measure-perception"></span>Filtros de percepção</dt><dd><p>Verbos de percepção/pensamento por 1.000 palavras. Revê quem filtra a cena. Ver guia.</p><p>Percebe-se quem está a reparar em algo, a lembrar-se ou a pensar?</p></dd></div>
+<div id="measure-sensory"><dt><span id="measure-sensory_density"></span>Densidade sensorial</dt><dd><p>Indícios sensoriais por 1.000 palavras (visão, som, tato). Detalhes no guia.</p><p>Que impressão concreta transmite o trecho, por exemplo um som ou um cheiro?</p></dd></div>
+<div id="measure-modal"><dt><span id="measure-modal_density"></span><span id="measure-modals"></span>Modais</dt><dd><p>Marcadores modais por 1.000 palavras (só frequência, não certeza). Ver guia.</p><p>O contexto esclarece o que é possível, necessário ou permitido, e para quem?</p></dd></div>
+<div id="measure-nominal"><dt><span id="measure-nominalization_density"></span>Terminações de substantivos</dt><dd><p>Padrões nominais por 1.000 palavras (ex. -ção/-mento). Detalhes no guia.</p><p>Se um substantivo resume uma ação, percebe-se o que acontece?</p></dd></div>
+<div id="measure-passive"><dt><span id="measure-passive_density"></span>Padrões de passiva</dt><dd><p>Possíveis padrões passivos por 1.000 palavras; confirma quem age. Ver guia.</p><p>Quem agiu? Experimente dizer o nome dessa pessoa. O que revelaria antes do tempo?</p></dd></div>
+<div id="measure-adjective_density"><dt>Terminações de adjetivos</dt><dd><p>Palavras com sufixos adjetivos por 1.000 palavras (heurística). Ver guia.</p></dd></div>
 </dl>
 </section>
 <section id="motifs" aria-labelledby="heading-motifs" tabindex="-1">
 <div class="section-title"><h2 id="heading-motifs">Motivos e repetições</h2><a class="topics" href="#topics">Todos os temas</a></div>
-<p>Um motivo do projeto conta as correspondências com um padrão de pesquisa guardado. A procura de repetições encontra sequências de palavras recorrentes. Lê os trechos para ver se «à janela» funciona como motivo, situa a cena ou se repete sem intenção.</p>
+<p>Um motivo do projeto conta as correspondências com um padrão de pesquisa guardado. A procura de repetições encontra sequências de palavras recorrentes. Lê os trechos para ver se «à janela» funciona como preparação/resgate narrativo ou se repete sem intenção.</p>
 <dl>
 <div id="measure-echo"><dt>Ecos lexicais</dt><dd><p>O Lixity conta cada ocorrência de uma palavra com quatro ou mais caracteres que se repete no mesmo parágrafo e fica fora da lista de palavras funcionais. Maiúsculas e minúsculas são equivalentes.</p><p>Leia cada ocorrência por sua vez. A repetição serve para ligar os trechos ou destacar uma ideia?</p></dd></div>
 </dl>
 </section>
 <section id="characters" aria-labelledby="heading-characters" tabindex="-1">
 <div class="section-title"><h2 id="heading-characters">Menções de personagens</h2><a class="topics" href="#topics">Todos os temas</a></div>
-<p>Contam-se nomes no texto, sem inferir presença na cena. Os padrões podem sobrepor-se: uma menção pode contar para várias personagens. A perspetiva é declarada pelo autor.</p>
-<p>Regista nomes ou padrões de nomes no projeto. Se um nome desaparecer durante vários capítulos, verifica se a personagem continua a aparecer através de pronomes.</p>
+<p>Conta padrões de nomes configurados (sem pronomes; sobreposições possíveis). Ver guia.</p>
+<p>Regista nomes ou padrões de nomes no projeto. Se um nome desaparecer durante vários capítulos, verifica se a personagem continua presente por pronomes ou se o arco perdeu força no meio.</p>
 <dl>
 <div id="measure-chr_gap"><dt>Intervalo interno</dt><dd><p>Maior sequência de capítulos sem menção entre a primeira e a última menção.</p></dd></div>
 <div id="measure-chr_share"><dt>Cobertura de menções</dt><dd><p>Percentagem de todos os capítulos em que o nome é mencionado pelo menos uma vez.</p></dd></div>
-<div id="measure-chr_voices"><dt>Vozes das personagens vs. narrador</dt><dd><p>Atribuição determinística de falante único em janela adjacente (turnos ambíguos omitidos). Comparação descritiva, sem juízo de valor.</p></dd></div>
-<div id="measure-chr_interactions"><dt>Interações entre personagens</dt><dd><p>Trocas determinísticas entre turnos adjacentes atribuídos e coocorrência por capítulo. Sinal descritivo, sem juízo.</p></dd></div>
+<div id="measure-chr_voices"><dt>Vozes das personagens vs. narrador</dt><dd><p>Falas atribuídas face ao narrador (descritivo; detalhes no guia).</p></dd></div>
+<div id="measure-chr_interactions"><dt>Interações entre personagens</dt><dd><p>Trocas diretas entre falantes e capítulos partilhados (descritivo; ver guia).</p></dd></div>
 </dl>
 </section>
 <section id="scenes" aria-labelledby="heading-scenes" tabindex="-1">
 <div class="section-title"><h2 id="heading-scenes">Cenas e registros de estilo</h2><a class="topics" href="#topics">Todos os temas</a></div>
-<p>O Lixity mede cada cena separadamente. Defina os registos e os intervalos-alvo em lixity.toml. Sem separadores de cena, cada capítulo é medido como uma cena.</p>
-<p>As contagens de palavras e frases indicam o tamanho da amostra. HD-D requer 100 palavras; a variação requer duas frases. Erros padrão são aproximações, não intervalos de confiança validados. Um traço indica indisponibilidade; um zero observado não demonstra certeza.</p>
-<p>Sinais puramente descritivos de transição (tempo, lugar, personagem) em cenas explícitas; sem prescrição estrutural.</p>
+<p>Mede cada cena em separado (ou capítulos sem divisórias). Define registos e metas em lixity.toml.</p>
+<p>Tamanho da amostra; HD-D desde 100 palavras, variação desde 2 frases («–» = falta). Ver guia.</p>
+<p>Quatro quartos comparam ganchos finais, viradas e aberturas (detalhes na referência).</p>
+<dl>
+<div id="measure-scene_transition"><dt>Transição inicial</dt><dd><p>Classifica aberturas fora de citações: causal («porque/mas»), temporal («depois») ou direta. Ver guia.</p><p>Quando várias cenas seguidas começam com marcas aditivas («depois», «mais tarde»), verifica o elo de causa e atrito («porque», «mas», «contudo»).</p></dd></div>
+<div id="measure-scene_hooks"><dt>Indícios de abertura e fecho de cena</dt><dd><p>Entrada e 0–3 sinais finais (frase curta, ?/!/…, diálogo). Detalhes na referência.</p><p>Quedas repetidas no impulso final durante o meio da história costumam acompanhar perda de tração: que conflito ou pergunta puxa a próxima cena?</p></dd></div>
+<div id="measure-scene_dynamic"><dt>Diferença entre metades</dt><dd><p>Compara frases e diálogos entre as metades da cena (≥ 120 palavras). Ver guia.</p><p>Se o ritmo e o diálogo não mudam entre as metades da cena, confirma se a situação da personagem vira antes do fim.</p></dd></div>
+<div id="measure-pacing_plateaus"><dt>Sequências de cenas consecutivas</dt><dd><p>Assinala ≥ 3 cenas seguidas com fecho fraco, ritmo plano ou aberturas temporais. Ver guia.</p><p>Três ou mais cenas seguidas sem virada nem gancho final apontam um possível platô dramático.</p></dd></div>
+<div id="measure-implicit_breaks"><dt>Indícios de mudança implícita de cena</dt><dd><p>Sinais puramente descritivos de transição (tempo, lugar, personagem) em cenas explícitas; sem prescrição estrutural.</p></dd></div>
+<div id="measure-scene_arc"><dt>Quartos narrativos e fios abertos</dt><dd><p>Quatro quartos por palavras (Q1–Q4) apontam possíveis quedas no miolo. Ver guia.</p><p>Compara os quartos Q1–Q4 e liga os cartões L3 para garantir que perguntas e preparações recebam viradas e resoluções.</p></dd></div>
+</dl>
 </section>
 <section id="style" aria-labelledby="heading-style" tabindex="-1">
 <div class="section-title"><h2 id="heading-style">Estilo</h2><a class="topics" href="#topics">Todos os temas</a></div>
 <p>Compara um capítulo com os valores típicos dos capítulos mensuráveis do mesmo manuscrito. Começa pelo valor original e pela quantidade de texto. Um capítulo em forma de carta pode ter de propósito uma voz diferente.</p>
 <p>Cada medida precisa de pelo menos 2 capítulos mensuráveis. Se todos os valores forem iguais, falta a dispersão necessária para comparar.</p>
-<p>Um sinal de mais indica um valor acima do típico para o manuscrito. Um sinal de menos indica um valor abaixo. Selecione uma célula para ver os valores em suas unidades, como palavras por frase, e ler o capítulo.</p>
+<p>Mais acima, menos abaixo da mediana; escolhe uma célula para ver unidades e capítulo. Ver guia.</p>
 <dl>
-<div id="measure-heatmap"><dt>Radiografía de estilo (Heatmap)</dt><dd><p>Características dos capítulos face à mediana do manuscrito, ajustadas à dispersão e incerteza de medição estimada. Azul = abaixo, laranja = acima. Clique para a explicação e acesso ao capítulo. Sem comparação (–) abaixo de 100 palavras, nem de 5 frases para a sua distribuição.</p></dd></div>
-<div id="measure-fingerprint"><dt>Impressão de estilo</dt><dd><p>A mediana de cada característica descreve um capítulo típico do manuscrito. As diferenças podem refletir mudanças intencionais de voz ou registo.</p></dd></div>
-<div id="measure-passport"><dt>Referência de estilo</dt><dd><p>Faixas descritivas do estilo do manuscrito (mediana ± 2σ). Mudanças intencionais de voz ou registro podem diferir; não são exigências de escrita.</p></dd></div>
-<div id="measure-consistency"><dt>Comparações dentro do limite</dt><dd><p>Proporção de comparações mensuráveis de capítulos e características dentro do limite de desvio escolhido. Não é uma nota de qualidade. Dados insuficientes: –.</p></dd></div>
-<div id="measure-dimensions"><dt id="dimensions">Projeção dos postos das características</dt><dd><p>Projeção exploratória dos postos padronizados dos capítulos completos. A proximidade aplica-se aos eixos mostrados. As proporções de variância vêm da matriz regularizada, não de registos literários estabelecidos. Os capítulos incompletos são omitidos.</p></dd></div>
-<div id="measure-structural"><dt id="structural">O estilo ao longo dos capítulos</dt><dd><p>Compare características de estilo ao longo dos capítulos e entre as duas metades do manuscrito. A procura de possíveis mudanças exige uma série de capítulos completa. As tendências e as comparações entre metades podem usar os valores disponíveis. Os sinais ajudam a escolher capítulos a reler.</p></dd></div>
-<div id="measure-fdr"><dt>Seleção não calibrada (autocomparação)</dt><dd><p>Ao comparar muitas características dos capítulos, uma regra nominal de testes múltiplos marca uma seleção para revisão. Leia esses sinais junto com sua magnitude e o contexto do texto; as taxas de erro para capítulos não estão calibradas.</p></dd></div>
+<div id="measure-heatmap"><dt>Radiografía de estilo (Heatmap)</dt><dd><p>Azul abaixo, laranja acima da mediana (&lt; 100 palavras / 5 frases: sem dado). Clique para detalhes.</p><p>Calculado a partir de 120 palavras e 2 frases; mostra a distância z* acima (+) ou abaixo (−) da mediana.</p></dd></div>
+<div id="measure-fingerprint"><dt>Impressão de estilo</dt><dd><p>Mediana por traço (mudanças de voz intencionais podem destacar-se). Ver guia.</p><p>Mediana por traço nos capítulos medíveis; cartas ou mudanças de voz costumam diferir de propósito.</p></dd></div>
+<div id="measure-passport"><dt>Referência de estilo</dt><dd><p>Faixas descritivas de estilo (mediana ± 2σ), não regras rígidas. Ver guia.</p><p>Faixa descritiva mediana ± 2σ; desvios apontam contraste estilístico, não falhas.</p></dd></div>
+<div id="measure-consistency"><dt>Comparações dentro do limite</dt><dd><p>Percentagem de métricas dentro do limite («–» = dados insuficientes). Ver guia.</p><p>Fração de métricas dentro do limite z*; «–» indica dado ausente.</p></dd></div>
+<div id="measure-dimensions"><dt id="dimensions">Projeção dos postos das características</dt><dd><p>Proximidade nos eixos de postos dos capítulos completos (incompletos omitidos; variância no guia).</p><p>PCA regularizada sobre postos padronizados apenas de capítulos completos.</p></dd></div>
+<div id="measure-structural"><dt id="structural">O estilo ao longo dos capítulos</dt><dd><p>Compara traços estilísticos entre capítulos e metades do livro (ver guia).</p><p>Avalia tendências e deslocamentos entre capítulos e metades com probabilidades nominais.</p></dd></div>
+<div id="measure-fdr"><dt>Seleção não calibrada (autocomparação)</dt><dd><p>Lista nominal entre várias comparações de capítulos; confirmar no texto (guia).</p><p>Aplica o ajuste nominal q de Benjamini–Hochberg apenas como apoio à revisão.</p></dd></div>
 </dl>
 </section>
 <section id="matrix" aria-labelledby="heading-matrix" tabindex="-1">
 <div class="section-title"><h2 id="heading-matrix">Matriz de capítulos</h2><a class="topics" href="#topics">Todos os temas</a></div>
 <p>Cada linha resume um capítulo. Um travessão indica que falta um valor para a comparação. Abre um trecho marcado e verifica o efeito do padrão no capítulo.</p>
 <dl>
-<div id="measure-chapter_flags"><dt>Indícios de tempo verbal</dt><dd><p>Número de parágrafos que atingem o limiar de gravidade ativo. Indicações de revisão, não erros nem resultados FDR.</p></dd></div>
-<div id="measure-chapter_deviation"><dt>desvio</dt><dd><p>Número de características acima do limiar de desvio. 0 = nenhuma; – = sem comparação. Não é uma seleção FDR nem uma nota de qualidade.</p><p>Lê o sinal junto com o valor original e a referência. Um valor mais alto pode adequar-se a outra voz narrativa ou a uma cena com outra função. Compara com um capítulo que cumpra uma função semelhante.</p></dd></div>
-<div id="measure-layer"><dt>Sobre esta comparação</dt><dd><p>Valores dos parágrafos face à mediana do capítulo: azul = menor, laranja = maior. Anel = desvio |z| ≥ 1,5; não é uma nota de qualidade.</p></dd></div>
+<div id="measure-chapter_flags"><dt>Indícios de tempo verbal</dt><dd><p>Parágrafos no nível escolhido (pistas de revisão, não erros).</p></dd></div>
+<div id="measure-chapter_deviation"><dt>desvio</dt><dd><p>Traços acima do limite (0 = nenhum; – = indisponível). Clica para ver detalhes.</p><p>Lê o sinal junto com o valor original e a referência. Um valor mais alto pode adequar-se a outra voz narrativa ou a uma cena com outra função. Compara com um capítulo que cumpra uma função semelhante.</p></dd></div>
+<div id="measure-layer"><dt>Sobre esta comparação</dt><dd><p>Parágrafo vs mediana: azul menor, laranja maior; anel = |z| ≥ 1,5.</p></dd></div>
 </dl>
 </section>
 <section id="register-targets" aria-labelledby="heading-register-targets" tabindex="-1">
 <div class="section-title"><h2 id="heading-register-targets">Registos dos capítulos (opcional)</h2><a class="topics" href="#topics">Todos os temas</a></div>
-<p>Agrupa capítulos com voz própria (cartas ou outro narrador). Excluídos de FDR; os valores z mantêm-se no livro todo. Traços, não qualidade.</p>
+<p>Agrupa vozes próprias (ex. cartas); ignora alertas FDR, só descritivo. Ver guia.</p>
 <p>Os objetivos das cenas são definidos separadamente em lixity.toml. Os filtros da análise mudam a apresentação, não a referência de comparação.</p>
 </section>
 <section id="revisions" aria-labelledby="heading-revisions" tabindex="-1">

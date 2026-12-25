@@ -54,6 +54,49 @@ def test_export_scenes_canvas():
     assert "850" in (text_nodes[0].text or "")
 
 
+def test_export_scenes_canvas_includes_dramaturgical_annotations():
+    scenes_report = {
+        "pacing_plateaus": [{"start_id": "1:1", "end_id": "1:1", "scene_count": 3}],
+        "items": [
+            {
+                "id": "1:1",
+                "chapter": 1,
+                "scene": 1,
+                "chapter_title": "Harbour",
+                "scene_title": "Locked Gate",
+                "words": 500,
+                "features": {"dialog_pct": 25.0, "asl": 12.4},
+                "transition_cue": "additive_temporal",
+                "scene_dynamic": "steady",
+                "exit_hook_score": 1,
+                "exit_hook_type": "action",
+                "pov_characters": ["Mara"],
+            },
+            {
+                "id": "2:1",
+                "chapter": 2,
+                "scene": 1,
+                "chapter_title": "Quay",
+                "scene_title": "Signal",
+                "words": 400,
+                "features": {"dialog_pct": 55.0, "asl": 8.2},
+                "transition_cue": "causal_adversative",
+                "scene_dynamic": "accelerating",
+                "exit_hook_score": 3,
+                "exit_hook_type": "dialogue",
+            },
+        ],
+    }
+    canvas = export_scenes_canvas(scenes_report)
+    text_nodes = [n for n in canvas.nodes if n.type == "text"]
+    assert text_nodes[0].color == "1"
+    assert "Open: additive_temporal" in (text_nodes[0].text or "")
+    assert "**POV:** Mara" in (text_nodes[0].text or "")
+    assert text_nodes[1].color == "4"
+    assert "Hook: 3/3 (dialogue)" in (text_nodes[1].text or "")
+    assert canvas.edges[0].label == "causal_adversative"
+
+
 def test_import_research_canvas():
     sample_canvas = {
         "nodes": [
