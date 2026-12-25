@@ -875,6 +875,24 @@ def line_label(labels: Mapping[str, str] | None, profile: Any) -> str:
     return f"{prefix} {start}" if start == end else f"{prefix} {start}–{end}"
 
 
+def structural_item(
+    feature_html: str,
+    meta_html: str = "",
+    *,
+    css_class: str = "",
+) -> str:
+    """Render one scannable pattern row sharing the structural-list grammar."""
+    cls = f"structural-item {esc(css_class.strip(), quote=True)}" if css_class.strip() else "structural-item"
+    meta = f'<div class="structural-meta">{meta_html}</div>' if meta_html else ""
+    return f'<div class="{cls}"><span class="structural-feat">{feature_html}</span>{meta}</div>'
+
+
+def structural_list(items_html: Sequence[str], *, css_class: str = "") -> str:
+    """Wrap structural-item rows inside a shared flex column container."""
+    cls = f"structural-list {esc(css_class.strip(), quote=True)}" if css_class.strip() else "structural-list"
+    return f'<div class="{cls}">{"".join(items_html)}</div>'
+
+
 def kpi(
     value: str,
     label_text: str,
@@ -886,6 +904,11 @@ def kpi(
     extra_attrs: str = "",
     destination: str = "",
     reference: str = "",
+    *,
+    tag: str = "div",
+    value_tag: str = "b",
+    class_name: str = "",
+    subline_html: str = "",
 ) -> str:
     """KPI tile; ``bar`` adds a proportion bar, ``jump``/``layer`` make it a link.
 
@@ -896,10 +919,14 @@ def kpi(
         if bar is not None
         else ""
     )
+    elem = "article" if tag == "article" else "div"
+    cls = "kpi"
+    extra_cls = class_name.strip()
     extra = f" {extra_attrs.strip()}" if extra_attrs.strip() else ""
     if jump or layer:
+        link_cls = f"{cls} kpi-link {esc(extra_cls, quote=True)}" if extra_cls else f"{cls} kpi-link"
         attrs = (
-            f' class="kpi kpi-link" data-jump="{html.escape(jump or "#chapters", quote=True)}"'
+            f' class="{link_cls}" data-jump="{html.escape(jump or "#chapters", quote=True)}"'
             + (f' data-layer="{html.escape(layer, quote=True)}"' if layer else "")
             + (' data-only="1"' if only else "")
             + (' data-flags="1"' if flags else "")
@@ -907,13 +934,20 @@ def kpi(
             + ' role="button" tabindex="0"'
         )
     elif extra:
-        attrs = f' class="kpi kpi-link"{extra} role="button" tabindex="0"'
+        link_cls = f"{cls} kpi-link {esc(extra_cls, quote=True)}" if extra_cls else f"{cls} kpi-link"
+        attrs = f' class="{link_cls}"{extra} role="button" tabindex="0"'
     else:
-        attrs = ' class="kpi"'
+        plain_cls = f"{cls} {esc(extra_cls, quote=True)}" if extra_cls else cls
+        attrs = f' class="{plain_cls}"'
     action = reference
     if destination and jump:
         action = f'<small class="kpi-route"><span>{destination}</span> <span aria-hidden="true">→</span></small>'
-    return f"<div{attrs}><b>{value}</b><span>{label_text}</span>{action}{bar_html}</div>"
+    val_html = (
+        f'<strong class="kpi-value">{value}</strong>'
+        if value_tag == "strong"
+        else f"<b>{value}</b>"
+    )
+    return f"<{elem}{attrs}>{val_html}<span>{label_text}</span>{subline_html}{action}{bar_html}</{elem}>"
 
 
 def kpi_row(tiles: Sequence[str], *, row_id: str = "") -> str:

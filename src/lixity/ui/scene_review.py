@@ -9,6 +9,7 @@ from .components import (
     details_start,
     esc,
     form_field,
+    kpi_row,
     label,
     panel_formatters,
     panel_guide,
@@ -43,17 +44,26 @@ def render_scene_evidence(
     labels: Mapping[str, str] | None,
     language: str,
 ) -> str:
-    L, N, _ = panel_formatters(labels, language)
+    L, N, P = panel_formatters(labels, language)
 
     def T(key: str, **fields: str) -> str:
         return esc(label(labels, key).format(**fields))
 
     blocks = item.get("quote_blocks")
     target = f'scene-evidence-{item["chapter"]}-{item["scene"]}'
-    parts = [f'<div class="scene-evidence" id="{esc(target)}" tabindex="-1">']
+    cards: list[str] = []
     if isinstance(blocks, Mapping):
-        sample = T("scene_quote_sample", quoted=N(blocks["words"], 0), words=N(item["words"], 0))
-        parts.append(f'<p class="scene-sample">{scene_claim(labels, 0)} {sample}</p>')
+        total_words = int(item.get("words") or 0)
+        quoted_words = int(blocks["words"])
+        quote_pct = (quoted_words / total_words * 100.0) if total_words > 0 else 0.0
+        sample = T("scene_quote_sample", quoted=N(quoted_words, 0), words=N(total_words, 0))
+        bar_html = f'<i class="kpi-bar" style="--v:{max(0.0, min(100.0, quote_pct)):.1f}%"></i>'
+        cards.append(
+            f'<div class="kpi scene-evidence-card">'
+            f'<div class="scene-evidence-head"><span>{L("scene_quote_share")}</span> {scene_claim(labels, 0)}</div>'
+            f'<strong class="kpi-value">{P(quote_pct)}</strong>'
+            f'<p class="ctl-note scene-evidence-note">{sample}</p>{bar_html}</div>'
+        )
     if isinstance(blocks, Mapping) and (limits := report.get("quote_block_limits")):
         short, long = limits["short_max_words"], limits["long_min_words"]
         medium = (
@@ -62,36 +72,51 @@ def render_scene_evidence(
         )
         ranges = (f"≤ {N(short, 0)}", medium, f"≥ {N(long, 0)}")
         count = [
-            f'{L("scene_block_" + key)} ({bound} {L("words")}) <strong>{N(blocks[key], 0)}</strong>'
+            f'<li><span>{L("scene_block_" + key)} <small>({bound} {L("words")})</small></span>'
+            f'<strong>{N(blocks[key], 0)}</strong></li>'
             for key, bound in zip(("short", "medium", "long"), ranges, strict=True) if bound
         ]
-        parts.append(
-            f'<div><h3>{L("scene_quote_lengths")} {scene_claim(labels, 2)}</h3>'
-            '<ul class="scene-block-counts">' + "".join(f"<li>{entry}</li>" for entry in count) + "</ul>"
-            f'<p class="ctl-note">{L("scene_quote_lengths_help")}</p>'
+        unresolved = (
+            f'<p class="ctl-note scene-evidence-note">{L("scene_quote_unresolved")}</p>'
+            if blocks["unresolved_ranges"]
+            else ""
         )
-        if blocks["unresolved_ranges"]:
-            parts.append(f'<p class="ctl-note">{L("scene_quote_unresolved")}</p>')
-        parts.append("</div>")
+        cards.append(
+            f'<div class="kpi scene-evidence-card scene-evidence-card--blocks">'
+            f'<div class="scene-evidence-head"><span>{L("scene_quote_lengths")}</span> {scene_claim(labels, 2)}</div>'
+            f'<ul class="scene-block-counts scene-block-counts--compact">{"".join(count)}</ul>'
+            f'{unresolved}</div>'
+        )
 
     if (limits := report.get("within_scene_limits")) and "within_scene" in item:
         halves = item["within_scene"]
-        parts.append(f'<div><h3>{L("scene_half_comparison")} {scene_claim(labels, 1)}</h3>')
+        half_lines: list[str] = []
         if halves:
             for key in ("asl", "dialogue"):
                 delta = item.get(key + "_shift")
                 if delta is not None:
-                    parts.append(f'<p>{T("scene_half_" + key, delta=N(delta, 2, signed=True))}</p>')
+                    half_lines.append(
+                        f'<p class="ctl-note scene-evidence-note">{T("scene_half_" + key, delta=N(delta, 2, signed=True))}</p>'
+                    )
             samples = {
                 f"{side}_{unit}": N(halves[side][unit], 0)
                 for side in ("first", "second") for unit in ("words", "sentences", "quote_words")
             }
-            parts.append(f'<p class="ctl-note">{T("scene_half_samples", **samples)}</p>')
-        floor = T("scene_half_rule", words=N(limits["min_words"], 0), sentences=N(limits["min_sentences"], 0))
-        parts.append(f'<p class="ctl-note">{floor}</p></div>')
+            half_lines.append(f'<p class="ctl-note scene-evidence-samples">{T("scene_half_samples", **samples)}</p>')
+        else:
+            floor = T("scene_half_rule", words=N(limits["min_words"], 0), sentences=N(limits["min_sentences"], 0))
+            half_lines.append(f'<p class="ctl-note scene-evidence-note">{floor}</p>')
+        cards.append(
+            f'<div class="kpi scene-evidence-card scene-evidence-card--halves">'
+            f'<div class="scene-evidence-head"><span>{L("scene_half_comparison")}</span> {scene_claim(labels, 1)}</div>'
+            f'<div class="scene-half-lines">{"".join(half_lines)}</div></div>'
+        )
+    parts = [f'<div class="scene-evidence" id="{esc(target)}" tabindex="-1">']
+    if cards:
+        parts.append(kpi_row(cards))
     if isinstance(blocks, Mapping):
         prompt = badge(f'L3 · {label(labels, "scene_voice_prompt")}', extra_attrs='data-claim-level="L3"')
-        parts.append(f'<p class="scene-voice-prompt">{prompt} {L("scene_voice_question")}</p>')
+        parts.append(f'<div class="ctl-guidance scene-voice-prompt">{prompt} <span>{L("scene_voice_question")}</span></div>')
     parts.append("</div>")
     return "".join(parts)
 

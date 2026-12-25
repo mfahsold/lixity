@@ -19,6 +19,13 @@ Changes in development and the current release. Earlier entries are in the
 - Tighten inline UI tooltips, panel guidance, and CLI `--help` text across all
   seven languages to concise one-sentence summaries linked to the offline
   metric reference guide (`metric_reference`) and user manuals.
+- Harmonize **Scenes & style registers** and the **Narrative arc** view with
+  shared `.kpi`, `.structural-list`, and `.metric-context-comparison` grammar:
+  suppress zero-count clutter on quarter cards, group recurring review
+  prompts into shared jump rows, separate transition cues from closing-impulse
+  scores in the overview table, align per-scene L0–L3 evidence cards with
+  single-instance method caveats, and lay out implicit scene-break chapters in
+  an expandable multi-column grid.
 
 ## [0.9.8] - 2026-12-24
 

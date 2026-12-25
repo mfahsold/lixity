@@ -246,7 +246,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   border-radius: var(--radius);
   background: var(--surface);
 }
-:is(.kpi > b, .grounding-kpi-val) {
+:is(.kpi > b, .kpi > .kpi-value, .grounding-kpi-val) {
   color: var(--fg);
   font-size: var(--text-measurement);
   font-weight: var(--weight-strong);
@@ -259,6 +259,19 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   font-size: var(--text-note);
   line-height: var(--line-control);
   overflow-wrap: anywhere;
+}
+.kpi-route {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-size: var(--text-small);
+  line-height: 1.3;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+:is(.kpi-route:hover, .kpi-route:focus-visible, .kpi-link:is(:hover, :focus-visible) .kpi-route) {
+  text-decoration: underline;
 }
 
 .metric-context-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-2); margin: 0; }
