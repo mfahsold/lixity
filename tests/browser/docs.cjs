@@ -1641,12 +1641,12 @@ async function checkSandboxQuotationPairs(page) {
             .map(node => node.getAttribute('src'))), [], `${route} has images without dimensions`);
           // Lazy images are measured after the user reaches them, not while
           // their intrinsic bytes are still unavailable below the viewport.
-          for (const image of await page.locator('figure.frame img, figure.walkthrough img').all()) {
+          for (const image of await page.locator('figure:is(.frame, .walkthrough, .article-media-card) img').all()) {
             if (!await image.evaluate(node => node.getClientRects().length > 0)) continue;
             await image.scrollIntoViewIfNeeded();
             await ensureImageDecoded(image);
           }
-          const previews = await page.locator('figure.frame :is(img, video), figure.walkthrough :is(img, video)').evaluateAll(nodes =>
+          const previews = await page.locator('figure:is(.frame, .walkthrough, .article-media-card) :is(img, video)').evaluateAll(nodes =>
             nodes.filter(node => node.getClientRects().length > 0).map(node => {
               const box = node.getBoundingClientRect();
               return {source: node.getAttribute('src') || node.getAttribute('poster'),
@@ -1654,6 +1654,8 @@ async function checkSandboxQuotationPairs(page) {
                 containerWidth: node.closest("figure").clientWidth,
                 aspect: Number(node.getAttribute('width')) / Number(node.getAttribute('height')),
                 fit: getComputedStyle(node).objectFit,
+                detail: node.closest("figure").classList.contains('article-media-card'),
+                detailHeight: Math.min(26 * parseFloat(getComputedStyle(document.documentElement).fontSize), innerHeight * .6),
                 fullSize: node.tagName !== 'IMG' || node.closest('a')?.getAttribute('href') === node.getAttribute('src')};
             }));
           for (const preview of previews) {
@@ -1663,7 +1665,16 @@ async function checkSandboxQuotationPairs(page) {
             assert.ok(Math.abs(preview.width / preview.height - preview.aspect) < .01 || preview.fit === 'contain',
               `${route}: the complete image fits without cropping or stretching: ${JSON.stringify(preview)}`);
             assert.equal(preview.fullSize, true, `${route}: screenshot keeps a native full-size link`);
+            if (preview.aspect < 1) assert.ok(preview.detail, `${route}: portrait previews use the detail card`);
+            if (preview.detail) {
+              assert.ok(preview.height <= preview.detailHeight + 1 &&
+                Math.abs(preview.width / preview.height - preview.aspect) < .02,
+              `${route}: detail previews stay compact and keep their proportions: ${JSON.stringify(preview)}`);
+            }
           }
+          assert.ok(await page.locator('.blog-card-media img').evaluateAll(images => images.every(image =>
+            Math.abs(image.getBoundingClientRect().height - image.parentElement.clientHeight) <= 1)),
+          `${route}: article thumbnails fill their preview boxes`);
           if (previews.length) await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
           assert.ok((await page.title()).length > 10);
           // Plain reports retain lazy paragraph payloads; the interactive demo
