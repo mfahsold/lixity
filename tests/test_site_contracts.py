@@ -73,14 +73,20 @@ def test_public_demo_manifest_uses_the_same_publication_contract():
 
 
 @pytest.mark.parametrize('mode', ['reader', 'companion'])
-def test_publication_modes_require_curated_scope_and_exclude_raw_archive(mode):
-    with pytest.raises(ValidationError, match='publication-profile'):
-        SiteExportOptions(mode=mode)
+def test_publication_modes_exclude_raw_archive(mode):
     with pytest.raises(ValidationError, match='internal archive'):
         SiteExportOptions(mode=mode, publication_profile='readers', include_research=True)
     selected = SiteExportOptions(mode=mode, publication_profile='readers',
                                  include_source_files=True, max_chapter=3)
     assert selected.include_research is False and selected.max_chapter == 3
+
+
+def test_profile_free_reader_has_a_chapter_cap_but_cannot_include_research_files():
+    assert SiteExportOptions(mode='reader', max_chapter=1).publication_profile is None
+    with pytest.raises(ValidationError, match='publication-profile'):
+        SiteExportOptions(mode='reader', include_source_files=True)
+    with pytest.raises(ValidationError, match='publication-profile'):
+        SiteExportOptions(mode='companion')
 
 
 @pytest.mark.parametrize('options', [

@@ -1,7 +1,7 @@
 {
   "schema_version": "lixity-video-assets/1",
   "repository": "mfahsold/lixity",
-  "release_tag": "media-assets-v10",
+  "release_tag": "media-assets-v11",
   "assets": {
     "analysis-review.mp4": {
       "sha256": "31284dc0d3f4633f664a5205cf084e66ac5515f519c4409f660ca911934a836d",
@@ -72,8 +72,8 @@
       "byte_length": 2353751
     },
     "product-tour.mp4": {
-      "sha256": "5afb33b352f0caf24c508f1546ac5e6dd635b98603fa81ed1526607c47ce54e4",
-      "byte_length": 3792063
+      "sha256": "abd1b875e5de5ee13cb3e8bbcd5552ea28bcfe4742b137df437a86829d2f1b31",
+      "byte_length": 2957686
     },
     "product-tour.webm": {
       "sha256": "cd1e6ad73f5080ace534328fa469436086f243e73b89a6e64a66d949e79f82b1",

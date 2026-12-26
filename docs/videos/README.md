@@ -157,6 +157,11 @@ the sentence and the return to the same paragraph. Captures use local copies
 of the read-only public reports. The native Playwright recording is trimmed
 at a decoded frame anchor.
 
+The English landscape download `product-tour.mp4` in the public asset manifest
+includes an AAC narration track. The WebM and the localized landscape and social
+variants remain silent. The published-asset check verifies both stream types
+and compares narration duration with the video timeline.
+
 The localized MP4 and poster use `product-tour-<language>` as their basename.
 Each MP4 contains 25 fps at 1440 × 900 with a silent H.264 stream of at most
 4 MB. The shared `product-tour-localized-timing.json` supplies cue boundaries

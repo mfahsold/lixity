@@ -17,12 +17,16 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 import re
-import subprocess
+import shutil
 import sys
 import wave
 from pathlib import Path
+
+if __package__:
+    from .make_videos import run
+else:
+    from make_videos import run
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 VIDEOS_DIR = BASE_DIR / "docs" / "videos"
@@ -79,7 +83,7 @@ def build_wav_master(cues: list[tuple[float, float, str]], language: str) -> byt
     buf = bytearray(total_frames * CHANNELS * SAMPLE_WIDTH)
 
     cursor = 0
-    for start, end, text in cues:
+    for start, _, text in cues:
         wav_bytes = synthesize_segment(text, language)
         with wave.open(io.BytesIO(wav_bytes), "rb") as w:
             frames = w.readframes(w.getnframes())
@@ -106,72 +110,37 @@ def build_wav_master(cues: list[tuple[float, float, str]], language: str) -> byt
     return out.getvalue()
 
 
-def mix_dynamic_audio(narration_wav: Path, out_wav: Path, duration: float) -> None:
+def mix_dynamic_audio(ffmpeg: str, narration_wav: Path, out_wav: Path, duration: float) -> None:
     """Mix narration with a generated ambient background track using sidechain ducking."""
-    # Generate a low-frequency ambient drone (60 Hz sine) at low volume.
-    bg_path = out_wav.with_suffix(".bg.wav")
-    subprocess.run(
-        [
-            "ffmpeg", "-y", "-f", "lavfi",
-            "-i", f"sine=frequency=60:duration={duration}",
-            "-af", f"volume=0.08,afade=t=in:st=0:d=2,afade=t=out:st={max(0,duration-2)}:d=2",
-            str(bg_path),
-        ],
-        check=True, capture_output=True,
-    )
-    # Mix with sidechain compression (ducking): background ducks when narration is present.
-    subprocess.run(
-        [
-            "ffmpeg", "-y",
-            "-i", str(narration_wav),
-            "-i", str(bg_path),
-            "-filter_complex",
-            "[1:a]asplit=2[sc][bg];"
-            "[0:a][sc]sidechaincompress=threshold=0.02:ratio=6:attack=5:release=200[ducked];"
-            "[ducked][bg]amix=inputs=2:duration=first:weights=1 0.6[out]",
-            "-map", "[out]",
-            "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS),
-            str(out_wav),
-        ],
-        check=True, capture_output=True,
-    )
-    bg_path.unlink(missing_ok=True)
+    run([
+        ffmpeg, "-y", "-loglevel", "error",
+        "-i", str(narration_wav),
+        "-f", "lavfi", "-i", f"sine=frequency=60:duration={duration}",
+        "-filter_complex",
+        f"[1:a]volume=0.08,afade=t=in:st=0:d=2,afade=t=out:st={max(0, duration - 2)}:d=2[bg];"
+        "[0:a]asplit=2[sidechain][voice];"
+        "[bg][sidechain]sidechaincompress=threshold=0.02:ratio=6:attack=5:release=200[ducked];"
+        "[voice][ducked]amix=inputs=2:duration=first:weights=1 0.6[out]",
+        "-map", "[out]", "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS), str(out_wav),
+    ])
 
 
-def mux_audio(video_path: Path, wav_path: Path, out_path: Path) -> None:
-    subprocess.run(
-        [
-            "ffmpeg", "-y",
-            "-i", str(video_path),
-            "-i", str(wav_path),
-            "-c:v", "copy",
-            "-c:a", "aac",
-            "-b:a", "128k",
-            "-shortest",
-            str(out_path),
-        ],
-        check=True, capture_output=True,
-    )
+def mux_audio(ffmpeg: str, video_path: Path, wav_path: Path, out_path: Path) -> None:
+    run([
+        ffmpeg, "-y", "-loglevel", "error", "-i", str(video_path), "-i", str(wav_path),
+        "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
+        "-af", "apad", "-shortest", "-movflags", "+faststart", str(out_path),
+    ])
 
 
-def derive_cut(video_path: Path, out_path: Path, duration: float) -> None:
-    subprocess.run(
-        [
-            "ffmpeg", "-y",
-            "-i", str(video_path),
-            "-t", str(duration),
-            "-c:v", "libx264",
-            "-preset", "fast",
-            "-crf", "23",
-            "-c:a", "aac",
-            "-b:a", "128k",
-            str(out_path),
-        ],
-        check=True, capture_output=True,
-    )
+def derive_cut(ffmpeg: str, video_path: Path, out_path: Path, duration: float) -> None:
+    run([
+        ffmpeg, "-y", "-loglevel", "error", "-i", str(video_path), "-t", str(duration),
+        "-c:v", "libx264", "-preset", "fast", "-c:a", "aac", "-b:a", "128k", str(out_path),
+    ])
 
 
-def process_video(stem: str, language: str, dynamic: bool = False) -> None:
+def process_video(stem: str, language: str, *, ffmpeg: str, dynamic: bool = False) -> None:
     video_path = VIDEOS_DIR / f"{stem}.mp4"
     vtt_path = VIDEOS_DIR / f"{stem}.vtt"
     if not video_path.exists():
@@ -194,27 +163,36 @@ def process_video(stem: str, language: str, dynamic: bool = False) -> None:
 
     if dynamic:
         dyn_wav = out_dir / f"{stem}-voiceover-dynamic.wav"
-        mix_dynamic_audio(wav_path, dyn_wav, cues[-1][1])
+        mix_dynamic_audio(ffmpeg, wav_path, dyn_wav, cues[-1][1])
         wav_path = dyn_wav
         print(f"  Mixed dynamic audio: {dyn_wav}")
 
     voiced_path = out_dir / f"{stem}-voiced.mp4"
-    mux_audio(video_path, wav_path, voiced_path)
+    mux_audio(ffmpeg, video_path, wav_path, voiced_path)
     print(f"  Muxed voiced video: {voiced_path}")
 
     for dur, label in [(15, "15s"), (30, "30s"), (60, "60s")]:
         cut_path = out_dir / f"{stem}-social-{label}.mp4"
-        derive_cut(voiced_path, cut_path, dur)
+        derive_cut(ffmpeg, voiced_path, cut_path, dur)
         print(f"  Derived {label} cut: {cut_path}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate Pokka voiceovers for walkthrough videos")
     parser.add_argument("--video", help="Video stem (e.g. literary-review-en)")
-    parser.add_argument("--language", help="Language code (en, de)")
+    parser.add_argument("--language", choices=VOICE_MAP, help="Narration language")
     parser.add_argument("--all", action="store_true", help="Process all videos with VTT subtitles")
     parser.add_argument("--dynamic", action="store_true", help="Mix dynamic background track with ducking")
     args = parser.parse_args()
+
+    if not args.all and (not args.video or not args.language):
+        parser.error("Provide --video and --language, or --all")
+    if args.video and not re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", args.video):
+        parser.error("Use a video stem without a path or extension")
+    executable = shutil.which("ffmpeg")
+    if not executable:
+        parser.error("FFmpeg is required to mix and encode the walkthrough")
+    ffmpeg = str(Path(executable).resolve())
 
     if args.all:
         for vtt in sorted(VIDEOS_DIR.glob("*.vtt")):
@@ -225,11 +203,9 @@ def main() -> None:
                 lang = "en"
             else:
                 continue
-            process_video(stem, lang, dynamic=args.dynamic)
-    elif args.video and args.language:
-        process_video(args.video, args.language, dynamic=args.dynamic)
+            process_video(stem, lang, ffmpeg=ffmpeg, dynamic=args.dynamic)
     else:
-        parser.error("Provide --video and --language, or --all")
+        process_video(args.video, args.language, ffmpeg=ffmpeg, dynamic=args.dynamic)
 
 
 if __name__ == "__main__":

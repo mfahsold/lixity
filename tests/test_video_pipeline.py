@@ -634,8 +634,13 @@ def test_published_video_has_complete_constant_frame_timing_and_geometry(
          "-of", "json", str(path)], check=True, capture_output=True, text=True,
     )
     media = json.loads(result.stdout)
-    assert len(media["streams"]) == 1, "The tour must remain silent"
-    video = media["streams"][0]
+    video, *audio = media["streams"]
+    if filename == "product-tour.mp4":
+        assert [(stream["codec_type"], stream["codec_name"]) for stream in audio] == [("audio", "aac")]
+        assert float(audio[0]["duration"]) == pytest.approx(float(video["duration"]), abs=1 / plan["fps"])
+    else:
+        assert not audio, "Silent tour variants must contain only video"
+    assert video["codec_type"] == "video"
     assert video["codec_name"] == ("av1" if filename.endswith(".webm") else "h264")
     assert (video["width"], video["height"]) == (width, height)
     assert video["sample_aspect_ratio"] == "1:1"
@@ -647,6 +652,30 @@ def test_published_video_has_complete_constant_frame_timing_and_geometry(
     assert int(video["nb_read_frames"]) == duration * plan["fps"]
     assert float(media["format"]["duration"]) == pytest.approx(duration, abs=.002)
     assert int(media["format"]["size"]) <= make_videos.TOUR_VIDEO_LIMITS.get(filename, make_videos.DEFAULT_TOUR_VIDEO_LIMIT)
+
+
+@pytest.mark.skipif(not MEDIA_TOOLS, reason="ffmpeg and ffprobe are required for video validation")
+def test_voiceover_keeps_frames_after_narration_ends(tmp_path: Path) -> None:
+    from lixity.speech import generate_silence_wav
+    from scripts.voiceover_videos import mux_audio
+
+    assert FFMPEG and FFPROBE
+    source = tmp_path / "source.mp4"
+    narration = tmp_path / "short-narration.wav"
+    output = tmp_path / "voiced.mp4"
+    narration.write_bytes(generate_silence_wav(0.25))
+    subprocess.run(  # noqa: S603 - fixed synthetic test clip
+        [FFMPEG, "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:r=25:d=2",
+         "-c:v", "libx264", str(source)], check=True,
+    )
+    mux_audio(FFMPEG, source, narration, output)
+    result = subprocess.run(  # noqa: S603 - fixed synthetic output validation
+        [FFPROBE, "-v", "error", "-show_entries", "stream=codec_type,duration,nb_frames",
+         "-of", "json", str(output)], check=True, capture_output=True, text=True,
+    )
+    video, audio = json.loads(result.stdout)["streams"]
+    assert video["codec_type"] == "video" and int(video["nb_frames"]) == 50
+    assert audio["codec_type"] == "audio" and float(audio["duration"]) == pytest.approx(2, abs=1 / 25)
 
 
 def test_inspect_cut_plan_matches_paired_and_comparison_boxes() -> None:

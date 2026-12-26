@@ -1140,9 +1140,9 @@ class TestDimensionInformation(unittest.TestCase):
 
     def test_short_dashboard_explains_missing_projection_without_dangling_navigation(self):
         rendered = api.dashboard("## A\n\nRain falls.\n\n## B\n\nA bird flies.", language="en")
-        self.assertTrue("A style reference needs comparable chapters" in rendered)
-        self.assertTrue('id="dimensions"' in rendered, "unavailable projections need a visible explanation")
+        self.assertIn('id="dimensions"', rendered, "unavailable projections need a visible explanation")
         self.assertIn("At least 3 usable features", rendered)
+        self.assertIn('id="style"', rendered)
         self.assertNotIn('id="dim-3d-canvas"', rendered)
         self.assertIn('href="#style"', rendered)
         empty = api.dashboard("", language="en")

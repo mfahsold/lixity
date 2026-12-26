@@ -8,6 +8,10 @@ Changes in development and the current release. Earlier entries are in the
 - Export a chapter-limited manuscript reading website without a publication
   profile or research archive read. The desktop save path now displays the
   same bounded website preparation failures as Check export.
+- Keep walkthrough video frames after the final narration cue and duck the
+  background beneath speech. Restore CLI guidance on voice presets and
+  passage direction, and complete fixture requests before the native WebView
+  smoke server closes its responses.
 
 - Add opening discourse connector classification (`causal_adversative`,
   `additive_temporal`, `direct`, `unavailable` on `generic`), consecutive

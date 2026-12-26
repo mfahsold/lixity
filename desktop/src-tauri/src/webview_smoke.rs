@@ -90,6 +90,24 @@ fn serve_fixture(listener: TcpListener, secret: &str, observed: Sender<Observati
         if parts.next() != Some("GET") {
             continue;
         }
+        let mut authenticated = false;
+        // Consume the entire bounded header before writing any response.
+        // Closing with unread request bytes can reset the connection.
+        let mut complete = false;
+        for line in request.lines().map_while(Result::ok) {
+            if line.is_empty() {
+                complete = true;
+                break;
+            }
+            if line.split_once(':').is_some_and(|(name, value)| {
+                name.eq_ignore_ascii_case(DESKTOP_SECRET_HEADER) && value.trim() == secret
+            }) {
+                authenticated = true;
+            }
+        }
+        if !complete {
+            continue;
+        }
         let (status, content_type, body, result) = match parts.next() {
             Some("/") => {
                 let first = !served_page;
@@ -104,16 +122,6 @@ fn serve_fixture(listener: TcpListener, secret: &str, observed: Sender<Observati
             Some("/bridge-ok") => ("200 OK", "text/html", "", Some(Observation::Bridge)),
             Some("/bridge-failed") => ("200 OK", "text/html", "", Some(Observation::Failure)),
             Some("/api/desktop/environment?probe_zotero=1") => {
-                let authenticated = request
-                    .lines()
-                    .map_while(Result::ok)
-                    .take_while(|line| !line.is_empty())
-                    .any(|line| {
-                        line.split_once(':').is_some_and(|(name, value)| {
-                            name.eq_ignore_ascii_case(DESKTOP_SECRET_HEADER)
-                                && value.trim() == secret
-                        })
-                    });
                 if authenticated {
                     ("200 OK", "application/json", ENVIRONMENT, None)
                 } else {

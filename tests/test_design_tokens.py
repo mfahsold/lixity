@@ -34,7 +34,6 @@ ALLOWED_LITERALS = {
     "dashboard": {},
     "reader": {},
     "site": {
-        "#0d2338": "header ink shade",
         "#fff": "bare white fallback",
     },
     "sandbox": {},

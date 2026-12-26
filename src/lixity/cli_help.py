@@ -429,15 +429,15 @@ def finish_command_help(parser: argparse.ArgumentParser, name: str) -> None:
         sections.append(textwrap.fill(notes, width=76, break_long_words=False, break_on_hyphens=False))
     if name in {"read-aloud", "audio-export-plan", "audio-direction"}:
         sections.append(textwrap.fill(
-            "VoiceDesign renders segments separately and Base skips free-form direction; test short "
-            "read-aloud --preview takes before full chapter synthesis. --no-direction skips passage "
-            "cues/voices while keeping pronunciation and tempo rules.",
+            "VoiceDesign generates segments independently and role-specific direction can change the voice. "
+            "Base uses a saved reference and skips free-form direction. Compare short read-aloud --preview takes. "
+            "--no-direction skips passage cues and voices while keeping pronunciation and tempo.",
             width=76, break_long_words=False, break_on_hyphens=False))
     if name in {"read-aloud", "audio-export-plan"}:
         from .speech_profiles import QWEN_VOICES
 
         sections.append(textwrap.fill(
-            "qwen3 presets: " + ", ".join(QWEN_VOICES) + " (none German-native). "
+            "qwen3 preset voices: " + ", ".join(QWEN_VOICES) + " (no German-native preset). "
             "IMS-Toucan supports reference voices, IPA and structured prosody; F5/Piper details live "
             "in the audio manual.",
             width=76, break_long_words=False, break_on_hyphens=False))
