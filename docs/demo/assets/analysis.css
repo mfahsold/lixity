@@ -4897,6 +4897,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .reader-outlier-navigation .ctl:focus-visible { outline-offset: -3px; }
 @media (pointer: coarse) {
   .reader-outlier-navigation, .reader-analysis-controls select, .reader-evidence-toggle, .reader-comparison-toggle, #paragraph-filter-reset { min-height: 2.75rem; height: auto; }
+  .reader-outlier-navigation .ctl { min-width: 2.75rem; min-height: 2.75rem; }
 }
 .reader-outlier-navigation .ctl:hover:not(:disabled) {
   background: var(--surface-hover);
@@ -5600,6 +5601,14 @@ body.lixity-workspace.reader-focus {
   #reader-trend > summary::after { inset-inline-end: .4rem; }
   .reader-analysis-controls:has(#reader-trend) #style-layer { min-width: 0; max-width: 12rem; }
 }
+@media (max-width: 600px) {
+  .reader-analysis-controls:has(#reader-trend:not([open])) .metric-layer-control {
+    flex: 1 1 10rem;
+    width: auto;
+  }
+  .reader-analysis-controls:has(#reader-trend:not([open])) .metric-layer-label { display: none; }
+  .reader-analysis-controls:has(#reader-trend:not([open])) #style-layer { width: 100%; max-width: none; }
+}
 @media (min-width: 601px) {
   @container reader-tools (min-width: 33rem) and (max-width: 68rem) {
     .reader-analysis-controls:has(#reader-trend):not(:has(.reader-analysis-options[open])) {
@@ -5959,9 +5968,8 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 .publication-audio .row { flex-wrap: wrap; }
 .publication-site :is(#chapters, #publication-context, #publication-audio) { scroll-margin-top: 1rem; }
 @media (max-width: 900px) {
-  .publication-reading-layout { display: flex; flex-direction: column; gap: 1rem; }
-  .publication-context { order: -1; position: static; width: 100%; max-height: 60dvh; }
-  .publication-novel { width: 100%; }
+  .publication-reading-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .publication-context { position: static; max-height: none; overflow: visible; }
   .publication-progress-controls .row { align-items: stretch; }
   .publication-progress-controls label { flex-basis: 100%; }
 }

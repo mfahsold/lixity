@@ -115,6 +115,11 @@ print(json.dumps((moved / "index.html").as_uri()))
         assert.ok(Math.abs(manuscript.y - context.y) <= 1,
           'The reading surface aligns with its adjacent context panel');
         assert.ok(firstChapter.y < 350, `The manuscript should begin beside its context controls, near the top (${firstChapter.y}px; ${artifacts})`);
+      } else {
+        const manuscript = await page.locator('#chapters').boundingBox();
+        const context = await page.locator('#publication-context').boundingBox();
+        assert.ok(manuscript.y < context.y, 'Narrow reading editions show the manuscript before context');
+        await expect(page.locator('.skip-link')).toHaveAttribute('href', '#chapters');
       }
       await expect(page.locator('#publication-contents')).not.toContainText('Later revelation');
       await page.locator('#publication-progress').selectOption('1');

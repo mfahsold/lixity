@@ -118,6 +118,13 @@
   color: var(--fg-secondary);
   font-size: var(--text-control);
 }
+@media (pointer: coarse) {
+  .hero-film figcaption a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-touch-size);
+  }
+}
 .home-editorial { --site-split-media: min(36%, 24rem); --site-media-height: 34rem; }
 .research-harbour { margin: 0; min-inline-size: 0; }
 .research-harbour .site-media-link {

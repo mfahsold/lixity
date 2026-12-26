@@ -195,7 +195,8 @@ def render_publication(
         f'<style>{bundle_assets(styles)}</style></head>',
         '<body class="lixity-report publication-site manuscript-reading" data-read-only="true" '
         f'data-ui-labels="{attr_json(ui_labels)}">',
-        f'<a class="skip-link" href="#publication-context">{L("publication_context")}</a>',
+        (f'<a class="skip-link" href="#chapters">{L("manuscript")}</a>' if reading
+         else f'<a class="skip-link" href="#publication-context">{L("publication_context")}</a>'),
         '<div class="page" id="reader-publication">',
         f'<header class="publication-header"><h1>{title}</h1><p>{L("publication_read_only")}</p></header>',
     ]

@@ -212,6 +212,7 @@
 .reader-outlier-navigation .ctl:focus-visible { outline-offset: -3px; }
 @media (pointer: coarse) {
   .reader-outlier-navigation, .reader-analysis-controls select, .reader-evidence-toggle, .reader-comparison-toggle, #paragraph-filter-reset { min-height: 2.75rem; height: auto; }
+  .reader-outlier-navigation .ctl { min-width: 2.75rem; min-height: 2.75rem; }
 }
 .reader-outlier-navigation .ctl:hover:not(:disabled) {
   background: var(--surface-hover);
@@ -914,6 +915,14 @@ body.lixity-workspace.reader-focus {
   #reader-trend > summary { padding-inline: .35rem 1.15rem; }
   #reader-trend > summary::after { inset-inline-end: .4rem; }
   .reader-analysis-controls:has(#reader-trend) #style-layer { min-width: 0; max-width: 12rem; }
+}
+@media (max-width: 600px) {
+  .reader-analysis-controls:has(#reader-trend:not([open])) .metric-layer-control {
+    flex: 1 1 10rem;
+    width: auto;
+  }
+  .reader-analysis-controls:has(#reader-trend:not([open])) .metric-layer-label { display: none; }
+  .reader-analysis-controls:has(#reader-trend:not([open])) #style-layer { width: 100%; max-width: none; }
 }
 @media (min-width: 601px) {
   @container reader-tools (min-width: 33rem) and (max-width: 68rem) {

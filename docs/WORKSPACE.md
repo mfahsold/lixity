@@ -1667,6 +1667,10 @@ your recipient.
 | Manuscript + selected background | Reading text, optional curated notes, analysis and opted-in chapter audio | Read the story with selected context and listening material |
 | Selected background only | Curated notes without the novel or analysis | Background for someone reading elsewhere |
 
+On narrow screens the reading edition places the manuscript before the
+background notes. **Reading context** jumps to the notes and the chapter
+picker jumps directly to a chapter.
+
 1. Choose **Review copy** for the manuscript, work-marker notes and
    analysis. Enable research only when the recipient should see the included
    records, earlier versions and cited excerpts. In **Manuscript + selected

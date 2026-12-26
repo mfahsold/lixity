@@ -5,6 +5,13 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Start exported reading websites with the manuscript on narrow screens.
+  Keep the reading context and chapter controls reachable without a nested
+  scroll area. Bring the writing workshop's passage closer to its A/B controls
+  and give the homepage walkthrough link a larger touch target.
+- Let the analysis measure and trend controls share a row on narrow screens,
+  with larger touch targets for moving between passages.
+
 - Preserve screenshot aspect ratios and frame boundaries on article pages.
   Encode homepage screenshot sizes losslessly from the same raw capture, and
   verify delivered screenshots and English video streams before Pages deploys.
