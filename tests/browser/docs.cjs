@@ -2037,13 +2037,9 @@ async function checkSandboxQuotationPairs(page) {
         await context.close();
       }
     };
-    const modeQueue = [...modes];
-    const modeWorkers = Array.from({length: Math.min(3, modeQueue.length)}, async () => {
-      while (modeQueue.length) {
-        await runMode(modeQueue.shift());
-      }
-    });
-    await Promise.all(modeWorkers);
+    // These journeys exercise focus and visibility in the same browser.
+    // Opening another mode can hide the active page and close its evidence card.
+    for (const mode of modes) await runMode(mode);
     console.log(`Public docs: ${routes.length} selected HTML pages at desktop/390/320, representative surfaces in light/dark and JS on/off, static GET-only navigation, one six-chapter demo Analysis/Research state roundtrip with evidence/quote and PDF links, legacy research redirect, case-study rendering, keyboard/focus/console passed. Screenshots: ${artifacts}`);
   } finally {
     try { if (browser) await browser.close(); }
