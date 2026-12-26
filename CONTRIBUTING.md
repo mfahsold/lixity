@@ -743,6 +743,12 @@ Follow one linear sequence for releases that warrant outreach:
 article (`docs/blog/` + verified visuals) → `make docs-sync && make docs-check`
 → Pages deploy & verify → Outreach channel drafts (`outreach/`).**
 
+Review outreach attachments in the dashboard at phone width before marking a
+draft ready. Give the first image one concrete writing question and enough
+context to understand it in the feed. When showing Lixity, capture a populated
+state with the relevant passage, controls and result in view. Check the image
+edges and the legibility of the example at its rendered preview size.
+
 Use descriptive titles, readable HTML, accurate metadata, source links and
 current release information. Keep `llms.txt` tied to published evidence.
 `docs/indexnow-key.txt` and `docs/BingSiteAuth.xml` are public domain-ownership

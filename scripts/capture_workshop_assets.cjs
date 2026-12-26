@@ -9,23 +9,23 @@ const output = path.join(__dirname, '../docs/assets/writing');
 const origin = 'http://lixity.test';
 const diagram = `<!doctype html><html lang="en"><meta charset="utf-8"><style>
   * { box-sizing: border-box; }
-  body { margin: 0; background: #f7f3e7; color: #182832; font: 24px Georgia, serif; }
-  main { padding: 38px 56px; min-height: 675px; border-top: 12px solid #185852; }
-  h1 { font-size: 54px; margin: 0 0 10px; }
-  .sub { margin: 0 0 24px; color: #405452; font: 22px system-ui; }
-  section { background: #fffdf6; padding: 18px 24px; margin-bottom: 14px; border: 1px solid #d6d3bf; border-radius: 12px; }
-  h2 { color: #185852; font: 700 19px system-ui; margin: 0 0 10px; }
-  .example { font-size: 31px; margin: 0; line-height: 1.35; }
-  .detail { font: 19px system-ui; margin: 8px 0 0; color: #405452; }
+  body { margin: 0; background: #f7f3e7; color: #182832; }
+  main { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); height: 675px; }
+  .copy { padding: 38px 44px; min-width: 0; }
+  h1 { font: 700 53px/.98 Georgia, serif; margin: 0 0 16px; }
+  .sub { margin: 0 0 22px; color: #405452; font: 23px system-ui; }
+  section { border-top: 1px solid #afa78e; padding: 16px 0 18px; }
+  h2 { color: #185852; font: 700 18px system-ui; margin: 0 0 9px; }
+  .example { font: 33px/1.2 Georgia, serif; margin: 0; }
   mark { background: #f9df97; color: inherit; padding: 0 3px; border-radius: 3px; }
-  footer { font: 19px system-ui; color: #405452; margin-top: 16px; }
-  </style><main><h1>Where does the surprise land?</h1>
+  footer { font: 600 19px system-ui; color: #405452; margin-top: 14px; }
+  .art { width: 100%; height: 100%; min-width: 0; object-fit: cover; object-position: center; }
+  </style><main><div class="copy"><h1>A joke or a<br>ghost story?</h1>
   <p class="sub"></p>
-  <section><h2>A · COMMA · ONE SENTENCE</h2><p class="example" data-version="A"></p>
-  <p class="detail">The unexpected time phrase stays inside the sentence.</p></section>
-  <section><h2>B · FULL STOP · TWO SENTENCES</h2><p class="example" data-version="B"></p>
-  <p class="detail">The first sentence can settle before the fragment adds the surprise.</p></section>
-  <footer>Read both aloud. Which version gives the reveal its own beat?</footer></main></html>`;
+  <section><h2>ONE SENTENCE · COMMA</h2><p class="example" data-version="A"></p></section>
+  <section><h2>TWO SENTENCES · FULL STOP</h2><p class="example" data-version="B"></p></section>
+  <footer>Read both aloud. Where does the surprise land?</footer></div>
+  <img class="art" alt="An empty chair at a tea table set with almond cake"></main></html>`;
 
 async function main() {
   const site = stagePages();
@@ -60,19 +60,20 @@ async function main() {
     });
     await page.mouse.move(0, 0);
     const card = page.locator('.panel[aria-labelledby="editor-title"]');
-    const box = await card.boundingBox();
-    assert.ok(box && box.x >= 8 && box.y >= 8 && box.x + box.width + 8 <= 1200);
-    // Keep the outside of all rounded corners, and enclose fractional edges.
-    const x = Math.floor(box.x) - 8, y = Math.floor(box.y) - 8;
-    const screenshot = await page.screenshot({fullPage: true, animations: 'disabled', clip: {
-      x, y, width: Math.ceil(box.x + box.width) + 8 - x,
-      height: Math.ceil(box.y + box.height) + 8 - y,
-    }});
+    // Keep the actual exercise, counts and active editor text. The standalone
+    // crop leaves out the link back and the unused space for continued writing.
+    const screenshot = await card.screenshot({animations: 'disabled', style: `
+      #input { height: 5.5rem; min-height: 0; resize: none; }
+      #revision-next { display: none; }
+    `});
     await page.setViewportSize({width: 1200, height: 675});
     await page.setContent(diagram);
-    await page.evaluate(async variants => {
-      document.querySelector('.sub').textContent =
-        `Same ${variants.A.words} words. One change to the sentence boundary.`;
+    const art = await fs.readFile(path.join(output, 'sentence-rhythm-tea-illustration.jpg'));
+    await page.evaluate(async ({variants, art}) => {
+      const image = document.querySelector('.art');
+      image.src = 'data:image/jpeg;base64,' + art;
+      await image.decode();
+      document.querySelector('.sub').textContent = `Same ${variants.A.words} words. Where would you pause?`;
       for (const [version, separator] of [['A', ','], ['B', '.']]) {
         const node = document.querySelector(`[data-version="${version}"]`);
         const text = variants[version].text;
@@ -85,9 +86,10 @@ async function main() {
         node.append(version === 'B' ? text.slice(split + 1).trimStart() : text.slice(split + 1));
       }
       await document.fonts.ready;
-    }, versions);
+    }, {variants: versions, art: art.toString('base64')});
     const diagramFits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
-      document.querySelector('main').getBoundingClientRect().bottom <= innerHeight);
+      document.querySelector('footer').getBoundingClientRect().bottom <= innerHeight - 24 &&
+      [...document.querySelectorAll('.example')].every(line => line.scrollWidth <= line.clientWidth));
     assert.ok(diagramFits, 'Diagram content exceeds its canvas');
     const figure = await page.screenshot({animations: 'disabled'});
     await fs.writeFile(path.join(output, 'sentence-rhythm-workshop-en.png'), screenshot);
