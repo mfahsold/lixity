@@ -86,7 +86,12 @@ before replacing the source, then commits the immutable measurements and save
 receipt together. The existing recovery limit keeps verified bases for pending
 drafts ahead of other versions. An older pending draft can recover its text
 without an inferred historical parent. An in-process lock orders saves and
-draft removals per manuscript. Readers can continue during measurement.
+draft removals per manuscript. Editor saves, marker mutations, Word conversion
+and new project manuscript creation use the same OS lock for each destination
+on a local filesystem.
+The hidden lock file stays beside the manuscript across atomic replacements.
+The source lock covers revision checking through replacement and is released
+before measurement. External editors can still change the source independently.
 
 Manuscripts in one project share the journal and retain separate document keys.
 First writes in the same service serialize schema initialization. Regular reads
@@ -211,7 +216,7 @@ and public contracts. [Rust analysis evaluation](RUST_EVALUATION_RFC.md)
 | Analysis core | Metrics, paragraph profiles, uncertainty and statistical diagnostics | HTTP sessions, exports or UI state |
 | `lixity.pipeline` | Resolve document language; assemble one analysis result | Implicit file reads or mutable global project state |
 | CLI / `lixity.api` | Input/output contracts and threshold resolution | Duplicate analysis algorithms |
-| `manuscript_editing` | Selected-source conditional writes, local recovery and shared in-process write coordination | Silent conflict merging, automatic quotation remapping or current-analysis claims |
+| `manuscript_editing` | Selected-source conditional writes, local recovery and cross-process source write coordination | Silent conflict merging, automatic quotation remapping or current-analysis claims |
 | `project_backup` | Explicit file inventory, checksums, optional selected recovery copies and verified new-folder restoration | Live whole-project snapshots, unselected files or save receipts |
 | UI | Render results using shared components and bundled assets | Recompute statistical decisions in JavaScript |
 | `publication_metadata` / `pdf_export` | Validate entered imprint data and compose PDF bytes | Infer legal identities, establish rights or write output files |

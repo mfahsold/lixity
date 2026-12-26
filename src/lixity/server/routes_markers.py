@@ -5,7 +5,7 @@ from __future__ import annotations
 from hashlib import sha256
 from typing import Any
 
-from ..io import FileSizeLimitError, FileUtils
+from ..io import FileSizeLimitError, FileUtils, manuscript_write_lock
 from ..markers import add_marker, list_markers, remove_marker, reopen_marker, resolve_marker
 from ._base import ResponseMixin
 from .constants import MAX_DASHBOARD_SOURCE_BYTES
@@ -74,6 +74,14 @@ class MarkerRoutesMixin(ResponseMixin):
                 return None
 
         try:
+            with manuscript_write_lock(src):
+                return self._apply_marker(src, action, payload)
+        except OSError as exc:
+            self._error(f"Failed to write manuscript: {exc}", 500)
+            return None
+
+    def _apply_marker(self, src: str, action: str, payload: dict[str, Any]) -> dict[str, Any] | None:
+        try:
             raw, _ = FileUtils.read_bounded_regular_bytes(
                 src, maximum=MAX_DASHBOARD_SOURCE_BYTES, nofollow=False, verify_stable=True
             )
@@ -94,8 +102,5 @@ class MarkerRoutesMixin(ResponseMixin):
             FileUtils.atomic_write_bytes_if_changed(src, new_text.encode("utf-8"))
         except ValueError as exc:
             self._error(str(exc), 400)
-            return None
-        except OSError as exc:
-            self._error(f"Failed to write manuscript: {exc}", 500)
             return None
         return {"ok": True, "message": message, "reload": True}

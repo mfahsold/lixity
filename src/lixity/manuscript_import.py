@@ -19,7 +19,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .io import FileUtils
+from .io import FileUtils, manuscript_write_lock
 
 SCHEMA_VERSION = "manuscript-import-preview-local/1"
 
@@ -379,6 +379,8 @@ def convert_docx(
 
     check_output()
     preview = preview_docx(src)
-    check_output()
-    FileUtils.atomic_write_if_changed(str(out), preview.markdown, before_replace=check_output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with manuscript_write_lock(out):
+        check_output()
+        FileUtils.atomic_write_if_changed(str(out), preview.markdown, before_replace=check_output)
     return preview

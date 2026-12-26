@@ -44,7 +44,7 @@ def test_marker_write_failure_returns_500_and_preserves_source(tmp_path, action,
     assert "write manuscript" in body["message"].lower()
     assert not handler.refreshed
     assert source.read_bytes() == original
-    assert sorted(path.name for path in tmp_path.iterdir()) == ["manuscript.md"]
+    assert sorted(path.name for path in tmp_path.iterdir() if path.suffix != ".lock") == ["manuscript.md"]
 
 
 def test_marker_decode_failure_returns_500_without_changing_source(tmp_path):
@@ -82,7 +82,7 @@ def test_marker_http_replacement_failure_returns_json_500(tmp_path, action, payl
         assert body["ok"] is False
         assert "write manuscript" in body["message"].lower()
         assert source.read_bytes() == original
-        assert sorted(path.name for path in tmp_path.iterdir()) == ["manuscript.md"]
+        assert sorted(path.name for path in tmp_path.iterdir() if path.suffix != ".lock") == ["manuscript.md"]
 
 
 def test_marker_http_round_trip_keeps_quoted_note_and_source_bytes(tmp_path):

@@ -1,7 +1,7 @@
 """Revision-bound UTF-8 manuscript writes and bounded local recovery.
 
-The lock coordinates in-process writers only. External editors can still race
-the final check/replace; retained versions support recovery, not universal locks.
+The source write lock coordinates cooperating local Lixity processes.
+External editors can still race the final check and replacement.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from typing import Any
 from .config import CUE_PATTERNS_BY_LANGUAGE, project_language_cues
 from .dialogue import find_indirect_speech_spans, indirect_speech_available
 from .diversity import mattr as mattr_value
-from .io import FileUtils
+from .io import FileUtils, manuscript_write_lock
 from .language import ResolvedLanguage, compile_word_pattern, resolve_language
 from .log import get_logger, log_event
 from .markdown_parser import (
@@ -653,7 +653,7 @@ class ManuscriptStore:
         document = self.document
         encoded = _editor_bytes(text)
         request = _digest(revision.encode() + b"\0" + encoded)
-        with self._lock(), closing(self._database()) as db:
+        with self._lock(), manuscript_write_lock(self.source), closing(self._database()) as db:
             saved = self._saved_response(db, operation, request)
             if saved is not None:
                 return saved

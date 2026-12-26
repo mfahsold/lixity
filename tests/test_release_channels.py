@@ -443,6 +443,18 @@ def test_catalog_records_attested_public_installer_bytes_atomically(
     assert {entry["filename"] for entry in catalog["installers"]} == desktop.public_installer_inventory(TAG).keys()
     assert calls[-1] == ({path.name for path in staged.iterdir()} - {channels.QUALIFICATION_FILE},
                          {"workflow": "desktop-release.yml"})
+    opener.values.update(rc_responses(channels))
+    states = channels.release_status(
+        root, TAG, SHA, REPO, dist, client,
+        disabled={"pypi": "Python deferred", "pages": "Historical version", "zenodo": "Archive paused"},
+    )["channels"]
+    assert states["desktop"]["state"] == "verified"
+    assert states["desktop"]["qualification_sha256"] == channels.sha256_file(staged / channels.QUALIFICATION_FILE)
+    assert {row["filename"]: (row["target"], row["kind"]) for row in states["desktop"]["installers"]} == (
+        desktop.public_installer_inventory(TAG)
+    )
+    assert all(row["sha256"] == channels.sha256_file(staged / row["filename"])
+               for row in states["desktop"]["installers"])
 
 
 @pytest.mark.parametrize("status", [401, 403, 429, 500, 503])
@@ -1018,8 +1030,9 @@ def test_verify_pages_validates_deployment_sha_and_staged_bytes(channels, candid
     fake_git(monkeypatch, channels)
     pages = _setup_pages_stub(channels, monkeypatch, source)
     base = "https://lixity.de/"
+    workflow_run_url = f"https://github.com/{REPO}/actions/runs/123"
     values = {
-        base + "deployment.json": {"schema_version": 1, "source_sha": SHA, "workflow_run_url": "https://example"},
+        base + "deployment.json": {"schema_version": 1, "source_sha": SHA, "workflow_run_url": workflow_run_url},
         base: pages["index.html"],
         **{base + rel: body for rel, body in pages.items()},
     }
@@ -1028,11 +1041,15 @@ def test_verify_pages_validates_deployment_sha_and_staged_bytes(channels, candid
     result = channels.verify_pages(source, TAG, SHA, client, base_url=base)
     assert result["state"] == "verified"
     assert result["source_sha"] == SHA
+    assert result["workflow_run_url"] == workflow_run_url
     assert result["verified_paths"] == len(channels.PAGES_VERIFY_FILES) + 2
     deployment_requests = [request for request in opener.requests
                            if request.full_url == base + "deployment.json"]
     assert len(deployment_requests) == 2
     assert all(request.get_header("Cache-control") == "no-cache" for request in deployment_requests)
+
+    values[base + "deployment.json"]["workflow_run_url"] += "\nextra_output=unexpected"
+    assert "workflow_run_url" not in channels.verify_pages(source, TAG, SHA, client, base_url=base)
 
     values[base + "deployment.json"] = {"schema_version": 1, "source_sha": "b" * 40}
     with pytest.raises(ValueError, match="source_sha"):
@@ -1209,6 +1226,76 @@ def test_verify_release_can_omit_pypi_and_live_pages(channels, candidate, monkey
     report = json.loads(capsys.readouterr().out)
     assert report == {"state": "verified", "tag": TAG, "source_sha": SHA, "channels": ["github"]}
     assert {request.host for request in opener.requests} == {"api.github.com"}
+
+
+def test_release_status_retains_immutable_identity_during_partial_publication(
+    channels, candidate, monkeypatch, capsys,
+):
+    source, dist = candidate
+    recovered = dist.parent / "readback"
+    fake_git(monkeypatch, channels)
+    monkeypatch.setattr(channels, "verify_attestations", lambda *args: None)
+    files = []
+    client, opener = client_for(channels, dist, pypi={"info": {"version": TAG[1:]}, "urls": files})
+    opener.values.update(rc_responses(channels))
+    for name in sorted(channels._pypi_filenames(TAG)):
+        body = (dist / name).read_bytes()
+        url = f"https://files.pythonhosted.org/packages/test/{name}"
+        files.append({"filename": name, "url": url, "yanked": False,
+                      "digests": {"sha256": hashlib.sha256(body).hexdigest()}})
+        opener.values[url] = body
+    missing = files.pop()
+    monkeypatch.setattr(channels, "HttpClient", lambda **kwargs: client)
+    monkeypatch.setattr(sys, "argv", [
+        "release_channels.py", "release-status", "--root", str(source), "--tag", TAG,
+        "--expected-commit", SHA, "--repo", REPO, "--dist", str(recovered),
+        "--disabled-channel", "pages=Deferred for this version",
+        "--disabled-channel", "zenodo=Archive paused",
+    ])
+    channels.main()
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt["schema_version"] == 1 and receipt["source_sha"] == SHA
+    rows = receipt["channels"]
+    assert rows["candidate"]["state"] == "qualified" and rows["candidate"]["run_id"] == 123
+    assert rows["github"]["state"] == "verified"
+    assert rows["desktop"]["state"] == "blocked"
+    assert rows["pages"] == {"state": "intentionally_disabled", "reason": "Deferred for this version"}
+    assert rows["pypi"]["state"] == "published" and missing["filename"] in rows["pypi"]["reason"]
+    assert rows["pypi"]["sha256"] == {files[0]["filename"]: files[0]["digests"]["sha256"]}
+
+    files.append(missing)
+    opener.requests.clear()
+    channels.main()
+    resumed = json.loads(capsys.readouterr().out)["channels"]
+    assert resumed["github"] == rows["github"]
+    assert resumed["pypi"] == {
+        "state": "verified",
+        "sha256": {file["filename"]: file["digests"]["sha256"] for file in files},
+    }
+    assert all(request.host != "github.com" for request in opener.requests)
+    assert {path.name: path.read_bytes() for path in recovered.iterdir()} == {
+        path.name: path.read_bytes() for path in dist.iterdir()
+    }
+
+    opener.values[missing["url"]] = b"corrupted"
+    channels.main()
+    failed = json.loads(capsys.readouterr().out)["channels"]
+    assert failed["github"] == rows["github"]
+    assert failed["pypi"]["state"] == "published" and "differs" in failed["pypi"]["reason"]
+
+    def changed_partial_publication():
+        file = files[0]
+        changed = b"Different local and PyPI bytes"
+        (recovered / file["filename"]).write_bytes(changed)
+        return {"info": {"version": TAG[1:]}, "urls": [
+            {**file, "digests": {"sha256": hashlib.sha256(changed).hexdigest()}},
+        ]}
+
+    opener.values[f"https://pypi.org/pypi/lixity/{TAG[1:]}/json"] = changed_partial_publication
+    channels.main()
+    raced = json.loads(capsys.readouterr().out)["channels"]
+    assert raced["github"] == rows["github"]
+    assert raced["pypi"]["state"] == "blocked" and "PyPI SHA256 digest differs" in raced["pypi"]["reason"]
 
 
 def zenodo_search_url(channels):

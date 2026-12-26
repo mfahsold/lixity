@@ -30,7 +30,7 @@ from ..config import (
     validate_project_title,
 )
 from ..example_backup import EXAMPLE_BUNDLE, EXAMPLE_BUNDLE_DE, restore_example
-from ..io import FileSizeLimitError
+from ..io import FileSizeLimitError, FileUtils, manuscript_write_lock
 from ..manuscript_editions import edition_file, parse_editions, selected_edition
 from ..manuscript_import import convert_docx, preview_docx
 from ..project_structure import MAX_CONFIG_BYTES, inspect_project
@@ -521,16 +521,11 @@ class ProjectRoutesMixin(ResponseMixin):
 
         manuscript_file = target_path / "manuscript.md"
         custom_content = payload.get("content")
-        if custom_content and isinstance(custom_content, str) and custom_content.strip():
-            if manuscript_file.exists():
-                self._json({"ok": False, "message": "A manuscript already exists here. Open the project or choose a new import folder."}, 409)
-                return
-            try:
-                manuscript_file.write_text(custom_content, encoding="utf-8", newline="")
-            except OSError as exc:
-                self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
-                return
-        elif not manuscript_file.exists():
+        if isinstance(custom_content, str) and custom_content.strip():
+            has_custom_content = True
+            ms_content = custom_content
+        else:
+            has_custom_content = False
             template_labels = workspace_labels_for(lang)
             if template_key == "three_act":
                 sections = [(f"template_act_{act}", f"template_act_{act}_body") for act in ("one", "two", "three")]
@@ -541,12 +536,19 @@ class ProjectRoutesMixin(ResponseMixin):
             ms_content = f"# {title}\n\n" + "\n\n".join(
                 f"## {template_labels[heading]}\n\n{template_labels[body]}" for heading, body in sections
             ) + "\n"
+            ms_content = ms_content.replace("\n", os.linesep)
 
-            try:
-                manuscript_file.write_text(ms_content, encoding="utf-8")
-            except OSError as exc:
-                self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
-                return
+        try:
+            with manuscript_write_lock(manuscript_file):
+                if manuscript_file.exists() or manuscript_file.is_symlink():
+                    if has_custom_content:
+                        self._json({"ok": False, "message": "A manuscript already exists here. Open the project or choose a new import folder."}, 409)
+                        return
+                else:
+                    FileUtils.atomic_write_bytes_if_changed(str(manuscript_file), ms_content.encode("utf-8"))
+        except OSError as exc:
+            self._json({"ok": False, "message": f"Failed to write manuscript: {exc}"}, 500)
+            return
 
         try:
             configuration = prepare_project_settings(target_path, {})

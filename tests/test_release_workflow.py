@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 RELEASE_GATES = {
     "source_checks": "tests.yml",
+    "browser_checks": "browser.yml",
     "native_checks": "research-platforms.yml",
     "dependency_checks": "dependencies.yml",
 }
@@ -259,6 +260,8 @@ def test_release_candidate_workflow_qualifies_source_browser_and_native_before_t
     assert "scope: full" in job(source, "native_checks")
     ready = job(source, "ready")
     assert f"needs: [{', '.join(RELEASE_GATES)}]" in ready
+    for gate in RELEASE_GATES:
+        assert f"${{{{ needs.{gate}.result }}}}" in ready
     assert "always()" not in ready and "continue-on-error" not in ready
     assert "name: verified-release-candidate" in ready
     assert "skip-decompress: true" in ready

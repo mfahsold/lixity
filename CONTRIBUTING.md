@@ -330,6 +330,11 @@ development evidence and fingerprints tracked differences and the actual bytes
 of untracked files. Use a clean checkout for `make release-check` or to promote
 distribution artifacts with `--dist`.
 
+The manuscript editor's browser log records the elapsed time to open a
+synthetic passage, adopt the draft, see save confirmation and return to the
+reader. Compare these observations on the same machine and browser under
+similar load. The larger text fixtures measure editor mounting and typing.
+
 ```sh
 .venv/bin/python scripts/run_browser_suites.py --summary <run>/browser
 .venv/bin/python scripts/run_release_rehearsal.py --compare <baseline-run> <current-run>
@@ -655,6 +660,26 @@ Every tagged release is distributed and archived automatically:
 Zenodo processing is asynchronous and outside the Actions result. Check the
 specific release independently with
 `.venv/bin/python scripts/release_channels.py verify-zenodo --repo mfahsold/lixity --tag vX.Y.Z`.
+
+For a version-specific channel receipt, run the following from the matching
+checkout. Keep the receipt and recovered files in local artifacts.
+
+```bash
+mkdir -p .artifacts/release-status
+.venv/bin/python scripts/release_channels.py release-status --root . \
+  --tag vX.Y.Z --expected-commit "$(git rev-parse HEAD)" --repo mfahsold/lixity \
+  --dist .artifacts/release-status/vX.Y.Z-files \
+  > .artifacts/release-status/vX.Y.Z.json
+```
+
+The receipt records the retained qualification run, channel states and
+artifact identities. A partial PyPI publication records the visible
+distributions and the filenames still missing. A published channel can
+carry a verification failure. A disabled channel requires an explicit
+decision, for example `--disabled-channel 'pages=Approved deferral for this tag'`.
+Run the same command after recovery to check the immutable files again.
+This command reports observations and returns the receipt even when one
+channel is blocked. Use `make release-verify` as the strict verification gate.
 The check matches the requested version and repository in the public record,
 including records whose citation metadata links to the repository root.
 Confirm the DOI before reporting archival complete. Once confirmed, add the

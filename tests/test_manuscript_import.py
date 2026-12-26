@@ -207,7 +207,7 @@ class ManuscriptImportTests(unittest.TestCase):
                 convert_docx(source, output, overwrite=True)
             self.assertEqual(source.read_bytes(), content)
             self.assertEqual(output.read_bytes(), content)
-            self.assertEqual(sorted(path.name for path in root.iterdir()),
+            self.assertEqual(sorted(path.name for path in root.iterdir() if path.suffix != ".lock"),
                              ["output.md", "source.docx"])
 
     def test_convert_rechecks_overwrite_before_atomic_replacement(self) -> None:

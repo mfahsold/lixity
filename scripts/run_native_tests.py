@@ -22,6 +22,7 @@ FULL_FILES = (
     "test_export_source_guard.py",
     "test_manuscript_dossier_confirmation.py",
     "test_manuscript_dossier_drafts.py",
+    "test_manuscript_editing.py",
     "test_manuscript_import.py",
     "test_manuscript_terms.py",
     "test_project_settings_write.py",

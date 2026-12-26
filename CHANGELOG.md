@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Serialize concurrent Lixity writes to the same manuscript across processes.
+  Keep the second editor's draft for recovery when its revision is stale.
+- Wait for the browser matrix before attesting a release candidate.
 - Start exported reading websites with the manuscript on narrow screens.
   Keep the reading context and chapter controls reachable without a nested
   scroll area. Bring the writing workshop's passage closer to its A/B controls

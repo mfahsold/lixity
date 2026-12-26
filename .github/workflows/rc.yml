@@ -64,7 +64,7 @@ jobs:
     uses: ./.github/workflows/dependencies.yml
 
   ready:
-    needs: [source_checks, native_checks, dependency_checks]
+    needs: [source_checks, browser_checks, native_checks, dependency_checks]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -100,10 +100,15 @@ jobs:
       - name: Record qualified release candidate commit
         env:
           RC_SHA: ${{ github.sha }}
+          SOURCE_RESULT: ${{ needs.source_checks.result }}
+          BROWSER_RESULT: ${{ needs.browser_checks.result }}
+          NATIVE_RESULT: ${{ needs.native_checks.result }}
+          DEPENDENCY_RESULT: ${{ needs.dependency_checks.result }}
         run: |
           {
             printf 'Candidate checks completed for %s.\n' "$RC_SHA"
-            printf 'Source (Python 3.10 + 3.12 + wheel smoke), 6-shard Chromium browser, Windows/macOS native and dependency gates passed.\n'
+            printf -- '- Source: %s\n- Browser: %s\n- Native: %s\n- Dependencies: %s\n' \
+              "$SOURCE_RESULT" "$BROWSER_RESULT" "$NATIVE_RESULT" "$DEPENDENCY_RESULT"
             if [[ "$GITHUB_REF" == refs/heads/main ]]; then
               printf 'This run on main is eligible for promotion from an exact matching tag while its artifact is retained.\n'
             fi

@@ -9,8 +9,12 @@ import errno
 import hashlib
 import os
 import stat
+import sys
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+import time
+import unicodedata
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from pathlib import Path
 
 _SAFE_SUBPROCESS_ENV_KEYS: tuple[str, ...] = (
     "PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "LANG", "LC_ALL",
@@ -31,6 +35,48 @@ def sanitized_subprocess_env(
 
 class FileSizeLimitError(OSError):
     """A bounded read found more bytes than it permits."""
+
+
+@contextlib.contextmanager
+def manuscript_write_lock(source: str | Path) -> Iterator[None]:
+    """Serialize local Lixity writers across atomic replacements of one path."""
+    source = Path(source).resolve()
+    name = unicodedata.normalize("NFC", source.name).casefold()
+    digest = hashlib.sha256(os.fsencode(name)).hexdigest()
+    lock = source.with_name(f".lixity-write-{digest}.lock")
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(lock, flags, 0o600)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or not os.path.samestat(info, lock.lstat()):
+            raise OSError("Manuscript write lock must be a regular file")
+        if sys.platform == "win32":
+            import msvcrt
+
+            def acquire() -> None:
+                # Windows permits locking a byte range beyond the end of the file.
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            def acquire() -> None:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                acquire()
+                break
+            except OSError as exc:
+                if exc.errno not in {errno.EACCES, errno.EAGAIN, errno.EDEADLK}:
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Another process is writing this manuscript. Try again.") from exc
+                time.sleep(0.05)
+        yield
+    finally:
+        # Keep the name stable for processes that already opened this file.
+        os.close(fd)
 
 
 def _decode_text(content: bytes, filepath: str, encoding: str) -> str:

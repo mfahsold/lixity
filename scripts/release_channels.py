@@ -49,8 +49,10 @@ SHA = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 RELEASE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+WORKFLOW_RUN_URL = re.compile(rf"https://github\.com/{REPOSITORY.pattern}/actions/runs/[1-9][0-9]*")
 RC_WORKFLOW = "rc.yml"
 RC_ARTIFACT = "verified-release-candidate"
+CHANNEL_CHECK_ERRORS = (ValueError, OSError, tarfile.TarError, zipfile.BadZipFile)
 DEFAULT_PAGES_URL = CUSTOM_PAGES_BASE_URL
 PAGES_VERIFY_FILES = (
     *(page_path(language) for language in LANGUAGES),
@@ -639,7 +641,7 @@ def _pypi_filenames(tag):
     return {f"lixity-{tag[1:]}-py3-none-any.whl", f"lixity-{tag[1:]}.tar.gz"}
 
 
-def _pypi_release_files(dist, tag, client):
+def _pypi_release_files(dist, tag, client, *, github_digests=None):
     names = _pypi_filenames(tag)
     value = client.json(f"https://pypi.org/pypi/lixity/{tag[1:]}/json", missing=True)
     if value is None:
@@ -658,7 +660,7 @@ def _pypi_release_files(dist, tag, client):
             raise ValueError("PyPI has a duplicate or yanked distribution")
         digests = file.get("digests")
         actual = digests.get("sha256") if isinstance(digests, dict) else None
-        expected = hashlib.sha256((dist / name).read_bytes()).hexdigest()
+        expected = github_digests[name] if github_digests is not None else sha256_file(dist / name)
         if actual != expected:
             raise ValueError(f"PyPI SHA256 digest differs or is unknown for {name}")
         found[name] = file
@@ -917,12 +919,15 @@ def verify_pages(root, tag, expected_commit, client, *, base_url=DEFAULT_PAGES_U
                 pass
     if client.json(deployment_url, headers=headers, retries=2) != deployment:
         raise ValueError("Pages deployment changed during verification")
+    workflow_run_url = deployment.get("workflow_run_url")
     return {
         "state": "verified",
         **({"tag": tag} if tag is not None else {}),
         "source_sha": expected_commit,
         "base_url": normalized_base,
         "verified_paths": len(paths) + 2,
+        **({"workflow_run_url": workflow_run_url}
+           if isinstance(workflow_run_url, str) and WORKFLOW_RUN_URL.fullmatch(workflow_run_url) else {}),
     }
 
 
@@ -970,6 +975,16 @@ def zenodo_status(repo, tag, client):
     return {"zenodo_status": "minted" if doi else "pending", "zenodo_doi": doi, "zenodo_url": self_html}
 
 
+def _verify_pypi_downloads(dist, files, digests, client):
+    for name, entry in files.items():
+        url = entry.get("url")
+        if not isinstance(url, str):
+            raise ValueError(f"PyPI distribution URL missing for {name}")
+        data = client.bytes(url)
+        if hashlib.sha256(data).hexdigest() != digests[name] or data != (dist / name).read_bytes():
+            raise ValueError(f"downloaded PyPI distribution differs from GitHub asset for {name}")
+
+
 def verify_release(
     root, tag, expected_commit, repo, dist, client, *,
     base_url=DEFAULT_PAGES_URL, check_zenodo=False, skip_pypi=False, skip_pages=False,
@@ -989,13 +1004,7 @@ def verify_release(
         "channels": ["github"],
     }
     if not skip_pypi:
-        for name, entry in _wait_for_pypi(dist, tag, client).items():
-            url = entry.get("url")
-            if not isinstance(url, str):
-                raise ValueError(f"PyPI distribution URL missing for {name}")
-            data = client.bytes(url)
-            if hashlib.sha256(data).hexdigest() != github["digests"][name] or data != (dist / name).read_bytes():
-                raise ValueError(f"downloaded PyPI distribution differs from GitHub asset for {name}")
+        _verify_pypi_downloads(dist, _wait_for_pypi(dist, tag, client), github["digests"], client)
         result["channels"].append("pypi")
         result["github_pypi_bytes_identical"] = True
     if not skip_pages:
@@ -1007,6 +1016,113 @@ def verify_release(
     return result
 
 
+def _check_channel(check, *, observed=None):
+    try:
+        return check()
+    except CHANNEL_CHECK_ERRORS as exc:
+        return {"state": "blocked", **(observed or {}), "reason": str(exc)}
+
+
+def release_status(root, tag, expected_commit, repo, dist, client, *,
+                   base_url=DEFAULT_PAGES_URL, disabled=None):
+    """Collect a release receipt without publishing or changing remote state."""
+    check_release.source_version(root, tag)
+    _check_checkout_commit(root, expected_commit)
+    if not REPOSITORY.fullmatch(repo):
+        raise ValueError("repository must be owner/name")
+    disabled = disabled or {}
+    channels = {
+        "candidate": _check_channel(
+            lambda: {"state": "qualified", **verify_rc(root, tag, expected_commit, repo, client)}
+        ),
+    }
+
+    def published_assets():
+        identities(root, tag, expected_commit, repo, client)
+        release = release_metadata(repo, tag, client)
+        published(release)
+        return assets(release, repo, tag)
+
+    try:
+        listed = published_assets()
+    except CHANNEL_CHECK_ERRORS as exc:
+        listed = {}
+        channels["github"] = {"state": "blocked", "reason": str(exc)}
+
+    package_names = _pypi_filenames(tag)
+    python_names = package_names | {"SHA256SUMS"}
+    digests = {name: asset["digest"].removeprefix("sha256:") for name, asset in listed.items()}
+    if listed:
+        python_digests = {name: digests[name] for name in sorted(python_names)}
+
+        def verify_packages():
+            verify = verify_github if dist.exists() and any(dist.iterdir()) else recover
+            result = verify(root, tag, expected_commit, repo, dist, client, python_only=True, include_digests=True)
+            if {name: result["digests"][name] for name in python_digests} != python_digests:
+                raise ValueError("GitHub artifact identity changed during verification")
+            return {"state": "verified", "sha256": python_digests}
+
+        channels["github"] = _check_channel(verify_packages, observed={"state": "published", "sha256": python_digests})
+
+    def desktop_status():
+        if not listed:
+            raise ValueError("No verifiable GitHub release inventory")
+        if QUALIFICATION_FILE not in listed:
+            raise ValueError("No signed desktop installers in the GitHub release")
+        desktop_assets = {name: listed[name] for name in listed.keys() - python_names}
+        with tempfile.TemporaryDirectory(prefix="lixity-desktop-status-") as scratch:
+            installers = _download_desktop_files(Path(scratch), desktop_assets, tag, repo, expected_commit, client)
+        return {
+            "state": "verified",
+            "qualification_sha256": digests[QUALIFICATION_FILE],
+            "installers": [
+                {"filename": item.filename, "target": item.target, "kind": item.kind,
+                 "sha256": digests[item.filename]}
+                for item in sorted(installers, key=lambda item: item.filename)
+            ],
+        }
+
+    def pypi_status():
+        if channels["github"]["state"] != "verified":
+            raise ValueError("Verified GitHub distributions are required for PyPI byte comparison")
+        files = _pypi_release_files(dist, tag, client, github_digests=digests)
+        missing = sorted(package_names - files.keys())
+        if not files:
+            raise ValueError("No PyPI files are visible for this version")
+        observed = {"state": "published", "sha256": {name: digests[name] for name in sorted(files)}}
+        if missing:
+            return {**observed, "reason": "Missing PyPI distributions: " + ", ".join(missing)}
+
+        def verify_downloads():
+            _verify_pypi_downloads(dist, files, digests, client)
+            return {**observed, "state": "verified"}
+
+        return _check_channel(verify_downloads, observed=observed)
+
+    def zenodo_record():
+        result = zenodo_status(repo, tag, client)
+        if result["zenodo_status"] == "minted":
+            return {"state": "published", **result}
+        return {"state": "blocked", "reason": "Version DOI is " + result["zenodo_status"], **result}
+
+    desktop_observed = None
+    if QUALIFICATION_FILE in listed:
+        desktop_observed = {"state": "published", "sha256": {
+            name: digests[name] for name in sorted(listed.keys() - python_names)
+        }}
+    for name, check, observed in (
+        ("desktop", desktop_status, desktop_observed),
+        ("pypi", pypi_status, None),
+        ("pages", lambda: verify_pages(root, tag, expected_commit, client, base_url=base_url), None),
+        ("zenodo", zenodo_record, None),
+    ):
+        channels[name] = (
+            {"state": "intentionally_disabled", "reason": disabled[name]}
+            if name in disabled else _check_channel(check, observed=observed)
+        )
+    return {"schema_version": 1, "repo": repo, "tag": tag, "source_sha": expected_commit, "channels": channels}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1014,7 +1130,7 @@ def main():
         choices=("inspect", "recover", "verify-github", "verify-draft", "stage-pypi",
                  "verify-pypi", "doctor", "verify-pages", "verify-zenodo", "verify-release",
                  "stage-desktop", "record-desktop-catalog", "verify-rc", "validate-rc-artifacts",
-                 "verify-rc-artifacts"),
+                 "verify-rc-artifacts", "release-status"),
     )
     parser.add_argument("--root", type=Path, help="Source checkout for local verification")
     parser.add_argument("--tag")
@@ -1042,6 +1158,8 @@ def main():
                         help="Omit PyPI from verify-release when it was intentionally skipped")
     parser.add_argument("--skip-pages", action="store_true",
                         help="Omit live Pages from verify-release for a historical tag")
+    parser.add_argument("--disabled-channel", action="append", default=[], metavar="CHANNEL=REASON",
+                        help="Record an explicitly disabled desktop, pypi, pages or zenodo channel in release-status")
     parser.add_argument("--github-output", type=Path)
     args = parser.parse_args()
     if args.command != "verify-zenodo" and args.root is None:
@@ -1054,6 +1172,16 @@ def main():
         parser.error(f"--expected-commit is required for {args.command}")
     if args.command != "verify-release" and (args.skip_pypi or args.skip_pages):
         parser.error("--skip-pypi and --skip-pages apply only to verify-release")
+    if args.disabled_channel and args.command != "release-status":
+        parser.error("--disabled-channel applies only to release-status")
+    if args.command == "release-status" and args.github_output:
+        parser.error("release-status emits a JSON receipt to stdout")
+    disabled = {}
+    for decision in args.disabled_channel:
+        channel, _, reason = decision.partition("=")
+        if channel not in {"desktop", "pypi", "pages", "zenodo"} or not reason.strip() or channel in disabled:
+            parser.error("--disabled-channel requires a unique channel and a nonempty reason")
+        disabled[channel] = reason.strip()
     if (args.command in {"validate-rc-artifacts", "verify-rc-artifacts"}) != bool(args.sbom):
         parser.error("--sbom is required for release candidate artifact validation and applies only to those commands")
     if args.command == "stage-desktop" and not (args.artifacts_dir and args.qualification and args.desktop_dist):
@@ -1074,7 +1202,8 @@ def main():
     token = None if args.use_keyring else (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
     try:
         pages_hosts = ()
-        if args.command == "verify-pages" or (args.command == "verify-release" and not args.skip_pages):
+        if (args.command == "verify-pages" or (args.command == "verify-release" and not args.skip_pages)
+                or (args.command == "release-status" and "pages" not in disabled)):
             pages_hosts = (_normalize_pages_base(args.base_url)[1],)
         client = HttpClient(token=token, extra_hosts=pages_hosts)
         if args.command == "doctor":
@@ -1087,6 +1216,9 @@ def main():
                                   base_url=args.base_url, all_files=args.all_files)
         elif args.command == "verify-zenodo":
             result = {"tag": args.tag, **zenodo_status(args.repo, args.tag, client)}
+        elif args.command == "release-status":
+            result = release_status(args.root, args.tag, args.expected_commit, args.repo, args.dist, client,
+                                    base_url=args.base_url, disabled=disabled)
         elif args.command == "verify-release":
             result = verify_release(
                 args.root, args.tag, args.expected_commit, args.repo, args.dist, client,
@@ -1124,7 +1256,7 @@ def main():
             with args.github_output.open("a", encoding="utf-8") as output:
                 for key, value in result.items():
                     output.write(f"{key}={value}\n")
-    except (ValueError, OSError, tarfile.TarError, zipfile.BadZipFile) as exc:
+    except CHANNEL_CHECK_ERRORS as exc:
         parser.exit(1, f"release channel check failed: {exc}\n")
     print(json.dumps(result, sort_keys=True))
 

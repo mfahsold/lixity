@@ -1,5 +1,8 @@
 """Synthetic source fidelity, conflict and recovery contracts."""
 import json
+import subprocess
+import sys
+import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from contextlib import closing
 from hashlib import sha256
@@ -41,6 +44,99 @@ def test_conflict_keeps_external_source_and_recovers_draft_after_restart(tmp_pat
     recovery = restarted.open()["recovery"]
     assert source.read_text() == "External version"
     assert restarted.recover(recovery[0]["id"])["text"] == "My draft"
+
+
+SAVE_AT_REPLACE = """
+import os
+import sys
+import time
+from pathlib import Path
+
+from lixity.manuscript_editing import ManuscriptStore
+
+source = Path(sys.argv[1])
+store = ManuscriptStore(source.parent, source)
+replace = os.replace
+mode = sys.argv[4]
+
+def paused_replace(staged, destination):
+    if Path(destination) == source:
+        if mode == "before":
+            os._exit(73)
+        if mode == "after":
+            replace(staged, destination)
+            os._exit(73)
+        source.with_suffix(".ready").touch()
+        deadline = time.monotonic() + 15
+        while not source.with_suffix(".resume").exists():
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Test did not release replacement")
+            time.sleep(0.01)
+    replace(staged, destination)
+
+os.replace = paused_replace
+store.save(sys.argv[2], sys.argv[3], "a" * 32, "First author's edit")
+"""
+
+
+def save_at_replace_command(source, opened, mode):
+    return [sys.executable, "-c", SAVE_AT_REPLACE, str(source), opened["document"], opened["revision"], mode]
+
+
+def test_concurrent_process_cannot_replace_a_save_after_its_revision_guard(tmp_path):
+    editor, source = store(tmp_path.resolve())
+    opened = editor.open()
+    at_replace = source.with_suffix(".ready")
+    release = source.with_suffix(".resume")
+    with subprocess.Popen(  # noqa: S603
+        save_at_replace_command(source, opened, "pause"),
+    ) as first, ThreadPoolExecutor(max_workers=1) as pool:
+        try:
+            deadline = time.monotonic() + 10
+            while not at_replace.exists():
+                assert first.poll() is None, "First save exited before reaching replacement"
+                assert time.monotonic() < deadline, "First save did not reach replacement"
+                time.sleep(0.01)
+            started = Event()
+
+            def competing_save():
+                started.set()
+                return save(editor, opened, "Second author's edit", "b" * 32)
+
+            second = pool.submit(competing_save)
+            assert started.wait(timeout=5)
+            with pytest.raises(TimeoutError):
+                second.result(timeout=0.4)
+        finally:
+            release.touch()
+        assert first.wait(timeout=10) == 0
+        with pytest.raises(EditConflict):
+            second.result(timeout=10)
+
+    assert source.read_text(encoding="utf-8") == "First author's edit"
+    recovery = editor.open()["recovery"]
+    assert editor.recover(next(row["id"] for row in recovery if row["kind"] == "draft"))["text"] == "Second author's edit"
+
+
+@pytest.mark.parametrize("phase", ["before", "after"])
+def test_process_exit_at_replacement_releases_lock_and_preserves_exact_retry(tmp_path, phase):
+    editor, source = store(tmp_path.resolve())
+    opened = editor.open()
+    original = source.read_bytes()
+    candidate = b"First author's edit"
+    result = subprocess.run(save_at_replace_command(source, opened, phase), timeout=15, check=False)  # noqa: S603
+    assert result.returncode == 73
+    assert source.read_bytes() == (original if phase == "before" else candidate)
+
+    restarted = ManuscriptStore(source.parent, source)
+    drafts = [row for row in restarted.open()["recovery"] if row["kind"] == "draft"]
+    assert len(drafts) == 1
+    assert restarted.recover(drafts[0]["id"])["text"] == candidate.decode()
+    receipt = save(restarted, opened, candidate.decode())
+    assert save(restarted, opened, candidate.decode()) == receipt
+    assert receipt["revision"] == sha256(candidate).hexdigest()
+    assert restarted.open()["recovery_store"]["drafts"] == 0
+    assert source.read_bytes() == candidate
 
 
 def test_open_reports_the_recovery_store_summary(tmp_path):

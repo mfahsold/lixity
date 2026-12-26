@@ -14,9 +14,13 @@ async function checkSentenceOmission(browser) {
   const page = await browser.newPage({viewport:{width:320,height:680}});
   page.setDefaultTimeout(30000);
   try {
+    const openStarted = performance.now();
     await page.goto(project.base);
     const panel = page.locator('#chapters .ptext').nth(1);
-    await panel.locator('.reader-paragraph-actions').click();
+    const actions = panel.locator('.reader-paragraph-actions');
+    await actions.waitFor();
+    const openReaderMs = performance.now() - openStarted;
+    await actions.click();
     await page.locator('#manuscript-context-menu [data-reader-action=values]').click();
     const trial = page.locator('#reader-inspector-body .reader-sentence-trial');
     await trial.locator('..').locator('summary').click();
@@ -37,15 +41,28 @@ async function checkSentenceOmission(browser) {
     await draft.waitFor();
     const expected = opening + shorter + ending;
     assert.equal(await draft.inputValue(), expected);
+    const editStarted = performance.now();
     await page.locator('#manuscript-comparison-use').click();
+    await page.locator('#manuscript-editor-host .cm-content').waitFor();
+    const adoptDraftMs = performance.now() - editStarted;
     assert.equal(await page.evaluate(() => window.LixityManuscriptEditor.currentLine()), 5);
     assert.equal(fs.readFileSync(project.source, 'utf8'), original);
+    const saveStarted = performance.now();
     await page.locator('#manuscript-save').click();
     await page.locator('#manuscript-save-status[data-state=saved]').waitFor();
+    const saveConfirmedMs = performance.now() - saveStarted;
     assert.equal(fs.readFileSync(project.source, 'utf8'), expected);
+    const reopenStarted = performance.now();
     await Promise.all([page.waitForNavigation(), page.locator('#manuscript-close').click()]);
     await page.locator('.reader-revision-matches').filter({hasText:'1 → 0'}).waitFor();
+    const reopenReaderMs = performance.now() - reopenStarted;
     assert.equal(await page.locator('.reader-inspector-target .ptext-inner > p').textContent(), shorter);
+    console.log(JSON.stringify({
+      journey: 'sentence-omission', platform: process.platform, architecture: process.arch,
+      browser: browser.version(), inputBytes: Buffer.byteLength(original),
+      openReaderMs: Math.round(openReaderMs), adoptDraftMs: Math.round(adoptDraftMs),
+      saveConfirmedMs: Math.round(saveConfirmedMs), reopenReaderMs: Math.round(reopenReaderMs),
+    }));
   } finally {
     await page.close();
     await project.close();
