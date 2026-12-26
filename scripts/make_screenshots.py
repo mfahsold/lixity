@@ -50,7 +50,6 @@ from lixity.ui.render_contracts import DashboardContent, DashboardOptions  # noq
 from scripts.build_public_site import (  # noqa: E402
     BASE,
     HERO_RESPONSIVE_WIDTHS,
-    HOME_SUPPORTING_SCREENSHOTS,
     home_screenshot_paths,
     home_share_card_alt,
     home_share_card_path,
@@ -851,7 +850,7 @@ def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.Ar
             if not (docs / report).is_file():
                 raise SystemExit(f"Build the reviewed public demo with make examples before capturing: {report}")
             captures.append({"locale": locale, "role": Path(base_name).stem, "chapter": DEMO_ENTRY_CHAPTER,
-                             "report": report, "target": str(work / name)})
+                             "report": report, "target": str((work / name).with_suffix(".png"))})
         manifest = work / "captures.json"
         manifest.write_text(json.dumps(captures), encoding="utf-8")
         if captures:
@@ -862,13 +861,18 @@ def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.Ar
         literary = [job for job in selected if job[1].startswith(LITERARY_SCREENSHOT_PREFIX)]
         if literary:
             _capture_literary_screenshots(work, literary)
-        for _, _, name in selected:
-            source = work / name
-            if source.is_file():
-                source.replace(OUT_DIR / name)
+        for _, base_name, name in selected:
+            target = work / name
+            raw = target.with_suffix(".png")
+            if name.endswith(".webp") and not base_name.startswith(LITERARY_SCREENSHOT_PREFIX) and raw.is_file():
+                outputs = _encode_capture_webp(raw, target)
+            elif target.is_file():
+                outputs = [target]
             else:
                 print(f"Skipped (not captured): {name}")
-    encode_homepage_hero_webp()
+                continue
+            for source in outputs:
+                source.replace(OUT_DIR / source.name)
     corrected = sync_embedded_image_sizes()
     print(f"Done – {len(selected)} localized screenshots in {OUT_DIR}")
     if corrected:
@@ -876,56 +880,68 @@ def _capture_localized_screenshots(args: argparse.Namespace, parser: argparse.Ar
     return 0
 
 
-def _encode_webp(source: Path, target: Path, *, width: int | None = None, quality: int = 95) -> bool:
-    """Encode one reviewed still and report whether the target was written."""
+def _encode_webp(source: Path, target: Path, *, width: int | None = None,
+                 quality: int = 95, lossless: bool = False) -> bool:
+    """Encode at the requested size and replace the target only on success."""
     cwebp = shutil.which("cwebp")
     ffmpeg = shutil.which("ffmpeg")
     if cwebp is None and ffmpeg is None:
         return False
-    if target.is_file() and target.stat().st_mtime >= source.stat().st_mtime:
-        return False
-    if cwebp is not None:
-        command = [cwebp, "-quiet", "-q", str(quality)]
-        if width is not None:
-            command += ["-resize", str(width), "0"]
-        command += [str(source), "-o", str(target)]
-    else:
-        command = [ffmpeg, "-v", "error", "-y", "-i", str(source)]
-        if width is not None:
-            command += ["-vf", f"scale={width}:-1"]
-        command += ["-c:v", "libwebp", "-quality", str(quality), str(target)]
-    subprocess.run(command, check=True)  # noqa: S603 -- fixed encoder and reviewed local source
+    with tempfile.TemporaryDirectory(prefix=".still-", dir=target.parent) as stage:
+        pending = Path(stage) / target.name
+        if cwebp is not None:
+            options = ["-lossless", "-z", "6"] if lossless else ["-q", str(quality), "-sharp_yuv"]
+            command = [cwebp, "-quiet", *options]
+            if width is not None:
+                command += ["-resize", str(width), "0"]
+            command += [str(source), "-o", str(pending)]
+        else:
+            command = [ffmpeg, "-v", "error", "-y", "-i", str(source)]
+            if width is not None:
+                command += ["-vf", f"scale={width}:-1:flags=lanczos"]
+            options = ["-lossless", "1", "-pix_fmt", "bgra"] if lossless else ["-quality", str(quality)]
+            command += ["-c:v", "libwebp", *options, str(pending)]
+        subprocess.run(command, check=True)  # noqa: S603 -- fixed encoder and reviewed local source
+        pending.replace(target)
     return True
 
 
-def encode_homepage_hero_webp() -> None:
-    """Encode reviewed homepage stills as WebP siblings, with responsive hero widths.
+def _encode_capture_webp(source: Path, target: Path) -> list[Path]:
+    """Build the master and responsive hero sizes from the same raw PNG."""
+    hero = target.stem.startswith(("dashboard-light", "dashboard-dark"))
+    lossless = hero or target.stem.startswith("dashboard-measurement-focus")
+    if not _encode_webp(source, target, lossless=lossless):
+        raise SystemExit("cwebp or FFmpeg is required to encode reviewed WebP captures.")
+    outputs = [target]
+    if hero:
+        for width in HERO_RESPONSIVE_WIDTHS:
+            variant = target.with_name(f"{target.stem}-{width}.webp")
+            if _encode_webp(source, variant, width=width, lossless=True):
+                outputs.append(variant)
+    return outputs
 
-    The PNG stays canonical for social previews and metadata. A missing encoder
-    leaves the PNG-only site complete, so this never becomes a hard dependency.
-    """
-    docs = BASE_DIR / "docs"
+
+def check_homepage_hero_webp(docs: Path) -> None:
+    """Check that the published heroes keep their double-density lossless master and crop."""
+    def measure(path: Path) -> tuple[int, int]:
+        with path.open("rb") as stream:
+            header = stream.read(30)
+        if header[12:16] != b"VP8L":
+            raise ValueError(f"{path.name} must be a lossless WebP screenshot")
+        return image_dimensions(header, path.name)
+
     for language in DEMOS:
         paths = home_screenshot_paths(language)
-        for role, path in paths.items():
-            source = docs / path
-            if not source.is_file():
-                continue
-            hero = role in ("hero_light", "hero_dark")
-            targets = [(source.with_suffix(".webp"), None, 95 if hero else 90)]
-            if hero:
-                targets += [
-                    (source.with_name(f"{source.stem}-{width}.webp"), width, 90)
-                    for width in HERO_RESPONSIVE_WIDTHS
-                ]
-            for target, width, quality in targets:
-                if _encode_webp(source, target, width=width, quality=quality):
-                    print(f"Encoded {target.relative_to(docs)}")
-    for name in HOME_SUPPORTING_SCREENSHOTS:
-        source = docs / "screenshots" / f"{name}.png"
-        target = source.with_suffix(".webp")
-        if source.is_file() and _encode_webp(source, target, quality=90):
-            print(f"Encoded {target.relative_to(docs)}")
+        for role in ("hero_light", "hero_dark"):
+            master = docs / paths[role]
+            master_width, master_height = measure(master)
+            for width in HERO_RESPONSIVE_WIDTHS:
+                variant = master.with_name(f"{master.stem}-{width}.webp")
+                actual_width, actual_height = measure(variant)
+                if (master_width < 2 * width or actual_width != width
+                        or abs(actual_height - master_height * width / master_width) > 1):
+                    raise ValueError(f"{variant.name} disagrees with the source resolution or aspect ratio")
+    print("Verified lossless homepage hero sizes across seven languages.")
 
 
 def main() -> int:
@@ -937,8 +953,14 @@ def main() -> int:
     parser.add_argument("--locale", choices=("all", *DEMOS),
                         help="Select a language for localized media or one outreach package.")
     parser.add_argument("--outreach-package", type=Path, help="Build one unpublished asset package in a new directory, without recapturing.")
+    parser.add_argument("--check-hero-webp", action="store_true", help="Verify the published homepage hero sizes.")
     parser.add_argument("--share-cards", action="store_true", help="Render link preview cards from the current homepage copy and stills.")
     args = parser.parse_args()
+    if args.check_hero_webp:
+        if args.outreach_package or args.only or args.video or args.locale or args.share_cards or args.manuscript != "samples/first-look.md":
+            parser.error("--check-hero-webp checks existing homepage screenshots without recapturing")
+        check_homepage_hero_webp(BASE_DIR / "docs")
+        return 0
     if args.share_cards:
         if args.outreach_package or args.only or args.video or args.manuscript != "samples/first-look.md":
             parser.error("--share-cards accepts only an optional --locale")
@@ -1022,20 +1044,12 @@ def main() -> int:
             raise SystemExit("cwebp or FFmpeg is required to encode reviewed WebP screenshots.")
         with ThreadPoolExecutor(max_workers=min(len(webp_jobs), max(1, os.cpu_count() or 2))) as pool:
             futures = [
-                pool.submit(
-                    subprocess.run,
-                    [cwebp, "-quiet", "-q", "95", str(src), "-o", str(dst)]
-                    if cwebp is not None
-                    else [ffmpeg, "-v", "error", "-y", "-i", str(src), "-c:v", "libwebp", "-quality", "95", str(dst)],
-                    check=True,
-                )
+                pool.submit(_encode_capture_webp, src, dst)
                 for src, dst in webp_jobs
             ]
             for future in futures:
                 future.result()
 
-    if not args.only or any(name.startswith(("dashboard-light", "dashboard-dark")) for name in args.only):
-        encode_homepage_hero_webp()
     sync_screenshot_catalog()
     corrected = sync_embedded_image_sizes()
     print(

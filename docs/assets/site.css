@@ -482,7 +482,17 @@ footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line
   .translation-detail { grid-template-columns: 1fr; gap: var(--space-3); }
 }
 .article-media-card { max-inline-size: 30rem; margin-inline: auto; }
-.article-media-card img { max-block-size: 34rem; object-fit: contain; border: 1px solid var(--line); box-shadow: var(--shadow-lift); }
+.guide .article-media-card img {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 34rem;
+  margin-inline: auto;
+  border: var(--surface-frame-border);
+  border-radius: var(--surface-frame-radius);
+  box-shadow: var(--shadow-lift);
+}
 .article-media-crop img { aspect-ratio: 16 / 8.5; object-fit: cover; object-position: top center; border: 1px solid var(--line); }
 .article-evidence-card { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); }
 .article-evidence-card > figcaption { margin-block-end: var(--space-3); color: var(--muted); font-size: var(--text-small); }
@@ -531,6 +541,8 @@ figure.walkthrough { margin: 1.4rem 0; }
   display: block; width: 100%; height: auto;
   object-fit: contain; object-position: top center; background: var(--surface);
 }
+/* The wrapper owns the frame; a second radius can expose gaps inside it. */
+.frame-window :is(img, video) { border: 0; border-radius: 0; }
 .frame figcaption, figure.walkthrough figcaption { max-inline-size: var(--measure-reading); }
 figure.walkthrough figcaption { margin-top: .5rem; color: var(--muted); font-size: var(--text-small); }
 

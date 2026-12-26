@@ -68,6 +68,8 @@ jobs:
         run: make docs-generated-check PYTHON=python
       - name: Fetch offloaded video assets
         run: python3 scripts/media_assets.py fetch --verify
+      - name: Verify the fetched public media
+        run: make media-check PYTHON=python
       - name: Stage public product documentation
         env:
           PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}

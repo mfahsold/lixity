@@ -318,6 +318,17 @@ def _verify_export(
     else:
         if len(streams) != 2 or len(audio_streams) != 1:
             problems.append(f"audio/streams: got {len(streams)} streams ({len(audio_streams)} audio), expected 1 video + 1 audio stream")
+    if audio_mode == "narrated" and len(audio_streams) == 1:
+        audio = audio_streams[0]
+        expected_audio = "opus" if path.suffix == ".webm" else "aac"
+        audio_duration = audio.get("duration")
+        if audio.get("codec_name") != expected_audio:
+            problems.append(f"narration codec: expected {expected_audio}")
+        if expected_audio == "aac" and (audio_duration is None or abs(float(audio_duration) - expected_duration) > 1 / fps):
+            problems.append("narration must end within one video frame of the picture")
+    expected_codec = "av1" if path.suffix == ".webm" else "h264"
+    if video.get("codec_name") != expected_codec:
+        problems.append(f"codec: got {video.get('codec_name')}, expected {expected_codec}")
     if problems:
         raise SystemExit(f"{path.name} failed validation: {'; '.join(problems)}")
     actual_color = (
@@ -333,7 +344,7 @@ def _verify_export(
     max_bytes = TOUR_VIDEO_LIMITS.get(path.name, DEFAULT_TOUR_VIDEO_LIMIT)
     if path.stat().st_size > max_bytes:
         raise SystemExit(f"{path.name} is {path.stat().st_size:,} bytes; exceeds its {max_bytes:,} byte budget")
-    print(f"{path.relative_to(BASE_DIR)} {path.stat().st_size:,} bytes")
+    print(f"{path.name} {path.stat().st_size:,} bytes")
 
 
 def _read_source(filename: str, digest: str, base: Path) -> Path:
@@ -553,10 +564,10 @@ def convert_product_tour(
                             )
                             inputs = "".join(f"[a{i}]" for i in range(len(ranges)))
                             ffmpeg_cmd.extend(["-filter_complex", f"[1:a]asplit={len(ranges)}{split};{trimmed};"
-                                               f"{inputs}concat=n={len(ranges)}:v=0:a=1[short]", "-map", "[short]"])
+                                               f"{inputs}concat=n={len(ranges)}:v=0:a=1,apad[short]", "-map", "[short]"])
                         else:
-                            ffmpeg_cmd.extend(["-map", "1:a:0"])
-                        ffmpeg_cmd.extend([*audio_codec, "-shortest"])
+                            ffmpeg_cmd.extend(["-map", "1:a:0", "-af", "apad"])
+                        ffmpeg_cmd.extend([*audio_codec, "-t", str(output_frames / fps)])
                     else:
                         ffmpeg_cmd.append("-an")
                     ffmpeg_cmd.extend([
@@ -645,6 +656,21 @@ def convert_product_tour(
                     shutil.rmtree(cuts_dir)
 
 
+def verify_published_tours() -> None:
+    """Check the timed English masters and social cuts used by Pages."""
+    plan = _tour_plan()
+    fps = plan["fps"]
+    for name, width, height, duration, audio in (
+        ("product-tour.mp4", 1440, 900, plan["duration"], "narrated"),
+        ("product-tour.webm", 1440, 900, plan["duration"], "silent"),
+        (PORTRAIT_MASTER, 1080, 1920, plan["duration"], "silent"),
+        (LANDSCAPE_SOCIAL, 1600, 900, social_duration(plan), "silent"),
+        (PORTRAIT_SOCIAL, 1080, 1920, social_duration(plan), "silent"),
+    ):
+        _verify_export(OUT_DIR / name, fps=fps, frames=duration * fps,
+                       width=width, height=height, audio_mode=audio)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", choices=["product-tour", "portrait", "social", *(item[0] for item in WALKTHROUGHS)])
@@ -654,6 +680,7 @@ def main() -> int:
     localized.add_argument("--localized-social", action="store_true",
                            help="Build localized portrait shorts from the existing homepage tours.")
     parser.add_argument("--locale", choices=LOCALIZED_TOUR_LANGUAGES, help="Build only this localized video.")
+    parser.add_argument("--verify-published", action="store_true", help="Decode and verify the published English tours.")
     parser.add_argument(
         "--variant",
         choices=TOUR_VARIANTS,
@@ -672,6 +699,11 @@ def main() -> int:
     )
     parser.add_argument("--review-dir", type=Path, help="Separate directory for the tour's editable FilmCraft projects and review files.")
     args = parser.parse_args()
+    if args.verify_published:
+        if args.only or args.variant or args.inspect_cuts or args.review_dir or args.locale or args.localized_tour or args.localized_social:
+            parser.error("--verify-published checks the existing files without building a variant")
+        verify_published_tours()
+        return 0
     if args.locale and not (args.localized_tour or args.localized_social):
         parser.error("--locale requires --localized-tour or --localized-social")
     if args.localized_tour or args.localized_social:

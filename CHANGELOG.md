@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Preserve screenshot aspect ratios and frame boundaries on article pages.
+  Encode homepage screenshot sizes losslessly from the same raw capture, and
+  verify delivered screenshots and English video streams before Pages deploys.
+
 - Export a chapter-limited manuscript reading website without a publication
   profile or research archive read. The desktop save path now displays the
   same bounded website preparation failures as Check export.

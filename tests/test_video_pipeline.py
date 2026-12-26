@@ -617,41 +617,8 @@ def test_failed_tour_rebuild_preserves_previous_project_even_without_keep_projec
 
 
 @pytest.mark.skipif(not MEDIA_TOOLS, reason="ffmpeg and ffprobe are required for video validation")
-@pytest.mark.parametrize(
-    ("filename", "width", "height"),
-    [("product-tour.mp4", 1440, 900), ("product-tour.webm", 1440, 900),
-     ("product-tour-portrait.mp4", 1080, 1920),
-     ("social-hook-16x9.mp4", 1600, 900), ("social-hook-9x16.mp4", 1080, 1920)],
-)
-def test_published_video_has_complete_constant_frame_timing_and_geometry(
-    filename: str, width: int, height: int,
-) -> None:
-    plan = make_videos._tour_plan()
-    path = PUBLISHED_VIDEOS / filename
-    assert FFPROBE
-    result = subprocess.run(  # noqa: S603 - fixed local published video validation
-        [FFPROBE, "-v", "error", "-count_frames", "-show_streams", "-show_format",
-         "-of", "json", str(path)], check=True, capture_output=True, text=True,
-    )
-    media = json.loads(result.stdout)
-    video, *audio = media["streams"]
-    if filename == "product-tour.mp4":
-        assert [(stream["codec_type"], stream["codec_name"]) for stream in audio] == [("audio", "aac")]
-        assert float(audio[0]["duration"]) == pytest.approx(float(video["duration"]), abs=1 / plan["fps"])
-    else:
-        assert not audio, "Silent tour variants must contain only video"
-    assert video["codec_type"] == "video"
-    assert video["codec_name"] == ("av1" if filename.endswith(".webm") else "h264")
-    assert (video["width"], video["height"]) == (width, height)
-    assert video["sample_aspect_ratio"] == "1:1"
-    assert video["color_range"] == "tv"
-    assert video["color_space"] == video["color_primaries"] == "bt709"
-    assert video["color_transfer"] == "iec61966-2-1"
-    assert video["avg_frame_rate"] == f'{plan["fps"]}/1'
-    duration = make_videos.social_duration(plan) if filename.startswith("social-hook-") else plan["duration"]
-    assert int(video["nb_read_frames"]) == duration * plan["fps"]
-    assert float(media["format"]["duration"]) == pytest.approx(duration, abs=.002)
-    assert int(media["format"]["size"]) <= make_videos.TOUR_VIDEO_LIMITS.get(filename, make_videos.DEFAULT_TOUR_VIDEO_LIMIT)
+def test_published_tours_have_complete_frame_timing_and_geometry() -> None:
+    make_videos.verify_published_tours()
 
 
 @pytest.mark.skipif(not MEDIA_TOOLS, reason="ffmpeg and ffprobe are required for video validation")

@@ -81,7 +81,9 @@ reviewed capture here and these images establish nothing about voice quality.
 
 Native controls and full component boundaries are preserved. The reading view
 uses Analysis Off; the explanation and overlay views use Analysis On. Dialogs
-retain their normal scrolling. Crops do not invent controls or results.
+retain their normal scrolling. Crops do not invent controls or results. The English measurement-card capture
+isolates its rounded corners from the underlying workspace while keeping the
+native geometry.
 
 ## Maintain the one package
 
@@ -126,9 +128,11 @@ revision, working-tree status, and direct links to the full tour and example.
 Keep post drafts and publication records in the separate outreach workspace.
 
 Use the development Python environment, Node.js and the pinned Chromium tools
-installed by `make browser-tools`. Capturing WebP images requires `cwebp` or
-FFmpeg with `libwebp`. The homepage hero also gets a WebP sibling for its
-`<picture>` source; the PNG stays canonical for social previews and metadata,
-and Pages stages a WebP sibling only when its reviewed PNG is published. Browser fixtures and diagnostics stay in ignored
+installed by `make browser-tools`. Capturing WebP images requires `cwebp` or FFmpeg with `libwebp`. Homepage
+hero masters and responsive sizes are encoded losslessly from the same
+2× capture PNG. A responsive size never comes from a previously compressed
+WebP. Run `make media-check` to validate the delivered sizes and aspect ratios.
+Existing social preview and metadata images follow their own asset
+references. Browser fixtures and diagnostics stay in ignored
 `.artifacts/screenshots/`. Use synthetic or reviewed public-domain material
 only. Pages stages the reviewed images named in the manifest.

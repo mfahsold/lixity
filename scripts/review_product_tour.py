@@ -28,6 +28,7 @@ if __package__:
         social_duration,
         social_review_frames,
     )
+    from .media_assets import load_manifest
 else:
     from make_videos import (
         BASE_DIR,
@@ -44,6 +45,7 @@ else:
         social_duration,
         social_review_frames,
     )
+    from media_assets import load_manifest
 
 TOUR = BASE_DIR / ".artifacts" / "filmcraft" / "warehouse-4-tour"
 OUTPUT = TOUR / "layout-review" / "final"
@@ -219,19 +221,23 @@ def _contact_sheet(ffmpeg: str, images: list[Path], destination: Path) -> None:
 
 
 def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan: dict,
-           *, output: Path | None = None) -> None:
+           *, output: Path | None = None, published: dict | None = None) -> None:
     video = OUT_DIR / layout.asset
     digest = _sha256(video)
-    latest = next(((path, record) for path, record in receipts if layout.asset in record["outputs_sha256"]), None)
-    if latest is None:
-        raise ValueError(
-            f"No local build receipt for {video.name}. For a visual check of the current export, "
-            "use the direct FFmpeg spot check in docs/videos/README.md."
-        )
-    receipt_path, receipt = latest
-    if receipt["outputs_sha256"][layout.asset] != digest:
-        raise ValueError(f"{video.name} differs from {receipt_path.name}. Rebuild this tour variant first.")
-    _verify_receipt_inputs(receipt, receipt_path)
+    if published is not None:
+        asset = published["assets"].get(layout.asset, {})
+        if asset.get("sha256") != digest or asset.get("byte_length") != video.stat().st_size:
+            raise ValueError(f"{video.name} does not match the published media manifest")
+        provenance = f"Published media release `{published['release_tag']}`"
+    else:
+        latest = next(((path, record) for path, record in receipts if layout.asset in record["outputs_sha256"]), None)
+        if latest is None:
+            raise ValueError(f"No build receipt for {video.name}. Use --published to review the released bytes.")
+        receipt_path, receipt = latest
+        if receipt["outputs_sha256"][layout.asset] != digest:
+            raise ValueError(f"{video.name} differs from {receipt_path.name}. Rebuild this tour variant first.")
+        _verify_receipt_inputs(receipt, receipt_path)
+        provenance = f"Build receipt `{receipt_path.name}`"
     fps = plan["fps"]
     if layout.asset in (LANDSCAPE_SOCIAL, PORTRAIT_SOCIAL):
         total = social_duration(plan) * fps
@@ -240,8 +246,13 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
         total = plan["duration"] * fps
         boundaries = {index for scene in plan["scenes"] for index in (scene["start"] * fps - 1, scene["start"] * fps)
                       if index >= 0}
-    frames, source = _review_frames(layout, receipt, boundaries, total)
-    audio_mode = plan.get("audio_mode", DEFAULT_AUDIO_MODE)
+    if published is not None:
+        frames = sorted(boundaries | {0, total - 1})
+        source = "Samples bracket the published timeline’s scene boundaries and include its first and last frames."
+        audio_mode = "narrated" if layout.asset == "product-tour.mp4" else DEFAULT_AUDIO_MODE
+    else:
+        frames, source = _review_frames(layout, receipt, boundaries, total)
+        audio_mode = plan.get("audio_mode", DEFAULT_AUDIO_MODE)
     _verify_export(
         video, fps=fps, frames=total, width=layout.width, height=layout.height, audio_mode=audio_mode,
     )
@@ -255,7 +266,7 @@ def _build(ffmpeg: str, layout: Layout, receipts: list[tuple[Path, dict]], plan:
         index = [
             f"# {video.name} encoded frame review", "",
             f"Export `{video.relative_to(BASE_DIR)}`", "",
-            f"Build receipt `{receipt_path.name}`", "", source, "",
+            provenance, "", source, "",
             f"SHA-256 `{digest}`", "",
             f"{layout.width} x {layout.height} at {fps} fps, sampled at {layout.preview_width} px wide", "",
             f"{len(images)} samples in zero-based display order. Read each sheet left to right and top to bottom.", "",
@@ -289,15 +300,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", choices=LAYOUTS, help="Review one deliverable format")
     parser.add_argument("--review-dir", type=Path, default=TOUR, help="Directory containing the FilmCraft build receipts")
+    parser.add_argument("--published", action="store_true", help="Review bytes verified against the public release manifest instead of a local build receipt.")
     args = parser.parse_args()
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         parser.error("FFmpeg is required to extract the encoded frames")
     try:
         plan = _tour_plan()
-        receipts = _receipts(args.review_dir)
+        published = load_manifest() if args.published else None
+        receipts = [] if published else _receipts(args.review_dir)
+        output = args.review_dir / "layout-review" / ("published" if published else "final")
         for name in [args.only] if args.only else LAYOUTS:
-            _build(ffmpeg, LAYOUTS[name], receipts, plan, output=args.review_dir / "layout-review" / "final")
+            _build(ffmpeg, LAYOUTS[name], receipts, plan, output=output, published=published)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")
     return 0

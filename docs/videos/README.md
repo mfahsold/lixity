@@ -157,6 +157,12 @@ the sentence and the return to the same paragraph. Captures use local copies
 of the read-only public reports. The native Playwright recording is trimmed
 at a decoded frame anchor.
 
+Run `make media-check` before publishing. Pages runs the same check after
+fetching the release assets. It verifies checksums, decoded frame count,
+frame rate, aspect ratio, color metadata, byte budget and the expected audio
+track for the English tour variants. An early narration ending is padded
+with silence so the final picture remains on the timeline.
+
 The English landscape download `product-tour.mp4` in the public asset manifest
 includes an AAC narration track. The WebM and the localized landscape and social
 variants remain silent. The published-asset check verifies both stream types
@@ -284,7 +290,13 @@ PYTHON_BIN="$PWD/.venv/bin/python" node tests/browser/home-tour.cjs --review-fra
 
 Use `--variant landscape`, `--variant portrait`, or `--variant social-16x9`
 with `scripts/make_videos.py` to rebuild or `--inspect-cuts` a single tour
-format. Deterministic FilmCraft project files (`warehouse-4-*.fcproj`),
+format. To inspect the files already on the website, run `make video-review-published`.
+It verifies the exact files against the public media manifest and samples
+both sides of each documented scene boundary, plus the first and last frames.
+The sheets go to `.artifacts/filmcraft/warehouse-4-tour/layout-review/published/`.
+Use receipt-based `make video-review` for every individual cut of a local edit.
+
+Deterministic FilmCraft project files (`warehouse-4-*.fcproj`),
 marker CSVs (`warehouse-4-*-markers.csv`), and receipts (`receipt-*.json`)
 live under `.artifacts/filmcraft/warehouse-4-tour/`. Use `--review-dir PATH` on both `make_videos.py` and
 `review_product_tour.py` when another FilmCraft session owns the default project.

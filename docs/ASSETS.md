@@ -82,7 +82,14 @@ writing task. Pass the art as `illustration` and the localized task as
 workflows. Keep the image, dimensions and localized description in sync
 across Open Graph, Twitter and BlogPosting metadata. Run `make docs-sync`
 after updating a card, then check the link and preview using
-`make pages-preview`. Some social platforms cache preview images.
+`make pages-preview`. The card renderer checks the actual artwork scale after
+cropping and rejects inputs that would be upscaled. Some social platforms
+cache preview images.
+
+Run `node scripts/capture_workshop_assets.cjs` to refresh the English
+sentence-rhythm screenshot and explanatory diagram. Both read the same A/B
+passages and counts from the staged workshop. The screenshot includes the
+outside of its rounded frame and both assets use a 2× raster export.
 
 The reviewed hero WebP and its 1440 px derivative serve the homepage. The
 localized social cards serve link metadata. The research section uses the

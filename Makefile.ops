@@ -8,7 +8,7 @@
 
 .PHONY: screenshots videos videos-manifest videos-fetch videos-upload
 .PHONY: website-media share-cards video-review examples brand-assets media
-.PHONY: help-ops
+.PHONY: media-check video-review-published help-ops
 
 help-ops: ## Show only the maintainer media operations in this file
 	@grep -h -E '^[a-zA-Z_-]+:.*?## .*$$' $(lastword $(MAKEFILE_LIST)) | sort | \
@@ -41,8 +41,16 @@ website-media: ## Refresh localized screenshots, share cards and tours from the 
 share-cards: ## Render localized link previews from the current homepage copy and screenshots
 	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --share-cards
 
+media-check: ## Verify hero screenshots, media checksums and published English tours
+	$(SCRIPT_PYTHON) scripts/media_assets.py manifest --check --require-local
+	$(SCRIPT_PYTHON) scripts/make_screenshots.py --check-hero-webp
+	$(SCRIPT_PYTHON) scripts/make_videos.py --verify-published
+
 video-review: ## Decode receipt-matched product tour samples into local contact sheets
 	$(SCRIPT_PYTHON) scripts/review_product_tour.py
+
+video-review-published: ## Review scene boundaries in the checksummed released videos
+	$(SCRIPT_PYTHON) scripts/review_product_tour.py --published
 
 examples: ## Regenerate the published example reports and their PDFs
 	PYTHONPATH=src $(VPY) scripts/build_examples.py

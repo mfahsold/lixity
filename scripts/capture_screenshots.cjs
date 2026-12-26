@@ -357,7 +357,13 @@ async function main() {
         });
         assert.ok(geometry.content <= geometry.available + 1 && geometry.top >= 0 && geometry.bottom <= geometry.viewport,
           `The screenshot must show the entire measurement card: ${JSON.stringify(geometry)}`);
-        await card.screenshot({path: capture.target, animations: 'disabled'});
+        // The card retains its native layout; surrounding controls must not
+        // appear through the rounded corners of the captured component.
+        await card.screenshot({path: capture.target, animations: 'disabled', omitBackground: true, style: `
+          html, body { background: transparent !important; }
+          body * { visibility: hidden !important; }
+          #analysis-evidence-card, #analysis-evidence-card * { visibility: visible !important; }
+        `});
         assert.deepEqual(errors, [], 'Screenshots must be free of runtime and console errors');
         const bytes = fs.readFileSync(capture.target);
         results.push({file:name,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)});

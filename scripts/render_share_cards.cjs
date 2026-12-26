@@ -91,7 +91,7 @@ async function main() {
     for (const {language, headline, screenshot, illustration, subtitle, output} of jobs) {
       const illustrated = Boolean(illustration);
       assert.ok(!illustrated || subtitle, 'Illustrated covers need a localized subtitle');
-      const fits = await page.evaluate(async ({language, headline, logo, artwork, illustrated, subtitle}) => {
+      const issue = await page.evaluate(async ({language, headline, logo, artwork, illustrated, subtitle}) => {
         document.documentElement.lang = language;
         document.body.classList.toggle('illustrated', illustrated);
         document.querySelector('h1').textContent = headline;
@@ -99,16 +99,23 @@ async function main() {
         const images = [...document.images];
         [images[0].src, images[1].src] = [logo, artwork];
         await Promise.all([document.fonts.ready, ...images.map(img => img.decode())]);
+        const media = images[1];
+        const frame = media.getBoundingClientRect();
+        // Object-fit: cover can scale a wide illustration to match height.
+        // Check the drawn scale, rather than only the cropped box.
+        const scale = Math.max(frame.width / media.naturalWidth, frame.height / media.naturalHeight);
+        if (!Number.isFinite(scale) || scale > 1) return 'Artwork would be upscaled';
         const content = illustrated
           ? document.querySelectorAll('.text > *')
           : document.body.children;
-        return [...content].every(element => {
+        const contentFits = [...content].every(element => {
           const box = element.getBoundingClientRect();
           return box.top >= 60 && box.bottom <= innerHeight - 60 &&
             box.left >= 54 && box.right <= innerWidth - 54 && element.scrollWidth <= box.width + 1;
         });
+        return contentFits ? '' : 'Text or artwork exceeds its safe area';
       }, {language, headline, logo, illustrated, subtitle, artwork: dataUrl(illustration || screenshot, 'image/png')});
-      assert.ok(fits, `Content must fit inside the ${language} card`);
+      assert.equal(issue, '', `${language} card: ${issue}`);
       await page.screenshot({path: output, animations: 'disabled'});
     }
   } finally {

@@ -32,6 +32,30 @@ const textRole = locator => locator.evaluate(element => {
   return {family: css.fontFamily, size: css.fontSize, weight: css.fontWeight,
     lineHeight: css.lineHeight, color: css.color};
 });
+async function checkArticleMedia(page, label) {
+  await page.goto('http://lixity.test/site/blog/sentence-rhythm.html');
+  const screenshot = page.locator('.article-media-card img');
+  await screenshot.scrollIntoViewIfNeeded();
+  await screenshot.evaluate(img => img.decode());
+  const geometry = await screenshot.evaluate(img => ({
+    width: img.clientWidth, height: img.clientHeight, naturalWidth: img.naturalWidth,
+    naturalHeight: img.naturalHeight, x: img.getBoundingClientRect().left,
+    right: img.getBoundingClientRect().right, viewport: innerWidth,
+  }));
+  assert.ok(geometry.x >= 0 && geometry.right <= geometry.viewport, `${label}: screenshot stays inside the page`);
+  assert.ok(Math.abs(geometry.width - geometry.height * geometry.naturalWidth / geometry.naturalHeight) <= 2,
+    `${label}: the border must hug the screenshot, without letterboxing: ${JSON.stringify(geometry)}`);
+  await screenshot.screenshot({path: path.join(artifacts, `article-screenshot-${label}.png`)});
+  await page.goto('http://lixity.test/site/blog/lixity-098-writing-and-review.html');
+  const frame = page.locator('.frame-window').first();
+  const radii = await frame.evaluate(element => ({
+    outside: getComputedStyle(element).borderTopLeftRadius,
+    inside: getComputedStyle(element.querySelector('img')).borderTopLeftRadius,
+  }));
+  assert.ok(parseFloat(radii.outside) > 0 && parseFloat(radii.inside) === 0,
+    `${label}: only the outer window owns the rounded frame`);
+}
+
 async function checkWorkspacePublicationWrapper(page, label) {
   const appearance = () => page.locator('.manuscript-reader-controls summary').evaluateAll(elements =>
     elements.map(element => {
@@ -292,10 +316,11 @@ async function checkScale(page, label) {
         const relative = url.pathname.replace(/^\/site\//, '') || 'index.html';
         const file = path.resolve(siteRoot, relative);
         assert.ok(file.startsWith(siteRoot + path.sep));
-        return route.fulfill({contentType: file.endsWith('.css') ? 'text/css' : file.endsWith('.js') ? 'text/javascript' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.png') ? 'image/png' : 'text/html', body: fs.readFileSync(file)});
+        return route.fulfill({path: file});
       });
       const app = await context.newPage(), site = await context.newPage(), identity = await context.newPage(), report = await context.newPage();
-      for (const page of [app, site, identity, report]) page.on('pageerror', e => errors.push(e.message));
+      const article = await context.newPage();
+      for (const page of [app, site, identity, report, article]) page.on('pageerror', e => errors.push(e.message));
       await report.goto('http://lixity.test/report');
       assert.notEqual((await textRole(report.locator('.project-header h1'))).family,
         (await textRole(report.locator('body'))).family, 'Exported report titles retain their literary font');
@@ -338,6 +363,8 @@ async function checkScale(page, label) {
         await checkScale(site, `${theme} ${width}px site`);
         await checkControlBoxes(site, `${theme} ${width}px site`);
         await checkNarrowComponentProse(site, `${theme} ${width}px site`);
+        await article.setViewportSize({width, height: 1000});
+        await checkArticleMedia(article, `${theme}-${width}`);
         await app.locator('#tab-view-analysis').click();
         await checkScale(app, `${theme} ${width}px analysis`);
         await identity.setViewportSize({width, height: 1000});
