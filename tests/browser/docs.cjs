@@ -859,7 +859,7 @@ async function checkReport(page, javaScriptEnabled, width, colorScheme) {
   assert.equal(await page.locator('#style-layer').inputValue(), 'asl');
   await openAnalysisSettings(page);
   assert.equal(await page.locator('#layer-legend').isVisible(), true);
-  await selectMetric(page, '');
+  await page.locator('#manuscript-analysis-toggle').click();
   assert.equal(await page.locator('#layer-legend').isVisible(), false);
   const canvas = page.locator('#dim-3d-canvas');
   await showOverview(page);
