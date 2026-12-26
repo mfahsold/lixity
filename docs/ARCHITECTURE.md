@@ -648,6 +648,9 @@ shared type scale so controls retain the same hierarchy across tools.
 The sandbox uses the public site shell and theme with the packaged panels,
 controls and measurement cards. Its exercise layout and visualizations live in
 `assets/sandbox.css`. The shared site script respects its analytics opt-out.
+The workshop batches analysis after typing and refreshes pending results before
+copying a report. A local file read only replaces the passage if the read
+succeeds within the configured limit and no later edit or read has superseded it.
 
 The dashboard is a self-contained HTML file. Python bundles CSS and scripts; no
 CDN or frontend build step is required. Chapter-title tooltips use text nodes,

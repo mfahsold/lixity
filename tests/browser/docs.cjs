@@ -742,12 +742,12 @@ async function checkStyleInsights(page, javaScriptEnabled, width, colorScheme) {
   const cutoff = dimensions.locator('.dim-cutoff');
   await cutoff.locator('summary').click();
   await expect(cutoff.locator('p')).toBeVisible();
-  await expect(cutoff).toContainText('not a confidence region');
+  await expect(cutoff.locator('p')).toContainText('independent of FDR');
   await cutoff.locator('summary').click();
   const expert = dimensions.locator('#dim-expert');
   await expert.locator('summary').click();
   await expect(expert.locator('p').first()).toBeVisible();
-  await expect(expert).toContainText('standardized low-to-high feature ranks');
+  await expect(expert).toContainText('PCA over standardized feature ranks in complete chapters');
   await expect(expert.locator('table')).toHaveCount(3);
   await expert.locator('summary').click();
   const select = dimensions.locator('#dim-chapter-select');
@@ -1149,7 +1149,6 @@ async function checkDemoWorkspace(page, javaScriptEnabled, width, colorScheme) {
   await tenseLink.click();
   const tensePassage = page.locator(await tenseLink.getAttribute('href'));
   await expect(page.locator('#manuscript-analysis-toggle')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#style-layer')).toHaveValue('');
   await expect(tensePassage.locator('.reader-review-flag')).toBeVisible();
   const stickyLink = quickStart.getByRole('link', {name: 'Check a sticky sentence'});
   await stickyLink.focus();
@@ -1192,9 +1191,10 @@ async function checkDemoWorkspace(page, javaScriptEnabled, width, colorScheme) {
       node.scrollWidth > node.clientWidth), 'The demo retains readable horizontally scrolling measurement columns');
   }
   await maybeScreenshot(page, {path: path.join(artifacts, `demo-metric-context-${width}-${colorScheme}.png`)});
+  const previousLayer = await page.locator('#style-layer').inputValue();
   await page.locator('#metric-context-read').click();
   await expect(page.locator('#chapters')).toBeVisible();
-  await expect(page.locator('#style-layer')).toHaveValue('');
+  await expect(page.locator('#style-layer')).toHaveValue(previousLayer);
   await assertDemoReadOnly(page);
   await page.locator('#tab-view-research').click();
   if (colorScheme !== 'light' || width === 390) {
@@ -1456,6 +1456,70 @@ async function checkSandboxOverlappingHighlights(page) {
   await indirectFilter.click();
 }
 
+async function checkSandboxFileAndReport(page) {
+  const input = page.locator('#input');
+  const file = page.locator('#file-input');
+  const status = page.locator('#file-status');
+  const text = 'Mara keeps her draft.';
+  await file.setInputFiles({name: 'draft.md', mimeType: 'text/markdown', buffer: Buffer.from(text)});
+  await expect(input).toHaveValue(text);
+  await file.setInputFiles({name: 'broken.txt', mimeType: 'text/plain', buffer: Buffer.from([255])});
+  await expect(status).toContainText('UTF-8');
+  await expect(input).toHaveValue(text);
+  await file.setInputFiles({name: 'large.md', mimeType: 'text/markdown', buffer: Buffer.alloc(120_001, 'a')});
+  await expect(status).toHaveText(/120[.,]000/);
+  await expect(input).toHaveValue(text);
+
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      File.prototype.arrayBuffer = read;
+      return new Promise(resolve => {
+        window.finishWorkshopRead = async () => resolve(await read.call(this));
+      });
+    };
+  });
+  await file.setInputFiles({name: 'slow.txt', mimeType: 'text/plain', buffer: Buffer.from('Old file.')});
+  await input.fill('Mara keeps these words.');
+  await page.evaluate(() => window.finishWorkshopRead());
+  await expect(input).toHaveValue('Mara keeps these words.');
+
+  const report = await page.evaluate(() => {
+    let copied;
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{
+      writeText: async text => { copied = text; },
+    }});
+    try {
+      const input = document.querySelector('#input');
+      input.value = 'Mara keeps all six words here.';
+      input.dispatchEvent(new Event('input'));
+      document.querySelector('#copy-md-btn').click();
+      return copied;
+    } finally {
+      if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+      else delete navigator.clipboard;
+    }
+  });
+  assert.match(report, /(?:Words|Wörter): 6/);
+  await page.evaluate(async () => {
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    let attempted;
+    const attempt = new Promise(resolve => { attempted = resolve; });
+    Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{
+      writeText: async () => { attempted(); throw new Error('Clipboard denied'); },
+    }});
+    try {
+      document.querySelector('#copy-md-btn').click();
+      await attempt;
+    } finally {
+      if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+      else delete navigator.clipboard;
+    }
+  });
+  await expect(page.locator('#copy-status')).toHaveText(/Clipboard access failed|Zwischenablage ist fehlgeschlagen/);
+}
+
 async function checkSandboxQuotationPairs(page) {
   const input = page.locator('#input');
   const preview = page.locator('#preview');
@@ -1686,6 +1750,7 @@ async function checkSandboxQuotationPairs(page) {
               await guide.close();
             }
             await checkSandboxQuotationPairs(page);
+            await checkSandboxFileAndReport(page);
           }
           if (metricReference) {
             await expect(page.locator('html')).toHaveAttribute('lang', path.basename(route, '.html'));

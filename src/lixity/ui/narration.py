@@ -365,7 +365,7 @@ def _scene_cues(
         return ""
     dt_dd = "".join(f"<div><dt>{label_html}</dt><dd>{val_html}</dd></div>" for label_html, val_html in cells)
     return (
-        f'<div class="scene-cue-section"><h4 class="ctl-label">{L("scene_cue_reading")}</h4>'
+        f'<div class="scene-cue-section"><h3 class="ctl-label">{L("scene_cue_reading")}</h3>'
         f'<dl class="metric-context-comparison scene-cue-grid">{dt_dd}</dl></div>'
     )
 

@@ -722,7 +722,8 @@ def _workshop_sections(
 def _sandbox_config(base: Path) -> dict:
     settings = json.loads((base / 'scripts/sandbox.json').read_text(encoding='utf-8'))
     limits = settings['limits']
-    for value in (settings['fileLimit'], settings['statusDurationMs'], *settings['spark'].values()):
+    for value in (settings['fileLimit'], settings['statusDurationMs'], settings['analysisDelayMs'],
+                  *settings['spark'].values()):
         if not isinstance(value, (float, int)) or isinstance(value, bool) or value <= 0:
             raise ValueError('Invalid sandbox display or input limit')
     for key in ('shortMax', 'longMin', 'echoLength', 'echoCount', 'echoLimit', 'stickyPercent', 'stickyWords'):

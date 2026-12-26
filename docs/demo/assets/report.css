@@ -2893,7 +2893,7 @@ line-height: var(--line-compact);
 .scene-block-counts--compact li strong { color: var(--fg); font-size: var(--text-control); font-variant-numeric: tabular-nums; margin-inline-start: auto; }
 .scene-detail-jump { margin: var(--space-2) 0; }
 .scene-cue-section { margin-block: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); }
-.scene-cue-section > h4 { margin: 0; }
+.scene-cue-section > .ctl-label { margin: 0; }
 .scene-cue-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
 @media (max-width: 520px) { .scene-cue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .scene-cue-grid > div { background: var(--surface-alt); }

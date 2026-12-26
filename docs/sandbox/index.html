@@ -62,7 +62,7 @@
       <h2 id="editor-title">Text zum Ausprobieren</h2>
       <div class="sandbox-revision" role="group" aria-labelledby="revision-title">
         <h3 id="revision-title">Warehouse 4: Warum blieb die Zeile leer?</h3>
-        <p class="panel-guide" id="revision-note">Prüfe in beiden englischen Fassungen, ob Maras Frage nach der leeren Zeile erhalten bleibt.</p>
+        <p class="panel-guide" id="revision-note">Prüfe, ob Maras Frage nach der leeren Zeile in beiden Fassungen erhalten bleibt.</p>
         <div class="presets">
           <button type="button" class="ctl ctl-sm" data-preset="warehouse-original" aria-controls="input" id="revision-original">Ursprünglichen Satz laden</button>
           <button type="button" class="ctl ctl-sm" data-preset="warehouse-revision" aria-controls="input" id="revision-shorter">Kürzere Fassung laden</button>
@@ -73,6 +73,7 @@
       <div class="editor-wrap" id="editor-wrap">
         <textarea id="input" aria-labelledby="editor-title" placeholder="Text hier einfügen oder eine .txt-/.md-Datei ablegen…"></textarea>
       </div>
+      <p class="ctl-status" id="file-status" role="status"></p>
       <p class="panel-guide"><a href="../guides/first-look-de.html#beleg" id="revision-next" hreflang="de">Die markierte Stelle im Kapitel prüfen</a></p>
       <p class="panel-guide"><a href="../guides/first-look-de.html#recherche" id="source-task" hreflang="de">Eine Aussage an der Quelle prüfen</a></p>
       <div class="presets" id="practice-examples">
@@ -560,7 +561,7 @@
   "translations": {
     "de": {
       "revisionTitle": "Warehouse 4: Warum blieb die Zeile leer?",
-      "revisionNote": "Prüfe in beiden englischen Fassungen, ob Maras Frage nach der leeren Zeile erhalten bleibt.",
+      "revisionNote": "Prüfe, ob Maras Frage nach der leeren Zeile in beiden Fassungen erhalten bleibt.",
       "revisionOriginal": "Ursprünglichen Satz laden",
       "revisionShorter": "Kürzere Fassung laden",
       "revisionNext": "Die markierte Stelle im Kapitel prüfen",
@@ -660,6 +661,9 @@
       "feedback": "Vergleich anonym bestätigen und zur Anleitung",
       "receiptBack": "Zurück zu Mara und dem Beleg",
       "workshop": "Schreibwerkstatt",
+      "fileReadError": "Die Datei konnte nicht als UTF-8-Text geöffnet werden.",
+      "fileTooLong": "Wähle eine Textdatei mit höchstens {limit} Zeichen.",
+      "copyError": "Der Zugriff auf die Zwischenablage ist fehlgeschlagen.",
       "receiptGuide": "../guides/first-look-de.html#quittung",
       "installLanguage": "de",
       "installGuide": "../guides/installation-de.html#desktop"
@@ -766,6 +770,9 @@
       "feedback": "Confirm the comparison anonymously and return to the guide",
       "receiptBack": "Back to Mara and the receipt",
       "workshop": "Writing workshop",
+      "fileReadError": "Could not open this file as UTF-8 text.",
+      "fileTooLong": "Choose a text file with at most {limit} characters.",
+      "copyError": "Clipboard access failed.",
       "receiptGuide": "../guides/first-look.html#receipt",
       "installLanguage": "en",
       "installGuide": "../guides/installation.html#desktop"
@@ -872,6 +879,9 @@
       "feedback": "Confirmer la comparaison de façon anonyme et revenir au guide",
       "receiptBack": "Retour à la scène",
       "workshop": "Atelier d’écriture",
+      "fileReadError": "Impossible d’ouvrir ce fichier en texte UTF-8.",
+      "fileTooLong": "Choisis un fichier texte de {limit} caractères au maximum.",
+      "copyError": "Impossible d’accéder au presse-papiers.",
       "receiptGuide": "../index-fr.html#scene",
       "installLanguage": "en",
       "installGuide": "../guides/installation.html#desktop"
@@ -978,6 +988,9 @@
       "feedback": "Confirmar la comparación de forma anónima y volver a la guía",
       "receiptBack": "Volver a la escena",
       "workshop": "Taller de escritura",
+      "fileReadError": "No se pudo abrir el archivo como texto UTF-8.",
+      "fileTooLong": "Elige un archivo de texto de hasta {limit} caracteres.",
+      "copyError": "No se pudo acceder al portapapeles.",
       "receiptGuide": "../index-es.html#scene",
       "installLanguage": "en",
       "installGuide": "../guides/installation.html#desktop"
@@ -1084,6 +1097,9 @@
       "feedback": "Conferma il confronto in forma anonima e torna alla guida",
       "receiptBack": "Torna alla scena",
       "workshop": "Laboratorio di scrittura",
+      "fileReadError": "Impossibile aprire il file come testo UTF-8.",
+      "fileTooLong": "Scegli un file di testo con al massimo {limit} caratteri.",
+      "copyError": "Impossibile accedere agli appunti.",
       "receiptGuide": "../index-it.html#scene",
       "installLanguage": "en",
       "installGuide": "../guides/installation.html#desktop"
@@ -1190,6 +1206,9 @@
       "feedback": "Confirmar a comparação de forma anónima e voltar ao guia",
       "receiptBack": "Voltar à cena",
       "workshop": "Oficina de escrita",
+      "fileReadError": "Não foi possível abrir o ficheiro como texto UTF-8.",
+      "fileTooLong": "Escolhe um ficheiro de texto com até {limit} caracteres.",
+      "copyError": "Não foi possível aceder à área de transferência.",
       "receiptGuide": "../index-pt.html#scene",
       "installLanguage": "en",
       "installGuide": "../guides/installation.html#desktop"
@@ -1296,6 +1315,9 @@
       "feedback": "De vergelijking anoniem bevestigen en terug naar de handleiding",
       "receiptBack": "Terug naar de scène",
       "workshop": "Schrijfatelier",
+      "fileReadError": "Het bestand kon niet als UTF-8-tekst worden geopend.",
+      "fileTooLong": "Kies een tekstbestand met maximaal {limit} tekens.",
+      "copyError": "Toegang tot het klembord is mislukt.",
       "receiptGuide": "../index-nl.html#scene",
       "installLanguage": "en",
       "installGuide": "../guides/installation.html#desktop"
@@ -1304,6 +1326,7 @@
   "defaultLanguage": "en",
   "fileLimit": 120000,
   "statusDurationMs": 2400,
+  "analysisDelayMs": 120,
   "lesson": "receipt",
   "presetLanguages": {
     "effi-briest": "de",
@@ -1793,7 +1816,11 @@
     if (status.textContent !== comparison) status.textContent = comparison;
   }
 
+  let analysisTimer = null;
+  let inputVersion = 0;
   function analyze() {
+    clearTimeout(analysisTimer);
+    analysisTimer = null;
     const raw = input.value;
     const words = raw.match(WORD) || [];
     const sents = splitSentences(raw);
@@ -2112,14 +2139,20 @@
   // Keep edits to each version in this tab only while comparing the two readings.
   const practiceDrafts = new Map();
   let activePreset = startingPreset;
+  function replaceInput(value) {
+    inputVersion++;
+    el('file-status').textContent = '';
+    focusedEcho = '';
+    input.value = value;
+    analyze();
+  }
+
   function setPreset(key, updateUrl) {
     if (!Object.hasOwn(PRESETS, key)) return;
-    focusedEcho = '';
     if (practice) practiceDrafts.set(activePreset, input.value);
     activePreset = key;
-    input.value = practiceDrafts.get(key) ?? PRESETS[key];
     if (updateUrl) replaceParameter('preset', key);
-    analyze();
+    replaceInput(practiceDrafts.get(key) ?? PRESETS[key]);
   }
 
   function toggleDirectSpeech() {
@@ -2138,15 +2171,30 @@
     });
   }
 
-  function loadLocalFile(file) {
+  async function loadLocalFile(file) {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      focusedEcho = '';
-      input.value = String(reader.result || '').slice(0, sandbox.fileLimit);
-      analyze();
-    };
-    reader.readAsText(file, 'utf-8');
+    const request = ++inputVersion;
+    const status = el('file-status');
+    const tooLong = () => I18N[lang].fileTooLong.replace('{limit}', sandbox.fileLimit.toLocaleString(lang));
+    status.textContent = '';
+    // UTF-8 needs at most four bytes per character, plus an optional BOM.
+    if (file.size > sandbox.fileLimit * 4 + 3) {
+      status.textContent = tooLong();
+      return;
+    }
+    let value;
+    try {
+      value = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer());
+    } catch {
+      if (request === inputVersion) status.textContent = I18N[lang].fileReadError;
+      return;
+    }
+    if (request !== inputVersion) return;
+    if ([...value].length > sandbox.fileLimit) {
+      status.textContent = tooLong();
+      return;
+    }
+    replaceInput(value);
   }
 
   const compared = new Set([startingPreset]);
@@ -2177,10 +2225,8 @@
   });
   el('preset-draft').addEventListener('click', () => setPreset(DRAFT_PRESETS[lang], true));
   el('preset-clear').addEventListener('click', () => {
-    focusedEcho = '';
-    input.value = '';
     replaceParameter('preset', null);
-    analyze();
+    replaceInput('');
   });
   el('direct-speech-btn').addEventListener('click', toggleDirectSpeech);
   bindFilter('flt-echo', 'hide-echo');
@@ -2188,7 +2234,11 @@
   bindFilter('flt-indirect', 'hide-indirect');
 
   el('file-btn').addEventListener('click', () => el('file-input').click());
-  el('file-input').addEventListener('change', e => loadLocalFile(e.target.files[0]));
+  el('file-input').addEventListener('change', event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    loadLocalFile(file);
+  });
   const wrap = el('editor-wrap');
   wrap.addEventListener('dragover', e => { e.preventDefault(); wrap.classList.add('drag-over'); });
   wrap.addEventListener('dragleave', () => wrap.classList.remove('drag-over'));
@@ -2198,7 +2248,14 @@
     if (e.dataTransfer && e.dataTransfer.files.length) loadLocalFile(e.dataTransfer.files[0]);
   });
 
+  let copyStatusTimer = null;
+  let copyRequest = 0;
   el('copy-md-btn').addEventListener('click', async () => {
+    const request = ++copyRequest;
+    clearTimeout(copyStatusTimer);
+    const status = el('copy-status');
+    status.textContent = '';
+    if (analysisTimer !== null) analyze();
     if (!lastSnapshot) return;
     const t = I18N[lang];
     const md = [
@@ -2211,9 +2268,13 @@
     ].join('\n');
     try {
       await navigator.clipboard.writeText(md);
-      el('copy-status').textContent = t.copied;
-      setTimeout(() => { el('copy-status').textContent = ''; }, sandbox.statusDurationMs);
-    } catch (_) {}
+    } catch {
+      if (request === copyRequest) status.textContent = I18N[lang].copyError;
+      return;
+    }
+    if (request !== copyRequest) return;
+    status.textContent = I18N[lang].copied;
+    copyStatusTimer = setTimeout(() => { status.textContent = ''; }, sandbox.statusDurationMs);
   });
 
   document.addEventListener('keydown', e => {
@@ -2229,7 +2290,20 @@
     replaceParameter('lang', lang);
     applyLang();
   });
-  input.addEventListener('input', analyze);
+  function queueAnalysis() {
+    clearTimeout(analysisTimer);
+    analysisTimer = setTimeout(analyze, sandbox.analysisDelayMs);
+  }
+  input.addEventListener('compositionstart', () => {
+    clearTimeout(analysisTimer);
+    analysisTimer = null;
+  });
+  input.addEventListener('compositionend', queueAnalysis);
+  input.addEventListener('input', event => {
+    inputVersion++;
+    el('file-status').textContent = '';
+    if (!event.isComposing) queueAnalysis();
+  });
 
   input.value = PRESETS[startingPreset];
   applyLang();

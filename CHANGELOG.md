@@ -11,6 +11,10 @@ Changes in development and the current release. Earlier entries are in the
   and give the homepage walkthrough link a larger touch target.
 - Let the analysis measure and trend controls share a row on narrow screens,
   with larger touch targets for moving between passages.
+- Batch workshop analysis while typing and update the report before copying.
+  Keep the current passage when a file is unreadable, oversized or superseded
+  by a newer edit, and show localized import and clipboard errors.
+- Keep scene cue headings in order in the workspace and published reports.
 
 - Preserve screenshot aspect ratios and frame boundaries on article pages.
   Encode homepage screenshot sizes losslessly from the same raw capture, and

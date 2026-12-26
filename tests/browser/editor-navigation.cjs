@@ -189,8 +189,8 @@ async function checkDesktopDirtySync(browser, base) {
     await candidate.waitFor();
     await candidate.fill('Dirty retry candidate.');
     await page.waitForFunction(() => window.dirtyEvents.some(item => item.unsavedEditor === true));
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('#manuscript-comparison-cancel').click();
+    await page.locator('#action-confirmation [value="confirm"]').click();
     await page.waitForFunction(() => window.dirtyEvents.at(-1)?.unsavedEditor === false);
 
     // Source-keyed research dirty sync retries on transient failure and clears cleanly.
@@ -339,8 +339,8 @@ async function checkDesktopDirtySync(browser, base) {
     await candidate.waitFor();
     await candidate.fill('Candidate text that is only in the comparison.');
     assert.deepEqual(await page.evaluate(() => window.reportedDirty), [false, true]);
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('#manuscript-comparison-cancel').click();
+    await page.locator('#action-confirmation [value="confirm"]').click();
     await page.waitForFunction(() => window.reportedDirty.at(-1) === false);
     assert.deepEqual(await page.evaluate(() => window.reportedDirty), [false, true, false]);
 
@@ -372,9 +372,6 @@ async function checkDesktopDirtySync(browser, base) {
 
     // A newer edit during the close save must be persisted before reload.
     const saveResponse = await holdEditResponse(page, 'POST');
-    const prompts = [];
-    const handleDialog = async dialog => { prompts.push(dialog.type()); await dialog.dismiss(); };
-    page.on('dialog', handleDialog);
     await page.keyboard.press(modShortcut('End'));
     await page.keyboard.type(' Consolidated close edit.');
     await close.click();
@@ -385,8 +382,7 @@ async function checkDesktopDirtySync(browser, base) {
     await Promise.all([page.waitForNavigation(), saveResponse.deliver()]);
     await page.locator('#chapters').waitFor();
     assert.match(await page.locator('#chapters').innerText(), /Consolidated close edit\. Kept the next edit\./);
-    assert.deepEqual(prompts, []);
-    page.off('dialog', handleDialog);
+    assert.ok(await page.locator('#action-confirmation').isHidden());
     assert.notEqual(await page.evaluate(() => document.body.dataset.manuscriptSourceSha256), initialRevision);
     await page.waitForFunction(() => document.activeElement.id === 'manuscript-write');
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

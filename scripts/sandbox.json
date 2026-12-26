@@ -275,7 +275,7 @@
   "translations": {
     "de": {
       "revisionTitle": "Warehouse 4: Warum blieb die Zeile leer?",
-      "revisionNote": "Prüfe in beiden englischen Fassungen, ob Maras Frage nach der leeren Zeile erhalten bleibt.",
+      "revisionNote": "Prüfe, ob Maras Frage nach der leeren Zeile in beiden Fassungen erhalten bleibt.",
       "revisionOriginal": "Ursprünglichen Satz laden",
       "revisionShorter": "Kürzere Fassung laden",
       "revisionNext": "Die markierte Stelle im Kapitel prüfen",
@@ -374,7 +374,10 @@
       "receiptNote": "Prüfe, ob Maras Frage nach der leeren Zeile in der kürzeren Fassung erhalten bleibt.",
       "feedback": "Vergleich anonym bestätigen und zur Anleitung",
       "receiptBack": "Zurück zu Mara und dem Beleg",
-      "workshop": "Schreibwerkstatt"
+      "workshop": "Schreibwerkstatt",
+      "fileReadError": "Die Datei konnte nicht als UTF-8-Text geöffnet werden.",
+      "fileTooLong": "Wähle eine Textdatei mit höchstens {limit} Zeichen.",
+      "copyError": "Der Zugriff auf die Zwischenablage ist fehlgeschlagen."
     },
     "en": {
       "revisionTitle": "Warehouse 4: Why was the line left blank?",
@@ -477,7 +480,10 @@
       "receiptNote": "Check whether both versions keep Mara’s question about the blank line.",
       "feedback": "Confirm the comparison anonymously and return to the guide",
       "receiptBack": "Back to Mara and the receipt",
-      "workshop": "Writing workshop"
+      "workshop": "Writing workshop",
+      "fileReadError": "Could not open this file as UTF-8 text.",
+      "fileTooLong": "Choose a text file with at most {limit} characters.",
+      "copyError": "Clipboard access failed."
     },
     "fr": {
       "revisionTitle": "Pourquoi cette ligne est-elle restée vide ?",
@@ -580,7 +586,10 @@
       "receiptNote": "Dans quelle version sens-tu le mieux l’hésitation de Mara ?",
       "feedback": "Confirmer la comparaison de façon anonyme et revenir au guide",
       "receiptBack": "Retour à la scène",
-      "workshop": "Atelier d’écriture"
+      "workshop": "Atelier d’écriture",
+      "fileReadError": "Impossible d’ouvrir ce fichier en texte UTF-8.",
+      "fileTooLong": "Choisis un fichier texte de {limit} caractères au maximum.",
+      "copyError": "Impossible d’accéder au presse-papiers."
     },
     "es": {
       "revisionTitle": "¿Por qué dejó esa línea en blanco?",
@@ -683,7 +692,10 @@
       "receiptNote": "¿En qué versión se nota más la vacilación de Mara?",
       "feedback": "Confirmar la comparación de forma anónima y volver a la guía",
       "receiptBack": "Volver a la escena",
-      "workshop": "Taller de escritura"
+      "workshop": "Taller de escritura",
+      "fileReadError": "No se pudo abrir el archivo como texto UTF-8.",
+      "fileTooLong": "Elige un archivo de texto de hasta {limit} caracteres.",
+      "copyError": "No se pudo acceder al portapapeles."
     },
     "it": {
       "revisionTitle": "Perché ha lasciato quella riga in bianco?",
@@ -786,7 +798,10 @@
       "receiptNote": "In quale versione si sente di più l’esitazione di Mara?",
       "feedback": "Conferma il confronto in forma anonima e torna alla guida",
       "receiptBack": "Torna alla scena",
-      "workshop": "Laboratorio di scrittura"
+      "workshop": "Laboratorio di scrittura",
+      "fileReadError": "Impossibile aprire il file come testo UTF-8.",
+      "fileTooLong": "Scegli un file di testo con al massimo {limit} caratteri.",
+      "copyError": "Impossibile accedere agli appunti."
     },
     "pt": {
       "revisionTitle": "Porque deixou aquela linha em branco?",
@@ -889,7 +904,10 @@
       "receiptNote": "Em que versão se nota mais a hesitação de Mara?",
       "feedback": "Confirmar a comparação de forma anónima e voltar ao guia",
       "receiptBack": "Voltar à cena",
-      "workshop": "Oficina de escrita"
+      "workshop": "Oficina de escrita",
+      "fileReadError": "Não foi possível abrir o ficheiro como texto UTF-8.",
+      "fileTooLong": "Escolhe um ficheiro de texto com até {limit} caracteres.",
+      "copyError": "Não foi possível aceder à área de transferência."
     },
     "nl": {
       "revisionTitle": "Waarom liet hij die regel leeg?",
@@ -992,12 +1010,16 @@
       "receiptNote": "In welke versie hoor je Mara het meest aarzelen?",
       "feedback": "De vergelijking anoniem bevestigen en terug naar de handleiding",
       "receiptBack": "Terug naar de scène",
-      "workshop": "Schrijfatelier"
+      "workshop": "Schrijfatelier",
+      "fileReadError": "Het bestand kon niet als UTF-8-tekst worden geopend.",
+      "fileTooLong": "Kies een tekstbestand met maximaal {limit} tekens.",
+      "copyError": "Toegang tot het klembord is mislukt."
     }
   },
   "defaultLanguage": "en",
   "fileLimit": 120000,
   "statusDurationMs": 2400,
+  "analysisDelayMs": 120,
   "lesson": "receipt",
   "presetLanguages": {
     "effi-briest": "de",
