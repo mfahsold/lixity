@@ -75,8 +75,10 @@ class SiteExportOptions(_SiteModel):
             if self.include_source_files and not self.include_research:
                 raise ValueError("--include-source-files requires --include-research in review mode")
         else:
-            if self.publication_profile is None:
-                raise ValueError("Reader and companion modes require --publication-profile")
+            if self.mode == "companion" and self.publication_profile is None:
+                raise ValueError("Companion mode requires --publication-profile")
+            if self.include_source_files and self.publication_profile is None:
+                raise ValueError("Reader source files require --publication-profile")
             if self.include_research:
                 raise ValueError("--include-research exposes internal archive data and is only available in review mode")
         return self

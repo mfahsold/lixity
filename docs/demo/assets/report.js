@@ -5405,7 +5405,8 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
   }
   function updateProfiles() {
     var current = profile.value;
-    profile.replaceChildren(new Option(uiLabel("publication_export_choose_profile"), ""));
+    var placeholder = mode.value === "reader" ? "publication_export_manuscript_only" : "publication_export_choose_profile";
+    profile.replaceChildren(new Option(uiLabel(placeholder), ""));
     Object.entries(savedProfiles()).forEach(function(entry) { profile.add(new Option(entry[1].title, entry[0])); });
     if (Object.prototype.hasOwnProperty.call(savedProfiles(), current)) profile.value = current;
     else if (current) { cap.value = ""; sources.checked = false; analysisChoices.forEach(function(input) { input.checked = false; }); }
@@ -5423,26 +5424,29 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     var saved = savedProfiles(), count = Object.keys(saved).length;
     var editor = document.getElementById("site-publication-editor");
     var state = window.LixityPublicationSettings ? window.LixityPublicationSettings.state() : {invalid:true};
-    var selected = Object.prototype.hasOwnProperty.call(saved, profile.value);
-    var key = state.invalid ? "publication_export_invalid_profiles" :
+    var selected = !state.invalid && Object.prototype.hasOwnProperty.call(saved, profile.value);
+    var manuscriptOnly = mode.value === "reader" && !profile.value;
+    var ready = !curated || manuscriptOnly || selected;
+    var key = manuscriptOnly ? "publication_export_manuscript_only_hint" :
+      state.invalid ? "publication_export_invalid_profiles" :
       !count ? "publication_export_no_profiles" : selected ? "publication_export_profile_hint" : "publication_export_choose_profile";
     profileState.textContent = uiLabel(key);
     profileDraft.textContent = uiLabel("publication_export_unsaved_profiles");
     profileDraft.hidden = !state.unsaved;
     mode.disabled = busy || !token;
     profile.disabled = busy || !token || !curated || !count || state.invalid;
-    cap.disabled = busy || !token || !curated || !selected;
+    cap.disabled = busy || !token || !curated || !ready;
     editProfiles.disabled = busy || !editor || editor.disabled;
     editProfiles.textContent = uiLabel(!count ? "publication_export_create_profile" : "publication_export_edit_profiles");
     research.disabled = busy || !token || curated;
-    downloadButton.disabled = busy || !token || (curated && !selected);
+    downloadButton.disabled = busy || !token || !ready;
     checkButton.disabled = downloadButton.disabled;
     sources.disabled = busy || (curated ? !selected : !research.checked);
     analysisOptions.hidden = mode.value !== "reader";
     audioOption.hidden = mode.value !== "reader";
     audio.disabled = busy || !token || mode.value !== "reader";
     analysisChoices.forEach(function(input) { input.disabled = busy || !token || mode.value !== "reader"; });
-    if (!curated && !research.checked) sources.checked = false;
+    if (curated ? !selected : !research.checked) sources.checked = false;
     document.getElementById("site-export-publication-options").hidden = !curated;
     document.getElementById("site-export-research-option").hidden = curated;
     document.getElementById("site-export-note-warning").hidden = curated;
@@ -5497,7 +5501,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
       state.unsaved ? "profiles_unsaved" : "profiles_available", {profile_count:count});
   }
   function resetSelection() {
-    mode.value = "review"; research.checked = sources.checked = false;
+    mode.value = "review"; research.checked = sources.checked = audio.checked = false;
     profile.value = cap.value = "";
     analysisChoices.forEach(function(input) { input.checked = false; });
   }
@@ -5519,9 +5523,9 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
   });
   dialog.addEventListener("close", invalidatePreflight);
   mode.addEventListener("change", function() {
-    research.checked = sources.checked = false;
+    research.checked = sources.checked = audio.checked = false;
     analysisChoices.forEach(function(input) { input.checked = false; });
-    sync(); reportProfiles();
+    updateProfiles(); reportProfiles();
   });
   analysisChoices.forEach(function(input) {
     input.addEventListener("change", function() {
@@ -5552,13 +5556,13 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
   form.addEventListener("submit", async function(event) {
     event.preventDefault();
     refreshContext();
-    if (busy || !token) return;
+    if (downloadButton.disabled) return;
     var curated = mode.value !== "review";
-    if (curated && !Object.prototype.hasOwnProperty.call(savedProfiles(), profile.value)) return;
     var payload = {project_token:token, include_research:!curated && research.checked,
       include_source_files:(curated || research.checked) && sources.checked};
     if (curated) {
-      payload.mode = mode.value; payload.publication_profile = profile.value;
+      payload.mode = mode.value;
+      if (profile.value) payload.publication_profile = profile.value;
       payload.max_chapter = cap.value === "" ? null : Number(cap.value);
       var analysisSections = analysisChoices.filter(function(input) { return input.checked; }).map(function(input) { return input.value; });
       if (mode.value === "reader" && analysisSections.length) payload.analysis_sections = analysisSections;
@@ -5566,8 +5570,8 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     }
     var checking = event.submitter === checkButton, requestToken = token;
     function sameExportContext() { return token === requestToken && document.body.dataset.manuscriptProjectToken === requestToken; }
+    invalidatePreflight();
     var selectedSerial = selectionSerial;
-    invalidatePreflight(); selectedSerial = selectionSerial;
     busy = true; sync(); message("site_export_busy");
     var reason = "";
     var failureKey = "site_export_network_error";
@@ -5667,8 +5671,8 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
       if (!sameExportContext()) return;
       reportExport(exportId, stage, error);
       if (!reason) {
-        reason = uiLabel(failureKey);
-        if (error instanceof Error) reason += " (" + error.name + ": " + error.message + ")";
+        reason = localizedLimitFailure(error) || uiLabel(failureKey);
+        if (!error?.preflight && Number.isInteger(error?.status)) reason += " (HTTP " + error.status + ")";
       }
       message("site_export_error", true, reason);
     }

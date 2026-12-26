@@ -1070,9 +1070,10 @@ lixity export-site --project ./novel --output ./reader-copy --mode reader \
   --publication-profile readers --max-chapter 4
 ```
 
-`--mode companion` exports only the selected background. Reader and companion
-modes take an explicit profile. Use `--max-chapter` with either curated mode
-to omit later content. Optional `--analysis` and `--include-audio` apply to
+`--mode reader` without `--publication-profile` exports the manuscript without
+reading the research archive. `--mode companion` requires a profile and exports
+only the selected background. Use `--max-chapter` in either mode to omit later
+content. Optional `--analysis` and `--include-audio` apply to
 reader mode only. A preflight measures the current scope. A limit failure in
 JSON mode reports the first limit crossing and exits with status 1. See the
 workspace manual for

@@ -122,6 +122,28 @@ def test_all_research_reading_modes_keep_the_aggregate_record_input_limit(public
     assert file_bytes(root) == before
 
 
+def test_manuscript_only_reader_never_loads_research_and_omits_later_chapters(publication_project, monkeypatch):
+    import lixity.site_export as module
+
+    root, *_ = publication_project
+    before = file_bytes(root)
+
+    def unexpected_snapshot(*args, **kwargs):
+        pytest.fail("Manuscript-only reading must not open the research snapshot")
+
+    monkeypatch.setattr(module, "_snapshot", unexpected_snapshot)
+    bundle = prepare_site(root, mode="reader", max_chapter=1)
+    publication = site_data(bundle)["publication"]
+    assert publication["profile"] is None
+    assert "project_id" not in publication
+    assert publication["entries"] == []
+    assert bundle.manifest["publication"]["max_chapter"] == 1
+    assert b"EARLY_NOVEL_PROSE" in bundle.files["index.html"]
+    for hidden in (b"MIDDLE_NOVEL_PROSE", b"PRIVATE_MARKER_NOTE", b"APPROVED_PUBLIC_BODY"):
+        assert hidden not in bundle.files["index.html"]
+    assert file_bytes(root) == before
+
+
 def test_reader_cap_removes_later_prose_and_diagnostics_before_rendering(publication_project):
     root, *_ = publication_project
     bundle = prepare_site(root, mode='reader', publication_profile='readers', max_chapter=1)

@@ -430,19 +430,24 @@ def _local_publication_images(repository: Repository, base: Path, body: str,
     return assets
 
 
-def _prepare_curated_publication(repository: Repository, snapshot: Snapshot, text: str, config: Any,
+def _prepare_curated_publication(repository: Repository, snapshot: Snapshot | None, text: str, config: Any,
                  source_hash: str, settings: dict[str, Any], options: SiteExportOptions,
-                 files: dict[str, bytes], image_base: Path | None) -> tuple[dict[str, Any], dict[str, str], list[ReaderBlock] | None]:
+                 files: dict[str, bytes], image_base: Path | None, *,
+                 display_title: str) -> tuple[dict[str, Any], dict[str, str], list[ReaderBlock] | None]:
     """Project only explicit reader selections before any output is assembled."""
     chapters = split_chapters(text, config)
     profile, cap = resolve_site_publication(settings.get("site_publications", {}),
-        str(options.publication_profile), chapter_count=len(chapters), max_chapter=options.max_chapter)
+        options.publication_profile, chapter_count=len(chapters), max_chapter=options.max_chapter)
     entries: list[dict[str, Any]] = []
     resources: dict[str, str] = {}
-    size = len(profile.introduction.encode("utf-8")) + len(profile.title.encode("utf-8"))
-    for selected in profile.entries:
+    title = profile.title if profile else display_title
+    introduction = profile.introduction if profile else ""
+    size = len(introduction.encode("utf-8")) + len(title.encode("utf-8"))
+    for selected in profile.entries if profile else ():
         if selected.reveal_after_chapter > cap:
             continue
+        if snapshot is None:
+            raise ResearchError("Selected dossiers require an initialized research project")
         dossier = _record(snapshot, "dossier", selected.dossier_id, selected.revision)
         if not isinstance(dossier, Dossier):
             raise ResearchError("Publication selections must reference dossiers")
@@ -501,8 +506,8 @@ def _prepare_curated_publication(repository: Repository, snapshot: Snapshot, tex
                                        context={"publication_entry": entry["id"]})
         entries.append(entry)
     data: dict[str, Any] = {"schema_version": "lixity-reader-publication/1", "mode": options.mode,
-        "profile": options.publication_profile, "project_id": snapshot.project.id,
-        "source_sha256": source_hash, "title": profile.title, "introduction": profile.introduction,
+        "profile": options.publication_profile, **({"project_id": snapshot.project.id} if snapshot else {}),
+        "source_sha256": source_hash, "title": title, "introduction": introduction,
         "max_chapter": cap, "chapters": [{"number": number} for number, _title, _body in chapters[:cap]],
         "entries": entries}
     data["identity"] = _checksum(_json(data))
@@ -791,7 +796,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
     effective_thresholds = thresholds or resolve_thresholds(project_config=settings)
     display_title = project_title(str(source), text, settings, title)
     snapshot = (_snapshot(repository, include_history=include_research)
-                if include_research or mode != "review" else None)
+                if include_research or options.publication_profile is not None else None)
     token = _checksum(_json({"source": source_hash, "research": snapshot.digest if snapshot else None,
                              "language": resolved.key, "thresholds": asdict(effective_thresholds), "title": display_title}))
     files = _software_notices()
@@ -841,10 +846,10 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
     else:
         from .ui.reader_publication import render_publication
 
-        if snapshot is None:
-            raise ResearchError("A curated publication requires an initialized research project")
-        publication, resources, reading = _prepare_curated_publication(repository, snapshot, text, config, source_hash,
-                                                      settings, options, files, image_base)
+        publication, resources, reading = _prepare_curated_publication(
+            repository, snapshot, text, config, source_hash, settings, options, files, image_base,
+            display_title=display_title,
+        )
         if options.include_audio:
             publication_audio = _reader_audio(repository.root, text, config, source_hash,
                                              publication["max_chapter"], files)
@@ -889,7 +894,8 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
         "capabilities": {"read_only": True, "analysis": mode == "review" or publication_analysis is not None, "research": include_research,
                          "source_files": include_source_files, "automatic_external_requests": False},
         "disclosures": [*( ["Contains manuscript prose, analysis and work-marker notes."] if mode == "review" else [
-            "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
+            *(["Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps."]
+              if publication_profile else []),
             "Reading progress hides content already included in this file; it is not access control.",
             "The export chapter cap removes later publication entries and resources before assembly.",
             "Contains manuscript reading text only through the export cap." if mode == "reader" else "Contains no manuscript prose or analysis.",

@@ -69,6 +69,26 @@ server.serve_forever()
       await page.locator('#site-export-research').check();
       await expect(page.locator('#site-export-preflight')).toBeHidden();
     }
+    await page.locator('#site-export-mode').selectOption('reader');
+    await expect(page.locator('#site-export-profile option:checked')).toHaveText('Manuscript only');
+    await expect(page.locator('#site-export-max-chapter')).toBeEnabled();
+    await expect(page.locator('#site-export-download')).toBeEnabled();
+    await page.locator('#site-export-check').click();
+    await expect(page.locator('#site-export-preflight')).toContainText('MiB');
+    await page.evaluate(() => {
+      window.lixityDesktop = {version: 1, saveExport: () => Promise.reject({
+        status:413, preflight:{schema_version:'lixity-site-preflight-error/1', ok:false, complete:false,
+          files_written:false, limit:'research_record_bytes', limit_bytes:64, observed_bytes:80, overflow_bytes:16},
+      })};
+    });
+    await page.locator('#site-export-download').click();
+    await expect(page.locator('#site-export-status')).toContainText('Manuscript only');
+    await expect(page.locator('#site-export-preflight')).toBeVisible();
+    await page.evaluate(() => { delete window.lixityDesktop; });
+    const download = page.waitForEvent('download');
+    await page.locator('#site-export-download').click();
+    assert.equal(await (await download).failure(), null);
+
     for (const [locale, filename] of Object.entries(server.fixture.pages)) for (const width of [1440, 320]) {
       const localized = await browser.newPage({viewport:{width, height:900}});
       localized.on('pageerror', e => errors.push(e.message));

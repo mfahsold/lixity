@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Export a chapter-limited manuscript reading website without a publication
+  profile or research archive read. The desktop save path now displays the
+  same bounded website preparation failures as Check export.
+
 - Add opening discourse connector classification (`causal_adversative`,
   `additive_temporal`, `direct`, `unavailable` on `generic`), consecutive
   additive opening chain detection (`additive_runs`), word-balanced four-quarter

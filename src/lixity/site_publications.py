@@ -92,15 +92,17 @@ def site_publication_control_limits() -> dict[str, int]:
             "introduction": _MAX_INTRODUCTION_CHARS}
 
 
-def resolve_site_publication(value: object, name: str, *, chapter_count: int,
-                             max_chapter: int | None) -> tuple[SitePublicationProfile, int]:
-    """Select one profile and validate gates against canonical parsed chapters."""
-    profiles = parse_site_publications(value)
-    if name not in profiles:
-        raise ValueError(f"Unknown publication profile: {name}")
+def resolve_site_publication(value: object, name: str | None, *, chapter_count: int,
+                             max_chapter: int | None) -> tuple[SitePublicationProfile | None, int]:
+    """Validate the chapter cap and optionally select a saved profile."""
     cap = chapter_count if max_chapter is None else max_chapter
     if type(cap) is not int or not 0 <= cap <= chapter_count:
         raise ValueError(f"Publication chapter cap must be between 0 and {chapter_count}")
+    if name is None:
+        return None, cap
+    profiles = parse_site_publications(value)
+    if name not in profiles:
+        raise ValueError(f"Unknown publication profile: {name}")
     profile = profiles[name]
     if any(entry.reveal_after_chapter > chapter_count for entry in profile.entries):
         raise ValueError(f"Publication release gates must use canonical chapters 0 through {chapter_count}")

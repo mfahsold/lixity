@@ -1664,13 +1664,16 @@ your recipient.
 | Format | Included content | Intended use |
 | --- | --- | --- |
 | Review copy | Manuscript and analysis, with optional internal research and history | Author/editor review |
-| Manuscript + selected background | Reading text, curated notes, optional analysis and opted-in chapter audio | Read the story with selected context and listening material |
+| Manuscript + selected background | Reading text, optional curated notes, analysis and opted-in chapter audio | Read the story with selected context and listening material |
 | Selected background only | Curated notes without the novel or analysis | Background for someone reading elsewhere |
 
 1. Choose **Review copy** for the manuscript, work-marker notes and
    analysis. Enable research only when the recipient should see the included
-   records, earlier versions and cited excerpts. For either curated format,
-   choose a [saved publication profile](#curate-a-reader-publication).
+   records, earlier versions and cited excerpts. In **Manuscript + selected
+   background**, choose **Manuscript only** to export selected chapters directly
+   without opening the research archive. Choose a [saved publication
+   profile](#curate-a-reader-publication) to add background. **Selected
+   background only** requires a profile.
 2. Set the chapter cap and any optional analysis, recording or source-file
    choices that apply to the selected format. Review and companion formats
    have different scopes. The dialog clears source-file inclusion when you

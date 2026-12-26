@@ -105,6 +105,8 @@ pub struct ExportError {
     status: Option<u16>,
     server_code: Option<&'static str>,
     server_message: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    preflight: Option<Box<SiteLimitReport>>,
 }
 
 impl From<String> for ExportError {
@@ -114,6 +116,7 @@ impl From<String> for ExportError {
             status: None,
             server_code: None,
             server_message: None,
+            preflight: None,
         }
     }
 }
@@ -200,10 +203,44 @@ impl ExportArtifact {
     }
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum SiteLimit {
+    ResearchRecordBytes,
+    ResearchAuthoredRevisionCount,
+    ResearchResponseCount,
+    ResearchResponseBytes,
+    PreparedDataBytes,
+    PublicationBytes,
+    BundleBytes,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct SiteLimitReport {
+    schema_version: String,
+    ok: bool,
+    complete: bool,
+    files_written: bool,
+    limit: SiteLimit,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    limit_bytes: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    observed_bytes: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    overflow_bytes: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    limit_count: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    observed_count: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    overflow_count: Option<u64>,
+}
+
 #[derive(Deserialize)]
 struct ServerError {
     code: Option<String>,
     message: Option<String>,
+    preflight: Option<SiteLimitReport>,
 }
 
 fn response_mime(response: &Response) -> &str {
@@ -223,7 +260,8 @@ fn response_error(response: Response, artifact: ExportArtifact) -> ExportError {
     let mut error = ExportError::from(format!("Export failed with HTTP {}", status.as_u16()));
     error.status = Some(status.as_u16());
     if (artifact == ExportArtifact::ManuscriptPdf
-        || (artifact == ExportArtifact::DossierPdf && status == StatusCode::CONFLICT))
+        || (artifact == ExportArtifact::DossierPdf && status == StatusCode::CONFLICT)
+        || (artifact == ExportArtifact::WebsiteZip && status == StatusCode::PAYLOAD_TOO_LARGE))
         && response_mime(&response).eq_ignore_ascii_case("application/json")
     {
         let mut body = Vec::new();
@@ -236,6 +274,16 @@ fn response_error(response: Response, artifact: ExportArtifact) -> ExportError {
             if let Ok(details) = serde_json::from_slice::<ServerError>(&body) {
                 if artifact == ExportArtifact::ManuscriptPdf {
                     error.server_message = details.message;
+                } else if artifact == ExportArtifact::WebsiteZip {
+                    error.preflight = details
+                        .preflight
+                        .filter(|report| {
+                            report.schema_version == "lixity-site-preflight-error/1"
+                                && !report.ok
+                                && !report.complete
+                                && !report.files_written
+                        })
+                        .map(Box::new);
                 } else if details.code.as_deref() == Some("stale-context") {
                     error.server_code = Some("stale-context");
                 }
@@ -647,6 +695,29 @@ mod tests {
         assert!(saved.saved);
         assert_eq!(saved.bytes, zip.len() as u64);
         fixture.assert_saved(&zip);
+    }
+
+    #[test]
+    fn website_research_limit_retains_safe_details_and_preserves_destination() {
+        let fixture = ExportFixture::new();
+        fs::write(fixture.0.join("saved"), b"original").unwrap();
+        let body = br#"{"message":"private detail","preflight":{
+            "schema_version":"lixity-site-preflight-error/1","ok":false,"complete":false,
+            "files_written":false,"limit":"research_record_bytes","limit_bytes":64,
+            "observed_bytes":80,"overflow_bytes":16,"record_id":"private record"
+        }}"#;
+        let headers = format!(
+            "HTTP/1.1 413 Error\r\nContent-Type: application/json\r\nContent-Length: {}",
+            body.len()
+        );
+        let error = fixture
+            .serve(&spec("POST", "/api/site-export"), &headers, body)
+            .unwrap_err();
+        let payload = serde_json::to_value(error).unwrap();
+        assert_eq!(payload["preflight"]["limit"], "research_record_bytes");
+        assert_eq!(payload["preflight"]["observed_bytes"], 80);
+        assert!(!payload.to_string().contains("private"));
+        fixture.assert_saved(b"original");
     }
 
     #[test]
