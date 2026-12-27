@@ -10,6 +10,7 @@
 .publication-progress-controls select { max-width: 100%; }
 .publication-reading-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(19rem, 1fr); gap: 2rem; align-items: start; width: 100%; min-width: 0; }
 .publication-reading-layout:not(:has(.publication-novel)) { display: block; max-inline-size: var(--measure-reading); margin-inline: auto; }
+.publication-reading-layout.publication-selected-chapters { display: block; max-inline-size: var(--measure-reading); margin-inline: auto; }
 .publication-context { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; min-width: 0; }
 .publication-reading-layout:not(:has(.publication-novel)) .publication-context { position: static; max-height: none; overflow: visible; }
 .publication-context h2 { margin-top: 0; }

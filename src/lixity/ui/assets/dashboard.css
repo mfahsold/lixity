@@ -9,6 +9,9 @@ code, pre { font-family: var(--font-mono); }
 #site-export-preflight pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto; margin: var(--space-2) 0 0; }
 .site-export-card { background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-3); }
 .site-export-section { display: flex; flex-direction: column; gap: var(--space-3); }
+.site-export-chapter-choices { display: grid; max-block-size: 15rem; overflow: auto; }
+.site-export-chapter-choices label { display: flex; align-items: center; gap: .65rem; min-block-size: 44px; overflow-wrap: anywhere; }
+.site-export-chapter-choices input { flex: none; }
 .site-export-profile-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .site-export-profile-row > .ctl-select { flex: 1 1 12rem; }
 .site-export-includes { display: flex; flex-direction: column; gap: var(--space-2); }

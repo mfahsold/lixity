@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from ..config import read_explicit_project_config
 from ..manuscript_editions import selected_edition
+from ..research.repository import ResearchConflictError
 from ..site_contracts import SiteExportReport, SiteExportRequest
 from ..site_export import SiteExportLimitError
 from ..workspace import slugify
@@ -60,6 +61,7 @@ class SiteExportRoutesMixin(ResponseMixin):
             bundle = prepare_site(
                 ctx.root, manuscript=ctx.source, language=ctx.language, title=ctx.title, thresholds=ctx.thresholds,
                 **ctx.analysis_overrides,
+                expected_source_sha256=request.expected_source_sha256,
                 **request.export_options().model_dump(exclude_defaults=True),
             )
             report = bundle.preflight() if preflight else None
@@ -72,6 +74,9 @@ class SiteExportRoutesMixin(ResponseMixin):
             self._log.warning("Website export id=%s stage=preparation_limit category=%s", export_id,
                               exc.diagnostic["limit"])
             self._error(str(exc), 413, extra={"preflight": exc.diagnostic})
+            return
+        except ResearchConflictError as exc:
+            self._error(str(exc), 409)
             return
         except (OSError, ValueError, RuntimeError) as exc:
             self._log.warning("Website export id=%s stage=preparation_failed error=%s errno=%s",

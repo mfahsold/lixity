@@ -23,14 +23,15 @@ for locale in ('en', 'de', 'fr', 'es', 'it', 'pt', 'nl'):
     options = dict(labels=labels, language_key=locale, controls=True, title='Synthetic website',
         enabled_actions=('site-export', 'research-reader', 'research-manuscript-review'),
         author_setting_enabled=True, project_token='a'*64,
-        manuscript_pdf_token='selected-manuscript-context', research_context_token='selected-research-context')
+        manuscript_pdf_token='selected-manuscript-context', manuscript_source_sha256='b'*64,
+        research_context_token='selected-research-context')
     options['site_publications']={'public':{'title':'Selected public context','introduction':'','entries':[]}}
     readonly = render_dashboard(analysis.chapters, analysis.paragraphs, paragraph_evidence=analysis.evidence, read_only=True, **options)
     data = {'schema_version':'lixity-read-only-site-data/1','responses':{},'resources':{}}
     readonly = readonly.replace('<script>', '<script type="application/json" id="lixity-site-data">' + _script_json(data) + '</script><script>', 1)
     documents[locale] = {'live': render_dashboard(analysis.chapters, analysis.paragraphs, **options), 'readonly': readonly,
         'empty': render_dashboard(analysis.chapters, analysis.paragraphs, **{**options, 'site_publications': {}}),
-        'no_profiles': labels['publication_export_no_profiles'],
+        'manuscript_only': labels['publication_export_manuscript_only_hint'],
         'unsaved_profiles': labels['publication_export_unsaved_profiles'],
         'notice': labels['site_read_only']}
 print(json.dumps(documents))
@@ -76,6 +77,19 @@ print(json.dumps(documents))
       await page.locator('#project-actions').evaluate(element => {element.open = true;});
       await page.locator('#btn-site-export').click();
       await expect(page.locator('#modal-site-export')).toBeVisible();
+      await expect(page.locator('#site-export-mode')).toHaveValue('chapters');
+      await expect(page.locator('#site-export-download')).toBeDisabled();
+      const chapterChoice = page.locator('#site-export-chapter-choices input[value="1"]');
+      await chapterChoice.check();
+      if (['de', 'en'].includes(locale)) await page.locator('#modal-site-export').screenshot({
+        path:path.join(artifacts, `website-selected-chapters-${locale}-${width}.png`),
+      });
+      const selectedDownload = page.waitForEvent('download');
+      await page.locator('#site-export-download').click();
+      await selectedDownload;
+      assert.deepEqual(posts.pop(), {project_token:'selected-manuscript-context', include_research:false,
+        include_source_files:false, mode:'reader', chapter_numbers:[1], expected_source_sha256:'b'.repeat(64)});
+      await page.locator('#site-export-mode').selectOption('review');
       await expect(page.locator('#site-export-research')).not.toBeChecked();
       await expect(page.locator('#site-export-sources')).not.toBeChecked();
       await expect(page.locator('#site-export-sources')).toBeDisabled();
@@ -115,7 +129,7 @@ print(json.dumps(documents))
         await page.evaluate(() => { HTMLAnchorElement.prototype.click = window.testOriginalAnchorClick; });
         for (const mode of ['reader','companion']) {
           await page.locator('#site-export-mode').selectOption(mode);
-          if (mode === 'reader') await expect(page.locator('#site-export-download')).toBeDisabled();
+          if (mode === 'reader') await expect(page.locator('#site-export-download')).toBeEnabled();
           await expect(page.locator('#site-export-research')).toBeHidden();
           await page.locator('#site-export-profile').selectOption('public');
           await page.locator('#site-export-max-chapter').selectOption('1');
@@ -176,10 +190,11 @@ print(json.dumps(documents))
         await page.locator('#site-export-profile').selectOption('public');
         await page.locator('#site-export-max-chapter').selectOption('1');
         await page.evaluate(() => { document.body.dataset.manuscriptProjectToken = 'other-project-context'; });
-        await expect(page.locator('#site-export-mode')).toHaveValue('review');
+        await expect(page.locator('#site-export-mode')).toHaveValue('chapters');
         await expect(page.locator('#site-export-profile')).toHaveValue('');
         await expect(page.locator('#site-export-max-chapter')).toHaveValue('');
         await expect(page.locator('#site-export-sources')).not.toBeChecked();
+        await page.locator('#site-export-mode').selectOption('review');
         let releaseOldExport, reportStarted;
         const oldExportWaiting = new Promise(resolve => { releaseOldExport = resolve; });
         const oldExportStarted = new Promise(resolve => { reportStarted = resolve; });
@@ -192,7 +207,7 @@ print(json.dumps(documents))
         await page.locator('#site-export-download').click(); await oldExportStarted;
         await page.evaluate(() => { document.body.dataset.manuscriptProjectToken = 'third-project-context'; });
         releaseOldExport();
-        await expect(page.locator('#site-export-download')).toBeEnabled();
+        await expect(page.locator('#site-export-download')).toBeDisabled();
         assert.equal(lateDownloads, 0, 'A late ZIP must not download in a different project context');
         await page.keyboard.press('Escape');
         await page.evaluate(() => { document.body.dataset.manuscriptProjectToken = 'selected-manuscript-context'; });
@@ -270,8 +285,8 @@ print(json.dumps(documents))
           Response.prototype.blob = async () => {throw new DOMException('Synthetic private-looking detail', 'AbortError');};
         });
         await page.locator('#site-export-download').click();
-        await expect(page.locator('#site-export-status.err')).toContainText('AbortError');
         await expect(page.locator('#site-export-status.err')).toContainText('could not finish reading');
+        await expect(page.locator('#site-export-status.err')).not.toContainText('Synthetic private-looking detail');
         await expect.poll(() => receipts.at(-1)).toEqual({
           export_id:'a'.repeat(32), stage:'response_read', error_name:'AbortError',
         });
@@ -282,7 +297,7 @@ print(json.dumps(documents))
         });
         await page.locator('#site-export-download').click();
         await expect(page.locator('#site-export-status.err')).toContainText('browser could not start the download');
-        await expect(page.locator('#site-export-status.err')).toContainText('TypeError: Synthetic download failure');
+        await expect(page.locator('#site-export-status.err')).not.toContainText('Synthetic download failure');
         await expect.poll(() => receipts.at(-1)).toEqual({
           export_id:'a'.repeat(32), stage:'download_start', error_name:'TypeError',
         });
@@ -295,7 +310,6 @@ print(json.dumps(documents))
           export_id:'a'.repeat(32), stage:'download_started', error_name:null,
         });
         assert.ok(!JSON.stringify(receipts).includes('private-looking'));
-        assert.ok(consoleErrors.some(message => message.includes('response_read') && message.includes('AbortError')));
         assert.ok(!consoleErrors.some(message => message.includes('Synthetic private-looking detail')));
       }
       const dialog = page.locator('#modal-site-export');
@@ -316,9 +330,9 @@ print(json.dumps(documents))
       await page.locator('#btn-site-export').click();
       await page.locator('#site-export-mode').selectOption('reader');
       await expect(page.locator('#site-export-profile')).toBeDisabled();
-      await expect(page.locator('#site-export-profile-state')).toHaveText(fixture.no_profiles);
-      await expect(page.locator('#site-export-max-chapter')).toBeDisabled();
-      await expect(page.locator('#site-export-download')).toBeDisabled();
+      await expect(page.locator('#site-export-profile-state')).toHaveText(fixture.manuscript_only);
+      await expect(page.locator('#site-export-max-chapter')).toBeEnabled();
+      await expect(page.locator('#site-export-download')).toBeEnabled();
       await expect(page.locator('#site-export-sources')).toBeDisabled();
       if (['de', 'en'].includes(locale)) await page.locator('#modal-site-export').screenshot({
         path:path.join(artifacts, `empty-profiles-${locale}-${width}.png`),
@@ -333,7 +347,7 @@ print(json.dumps(documents))
       await page.locator('#site-export-mode').selectOption('reader');
       await expect(page.locator('#site-export-profile-draft')).toHaveText(fixture.unsaved_profiles);
       await expect(page.locator('#site-export-profile option')).toHaveCount(1);
-      await expect(page.locator('#site-export-download')).toBeDisabled();
+      await expect(page.locator('#site-export-download')).toBeEnabled();
       await expect.poll(() => receipts.at(-1)?.stage).toBe('profiles_empty');
       assert.ok(!JSON.stringify(receipts).includes('PRIVATE_SYNTHETIC_DRAFT'));
       await page.keyboard.press('Escape');

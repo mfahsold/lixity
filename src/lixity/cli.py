@@ -2017,6 +2017,8 @@ def _add_workspace_options(p: argparse.ArgumentParser, name: str) -> bool:
         p.add_argument("--local-image-base", metavar="DIR", help="Package local PNG/JPEG references relative to this project directory in reader/companion mode")
         p.add_argument("--publication-profile", metavar="NAME", help="Required in reader/companion mode: root-local site_publications profile")
         p.add_argument("--max-chapter", type=int, metavar="N", help="Reader/companion only: last included chapter (0 or higher); later content/assets are omitted")
+        p.add_argument("--chapter", type=int, action="append", metavar="N",
+                       help="Manuscript-only reader export: include this chapter; repeat to select more chapters")
         p.add_argument("--analysis", action="append", choices=("chapters", "language", "full", "all"),
                        help="Reader only: disclose chapters/language (each once), or full alone (all is an alias); default none")
         p.add_argument("--json", action="store_true", help="JSON output: preflight report with --preflight, export manifest otherwise")
@@ -3183,7 +3185,7 @@ def _run_export_site(args: argparse.Namespace, parser: argparse.ArgumentParser) 
                                     include_source_files=args.include_source_files,
                                     include_audio=args.include_audio,
                                     mode=args.mode, publication_profile=args.publication_profile,
-                                    max_chapter=args.max_chapter, analysis_sections=sections)
+                                    max_chapter=args.max_chapter, analysis_sections=sections, chapter_numbers=args.chapter)
         if args.preflight:
             report = prepare_site(args.project, manuscript=args.file, language=args.language, local_image_base=args.local_image_base,
                                   **options.model_dump(exclude_defaults=True)).preflight()
@@ -3198,6 +3200,8 @@ def _run_export_site(args: argparse.Namespace, parser: argparse.ArgumentParser) 
                       f"ordinary image references: {media['ordinary_image_references']}")
                 from .format import safe_text
 
+                if report.get("chapter_numbers"):
+                    print("Selected chapters: " + ", ".join(map(str, report["chapter_numbers"])))
                 if report["full_dossiers"]:
                     print(f"Through chapter {report['max_chapter']}: {len(report['full_dossiers'])} full dossiers; spoilers not checked.")
                     for entry in report["full_dossiers"]:

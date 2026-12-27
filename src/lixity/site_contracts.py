@@ -22,6 +22,7 @@ from .site_publications import ProfileKey
 SITE_SCHEMA = "lixity-read-only-site/1"
 SITE_ANALYSIS_SCHEMA = "lixity-read-only-site/2"
 SITE_AUDIO_SCHEMA = "lixity-read-only-site/3"
+SITE_CHAPTER_SELECTION_SCHEMA = "lixity-read-only-site/4"
 DATA_SCHEMA = "lixity-read-only-site-data/1"
 MAX_SITE_BYTES = 200 * 1024 * 1024
 MAX_SITE_DATA_BYTES = 64 * 1024 * 1024
@@ -46,6 +47,7 @@ class SiteExportOptions(_SiteModel):
     mode: SiteMode = "review"
     publication_profile: ProfileKey | None = None
     max_chapter: Annotated[int, Field(ge=0)] | None = None
+    chapter_numbers: Annotated[list[Annotated[int, Field(gt=0)]], Field(min_length=1)] | None = None
     analysis_sections: Annotated[list[AnalysisSection], Field(max_length=3)] = Field(default_factory=list)
     include_audio: bool = False
 
@@ -57,10 +59,18 @@ class SiteExportOptions(_SiteModel):
             data.pop("analysis_sections", None)
         if not self.include_audio:
             data.pop("include_audio", None)
+        if self.chapter_numbers is None:
+            data.pop("chapter_numbers", None)
         return data
 
     @model_validator(mode="after")
     def source_scope(self) -> SiteExportOptions:
+        if self.chapter_numbers is not None:
+            if len(set(self.chapter_numbers)) != len(self.chapter_numbers):
+                raise ValueError("Selected chapters must be unique")
+            if (self.mode != "reader" or self.max_chapter is not None or self.publication_profile is not None
+                    or self.include_audio or self.analysis_sections):
+                raise ValueError("Chapter selection requires a manuscript-only reader export")
         if len(set(self.analysis_sections)) != len(self.analysis_sections):
             raise ValueError("Analysis sections must not be repeated")
         if "full" in self.analysis_sections and len(self.analysis_sections) != 1:
@@ -88,12 +98,19 @@ class SiteExportRequest(SiteExportOptions):
     """Native request binds those choices to the selected manuscript metadata."""
 
     project_token: Digest
+    expected_source_sha256: Digest | None = None
     include_research: bool = Field(...)
     include_source_files: bool = Field(...)
 
+    @model_validator(mode="after")
+    def selection_revision(self) -> SiteExportRequest:
+        if self.chapter_numbers is not None and self.expected_source_sha256 is None:
+            raise ValueError("Chapter selection requires the displayed manuscript revision")
+        return self
+
     def export_options(self) -> SiteExportOptions:
         """Project choices already validated by the inherited options contract."""
-        return SiteExportOptions.model_construct(**self.model_dump(exclude={"project_token"}))
+        return SiteExportOptions.model_construct(**self.model_dump(exclude={"project_token", "expected_source_sha256"}))
 
 
 class SiteExportReport(_SiteModel):
@@ -164,7 +181,8 @@ class SiteAudio(_SiteModel):
 class SiteManifest(_SiteModel):
     """Inventory for the publication projection; it is not a restore manifest."""
 
-    schema_version: Literal["lixity-read-only-site/1", "lixity-read-only-site/2", "lixity-read-only-site/3"]
+    schema_version: Literal["lixity-read-only-site/1", "lixity-read-only-site/2", "lixity-read-only-site/3",
+                            "lixity-read-only-site/4"]
     product_version: str
     created_at: str
     entrypoint: str
@@ -185,6 +203,7 @@ class SiteManifest(_SiteModel):
                                   include_source_files=self.capabilities.source_files,
                                   mode=self.mode,
                                   publication_profile=(self.publication or {}).get("profile"),
+                                  chapter_numbers=(self.publication or {}).get("chapter_numbers"),
                                   analysis_sections=(self.publication or {}).get("analysis_sections", []),
                                   include_audio=self.audio is not None)
         if (self.capabilities.research != scope.include_research
@@ -201,6 +220,13 @@ class SiteManifest(_SiteModel):
             raise ValueError("Version 2 requires explicitly selected reader analysis")
         if (self.audio is not None) != (self.schema_version == SITE_AUDIO_SCHEMA):
             raise ValueError("Version 3 requires explicitly selected reader audio")
+        if (scope.chapter_numbers is not None) != (self.schema_version == SITE_CHAPTER_SELECTION_SCHEMA):
+            raise ValueError("Version 4 requires an explicit reader chapter selection")
+        if scope.chapter_numbers is not None and (
+                self.capabilities.analysis or self.analysis is not None
+                or (self.publication or {}).get("max_chapter") != max(scope.chapter_numbers)
+                or (self.publication or {}).get("entry_count") != 0):
+            raise ValueError("Selected chapter inventory and reader scope disagree")
         audio_files = {name for name in self.files if name.startswith("assets/audio/")}
         if audio_files != ({track.file for track in self.audio.tracks} if self.audio else set()):
             raise ValueError("Audio files must exactly match the disclosed chapter tracks")

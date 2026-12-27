@@ -89,6 +89,7 @@ from .site_contracts import (
     MAX_SITE_REVISIONS,
     SITE_ANALYSIS_SCHEMA,
     SITE_AUDIO_SCHEMA,
+    SITE_CHAPTER_SELECTION_SCHEMA,
     SITE_SCHEMA,
     AnalysisSection,
     SiteAudio,
@@ -438,6 +439,14 @@ def _prepare_curated_publication(repository: Repository, snapshot: Snapshot | No
     chapters = split_chapters(text, config)
     profile, cap = resolve_site_publication(settings.get("site_publications", {}),
         options.publication_profile, chapter_count=len(chapters), max_chapter=options.max_chapter)
+    if options.chapter_numbers is None:
+        selected_chapters = chapters[:cap]
+    else:
+        selected_numbers = set(options.chapter_numbers)
+        if not selected_numbers <= {number for number, _, _ in chapters}:
+            raise ResearchError("Selected chapters are no longer available")
+        selected_chapters = [chapter for chapter in chapters if chapter[0] in selected_numbers]
+        cap = selected_chapters[-1][0]
     entries: list[dict[str, Any]] = []
     resources: dict[str, str] = {}
     title = profile.title if profile else display_title
@@ -505,10 +514,12 @@ def _prepare_curated_publication(repository: Repository, snapshot: Snapshot | No
             raise SiteExportLimitError("publication_bytes", size, MAX_SITE_DATA_BYTES,
                                        context={"publication_entry": entry["id"]})
         entries.append(entry)
-    data: dict[str, Any] = {"schema_version": "lixity-reader-publication/1", "mode": options.mode,
+    data: dict[str, Any] = {"schema_version": (
+        "lixity-reader-publication/3" if options.chapter_numbers is not None else "lixity-reader-publication/1"),
+        "mode": options.mode,
         "profile": options.publication_profile, **({"project_id": snapshot.project.id} if snapshot else {}),
         "source_sha256": source_hash, "title": title, "introduction": introduction,
-        "max_chapter": cap, "chapters": [{"number": number} for number, _title, _body in chapters[:cap]],
+        "max_chapter": cap, "chapters": [{"number": number} for number, _title, _body in selected_chapters],
         "entries": entries}
     data["identity"] = _checksum(_json(data))
     data_size = len(_json(data))
@@ -518,14 +529,14 @@ def _prepare_curated_publication(repository: Repository, snapshot: Snapshot | No
     if options.mode == "reader":
         document = []
         line = 1
-        for _number, title, body in chapters[:cap]:
+        for _number, title, body in selected_chapters:
             document.append(ReaderBlock("heading", title, line, line, level=2, is_chapter=True))
             line += 1
             for block in reader_blocks(body, config, []):
                 document.append(ReaderBlock(block.kind, block.text, line + block.start_line - 1,
                     line + block.end_line - 1, level=block.level))
             line += len(body.splitlines()) + 1
-        if cap == len(chapters) and config.appendix_marker:
+        if options.chapter_numbers is None and cap == len(chapters) and config.appendix_marker:
             appendix = text[len(before_appendix(text, config)):]
             referenced = {ref for item in document if item.kind not in ("code", "note")
                           for ref in _FN_REF_PATTERN.findall(item.text)}
@@ -749,6 +760,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
                  include_audio: bool = False, local_image_base: str | None = None,
                  mode: SiteMode = "review", publication_profile: str | None = None,
                  max_chapter: int | None = None, analysis_sections: list[AnalysisSection] | None = None,
+                 chapter_numbers: list[int] | None = None, expected_source_sha256: str | None = None,
                  tense_model: str | None = None,
                  tense_scope: str | None = None) -> SiteBundle:
     """Prepare one explicit project website without writing source files or caches.
@@ -759,7 +771,7 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
     """
     options = SiteExportOptions(include_research=include_research,
         include_source_files=include_source_files, mode=mode,
-        publication_profile=publication_profile, max_chapter=max_chapter,
+        publication_profile=publication_profile, max_chapter=max_chapter, chapter_numbers=chapter_numbers,
         analysis_sections=[] if analysis_sections is None else analysis_sections,
         include_audio=include_audio)
     include_research, include_source_files = options.include_research, options.include_source_files
@@ -789,6 +801,8 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
     if source_info.st_size > MAX_SITE_DATA_BYTES:
         raise ResearchError("Manuscript exceeds the 64 MiB website input limit")
     text, source_hash = FileUtils.read_source_snapshot(str(source))
+    if expected_source_sha256 is not None and source_hash != expected_source_sha256:
+        raise ResearchConflictError("The manuscript changed; reload before selecting chapters")
     analysis_overrides = {key: value for key, value in (("tense_model", tense_model), ("tense_scope", tense_scope))
                           if value is not None}
     config, resolved = resolve_document_config(text, language or settings.get("language", "en"),
@@ -878,7 +892,14 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
         raise ResearchConflictError("Project settings changed during website preparation; retry the export")
     if snapshot and Head.model_validate_json(repository.read(repository.data / "HEAD.json", maximum=4096)).sha256 != snapshot.digest:
         raise ResearchConflictError("Research changed during website preparation; retry the export")
-    manifest: dict[str, Any] = {"schema_version": SITE_AUDIO_SCHEMA if publication_audio is not None else SITE_ANALYSIS_SCHEMA if publication_analysis is not None else SITE_SCHEMA, "product_version": __version__,
+    schema = SITE_SCHEMA
+    if chapter_numbers is not None:
+        schema = SITE_CHAPTER_SELECTION_SCHEMA
+    elif publication_audio is not None:
+        schema = SITE_AUDIO_SCHEMA
+    elif publication_analysis is not None:
+        schema = SITE_ANALYSIS_SCHEMA
+    manifest: dict[str, Any] = {"schema_version": schema, "product_version": __version__,
         "created_at": datetime.now(timezone.utc).isoformat(), "entrypoint": "index.html",
         "mode": mode,
         "project": {"title": display_title, "language": resolved.key,
@@ -890,6 +911,8 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
                      "revision_count": len(snapshot.revisions) if include_research and snapshot else 0},
         **({"publication": {"profile": publication["profile"], "identity": publication["identity"],
             "max_chapter": publication["max_chapter"], "entry_count": len(publication["entries"]),
+            **({"chapter_numbers": [entry["number"] for entry in publication["chapters"]]}
+               if chapter_numbers is not None else {}),
             **({"analysis_sections": options.analysis_sections} if options.analysis_sections else {})}} if publication else {}),
         "capabilities": {"read_only": True, "analysis": mode == "review" or publication_analysis is not None, "research": include_research,
                          "source_files": include_source_files, "automatic_external_requests": False},
@@ -897,8 +920,10 @@ def prepare_site(project: str | Path, *, manuscript: str | Path | None = None,
             *(["Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps."]
               if publication_profile else []),
             "Reading progress hides content already included in this file; it is not access control.",
-            "The export chapter cap removes later publication entries and resources before assembly.",
-            "Contains manuscript reading text only through the export cap." if mode == "reader" else "Contains no manuscript prose or analysis.",
+            *(["Contains the selected manuscript chapters in manuscript order."] if chapter_numbers is not None else [
+                "The export chapter cap removes later publication entries and resources before assembly.",
+                "Contains manuscript reading text only through the export cap." if mode == "reader" else "Contains no manuscript prose or analysis.",
+            ]),
             *(["Contains explicitly selected analysis computed only from the exported chapters with default settings; no work-marker notes."] if publication_analysis is not None else [])]),
             *(["Includes saved chapter audio bound to this manuscript version and within the export cap. Imported recordings are author-assigned; no transcript alignment is inferred. Voice references and speech service settings are not included."] if publication_audio is not None else []),
             *( ["Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted."] if include_research else []),
@@ -956,7 +981,8 @@ def export_site(project: str | Path, output: str | Path, *, manuscript: str | Pa
                 include_research: bool = False, include_source_files: bool = False,
                 include_audio: bool = False, local_image_base: str | None = None,
                 mode: SiteMode = "review", publication_profile: str | None = None,
-                max_chapter: int | None = None, analysis_sections: list[AnalysisSection] | None = None) -> dict[str, Any]:
+                max_chapter: int | None = None, analysis_sections: list[AnalysisSection] | None = None,
+                chapter_numbers: list[int] | None = None) -> dict[str, Any]:
     """Publish a complete new local folder; never replace an existing target."""
     root = Path(project).expanduser().resolve()
     requested = Path(output).expanduser().absolute()
@@ -972,6 +998,7 @@ def export_site(project: str | Path, output: str | Path, *, manuscript: str | Pa
                           thresholds=thresholds, include_research=include_research,
                           include_source_files=include_source_files, mode=mode,
                           publication_profile=publication_profile, max_chapter=max_chapter,
+                          chapter_numbers=chapter_numbers,
                           analysis_sections=analysis_sections, include_audio=include_audio, local_image_base=local_image_base)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".lixity-site-", dir=target.parent) as directory:

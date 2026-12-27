@@ -85,10 +85,13 @@ def _site_export_modal(L: Callable[[str], str], close_lbl: str) -> str:
         f'<label class="form-label" for="site-export-mode">{L("publication_export_mode")}</label>',
         select_control("site-export-mode", "".join(
             f'<option value="{mode}">{L("publication_export_" + mode)}</option>'
-            for mode in ("review", "reader", "companion")
+            for mode in ("chapters", "review", "reader", "companion")
         )),
         '<p class="ctl-note" id="site-export-scope"></p>',
         '</div>',
+        f'<fieldset id="site-export-chapter-selection" class="site-export-card"><legend>{L("publication_export_chapters")}</legend>',
+        '<div id="site-export-chapter-choices" class="site-export-chapter-choices"></div>',
+        '</fieldset>',
         '<div id="site-export-publication-options" class="site-export-section site-export-card" hidden>',
         '<div class="form-group">',
         f'<label class="form-label" for="site-export-profile">{L("publication_export_profile")}</label>',

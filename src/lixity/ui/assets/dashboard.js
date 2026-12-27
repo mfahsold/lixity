@@ -1060,6 +1060,9 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
   var profileDraft = document.getElementById("site-export-profile-draft");
   var editProfiles = document.getElementById("site-export-edit-profiles");
   var cap = document.getElementById("site-export-max-chapter");
+  var chapterSelection = document.getElementById("site-export-chapter-selection");
+  var chapterChoices = document.getElementById("site-export-chapter-choices");
+  var sourceRevision = "";
   var analysisOptions = document.getElementById("site-export-analysis-options");
   var audioOption = document.getElementById("site-export-audio-option");
   var audio = document.getElementById("site-export-audio");
@@ -1096,14 +1099,36 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     var match = /^ch-(\d+)$/.exec(option.value);
     if (match) cap.add(new Option(uiFormat("publication_chapter", {number:Number(match[1])}), match[1]));
   });
+  function loadChapterChoices() {
+    sourceRevision = document.body.dataset.manuscriptSourceSha256 || "";
+    chapterChoices.replaceChildren();
+    var picker = document.getElementById("reader-chapter");
+    if (!picker) return;
+    var seen = new Set();
+    Array.from(picker.options).forEach(function(option) {
+      var match = /^ch-([1-9]\d*)$/.exec(option.value);
+      if (!match || seen.has(match[1])) return;
+      seen.add(match[1]);
+      var label = document.createElement("label");
+      var checkbox = document.createElement("input");
+      checkbox.type = "checkbox"; checkbox.value = match[1];
+      label.append(checkbox, document.createTextNode(option.textContent));
+      chapterChoices.append(label);
+    });
+  }
+  function selectedChapterNumbers() {
+    return Array.from(chapterChoices.querySelectorAll("input:checked"), function(input) { return Number(input.value); });
+  }
   function sync() {
-    var curated = mode.value !== "review";
+    var selectedChapters = mode.value === "chapters";
+    var curated = mode.value === "reader" || mode.value === "companion";
     var saved = savedProfiles(), count = Object.keys(saved).length;
     var editor = document.getElementById("site-publication-editor");
     var state = window.LixityPublicationSettings ? window.LixityPublicationSettings.state() : {invalid:true};
     var selected = !state.invalid && Object.prototype.hasOwnProperty.call(saved, profile.value);
     var manuscriptOnly = mode.value === "reader" && !profile.value;
-    var ready = !curated || manuscriptOnly || selected;
+    var ready = selectedChapters ? sourceRevision && selectedChapterNumbers().length > 0
+      : !curated || manuscriptOnly || selected;
     var key = manuscriptOnly ? "publication_export_manuscript_only_hint" :
       state.invalid ? "publication_export_invalid_profiles" :
       !count ? "publication_export_no_profiles" : selected ? "publication_export_profile_hint" : "publication_export_choose_profile";
@@ -1118,6 +1143,8 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     research.disabled = busy || !token || curated;
     downloadButton.disabled = busy || !token || !ready;
     checkButton.disabled = downloadButton.disabled;
+    chapterSelection.hidden = !selectedChapters;
+    chapterSelection.disabled = busy || !token || !selectedChapters;
     sources.disabled = busy || (curated ? !selected : !research.checked);
     analysisOptions.hidden = mode.value !== "reader";
     audioOption.hidden = mode.value !== "reader";
@@ -1125,9 +1152,10 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     analysisChoices.forEach(function(input) { input.disabled = busy || !token || mode.value !== "reader"; });
     if (curated ? !selected : !research.checked) sources.checked = false;
     document.getElementById("site-export-publication-options").hidden = !curated;
-    document.getElementById("site-export-research-option").hidden = curated;
-    document.getElementById("site-export-note-warning").hidden = curated;
-    if (curated) downloadButton.removeAttribute("aria-describedby");
+    document.getElementById("site-export-research-option").hidden = mode.value !== "review";
+    document.querySelector(".site-export-includes").hidden = selectedChapters;
+    document.getElementById("site-export-note-warning").hidden = mode.value !== "review";
+    if (mode.value !== "review") downloadButton.removeAttribute("aria-describedby");
     else downloadButton.setAttribute("aria-describedby", "site-export-note-warning");
     document.getElementById("site-export-scope").textContent = uiLabel("publication_export_scope_" + mode.value);
     form.setAttribute("aria-busy", String(busy));
@@ -1171,14 +1199,15 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     reportSiteExport(stage, {export_id:/^[0-9a-f]{32}$/.test(exportId) ? exportId : null, error_name:errorName});
   }
   function reportProfiles() {
-    if (mode.value === "review") return;
+    if (mode.value === "review" || mode.value === "chapters") return;
     var state = window.LixityPublicationSettings ? window.LixityPublicationSettings.state() : {invalid:true};
     var count = Object.keys(savedProfiles()).length;
     reportSiteExport(state.invalid ? "profiles_invalid" : !count ? "profiles_empty" :
       state.unsaved ? "profiles_unsaved" : "profiles_available", {profile_count:count});
   }
   function resetSelection() {
-    mode.value = "review"; research.checked = sources.checked = audio.checked = false;
+    mode.value = "chapters"; research.checked = sources.checked = audio.checked = false;
+    loadChapterChoices();
     profile.value = cap.value = "";
     analysisChoices.forEach(function(input) { input.checked = false; });
   }
@@ -1195,6 +1224,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     if (open.disabled) return;
     invalidatePreflight();
     refreshContext();
+    loadChapterChoices();
     status.textContent = ""; status.className = "ctl-status";
     updateProfiles(); dialog.showModal();
   });
@@ -1230,14 +1260,20 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     }
   });
   research.addEventListener("change", sync);
+  chapterSelection.addEventListener("change", sync);
   form.addEventListener("submit", async function(event) {
     event.preventDefault();
     refreshContext();
     if (downloadButton.disabled) return;
-    var curated = mode.value !== "review";
+    var selectedChapters = mode.value === "chapters";
+    var curated = mode.value === "reader" || mode.value === "companion";
     var payload = {project_token:token, include_research:!curated && research.checked,
       include_source_files:(curated || research.checked) && sources.checked};
-    if (curated) {
+    if (selectedChapters) {
+      payload.mode = "reader";
+      payload.chapter_numbers = selectedChapterNumbers();
+      payload.expected_source_sha256 = sourceRevision;
+    } else if (curated) {
       payload.mode = mode.value;
       if (profile.value) payload.publication_profile = profile.value;
       payload.max_chapter = cap.value === "" ? null : Number(cap.value);
@@ -1297,7 +1333,8 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
         function size(bytes) { return (bytes / (1024 * 1024)).toFixed(2) + " MiB"; }
         var htmlBytes = typeof report.sizes.total_html_bytes === "number" ? report.sizes.total_html_bytes : report.sizes.html_bytes;
         if (report.language) line(uiLabel("project_edition_language") + " · " + report.language);
-        if (report.max_chapter != null) line(uiLabel("publication_export_cap") + " · " + report.max_chapter);
+        if (report.chapter_numbers) line(uiLabel("publication_export_chapters") + " · " + report.chapter_numbers.join(", "));
+        else if (report.max_chapter != null) line(uiLabel("publication_export_cap") + " · " + report.max_chapter);
         line(uiFormat("site_preflight_sizes", {html:size(htmlBytes), zip:size(report.sizes.zip_bytes), total:size(report.sizes.total_bytes)}));
         line(uiFormat("site_preflight_media", {references:report.media.references, unavailable:report.media.unavailable,
           omitted:report.media.not_packaged, credits:report.media.missing_attribution, ordinary:report.media.ordinary_image_references}));

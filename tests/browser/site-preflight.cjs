@@ -45,6 +45,7 @@ server.serve_forever()
       await page.locator('#tab-view-project').click();
       await page.locator('#project-actions > summary').click();
       await page.locator('#btn-site-export').click();
+      await page.locator('#site-export-chapter-choices input').first().check();
       const check = page.locator('#site-export-check');
       await expect(check).toBeVisible();
       assert.equal(checks, width === 1440 ? 0 : 2, 'Opening the dialog must not prepare a package');
@@ -52,6 +53,7 @@ server.serve_forever()
       await expect(page.locator('#site-export-preflight')).toBeVisible();
       await expect(page.locator('#site-export-preflight')).toContainText('MiB');
       await expect(page.locator('#site-export-preflight')).toContainText('not verified');
+      await expect(page.locator('#site-export-preflight')).toContainText('Selected chapters · 1');
       await expect(check).toBeEnabled();
       await expect(check).toBeFocused();
       assert.equal(downloads, 0);
@@ -59,6 +61,7 @@ server.serve_forever()
       await page.locator('#modal-site-export').screenshot({path:path.join(artifacts, `check-${width}.png`)});
       await page.keyboard.press('Escape');
       await page.locator('#btn-site-export').click();
+      await page.locator('#site-export-mode').selectOption('review');
       await expect(page.locator('#site-export-preflight')).toBeHidden();
       await page.route('**/api/site-preflight', route => route.fulfill({json:{ok:true, preflight:{
         schema_version:'lixity-site-preflight/1', sizes:{html_bytes:1048576, total_html_bytes:3145728, zip_bytes:2097152, total_bytes:5242880},
@@ -104,6 +107,7 @@ server.serve_forever()
       await localized.locator('#tab-view-project').click();
       await localized.locator('#project-actions > summary').click();
       await localized.locator('#btn-site-export').click();
+      await localized.locator('#site-export-mode').selectOption('review');
       for (const [limit, key] of [['research_record_bytes','research'], ['research_response_bytes','research'], ['publication_bytes','publication'], ['bundle_bytes','bundle']]) {
         category = limit;
         await localized.locator('#site-export-check').click();

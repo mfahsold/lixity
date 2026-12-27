@@ -55,25 +55,19 @@ def _publication_progress(cap: int, labels: Mapping[str, str] | None) -> list[st
 
 
 def _publication_chapter_picker(
-    reader_document: Sequence[ReaderBlock] | None, cap: int, labels: Mapping[str, str] | None,
+    reader_document: Sequence[ReaderBlock] | None, numbers: Sequence[int], labels: Mapping[str, str] | None,
 ) -> list[str]:
     L = panel_label(labels)
-    chapter_titles: dict[int, str] = {}
-    if reader_document:
-        chapter_number = 0
-        for block in reader_document:
-            if block.is_chapter:
-                chapter_number += 1
-                if block.text:
-                    chapter_titles[chapter_number] = esc(block.text)
+    chapter_titles = dict(zip(numbers, (esc(block.text) for block in reader_document or () if block.is_chapter),
+                              strict=False))
     reader_chapter_options = ''.join(
         f'<option value="publication-chapter-{number}">{_chapter_label(labels, number)}'
-        f'{(" · " + chapter_titles[number]) if number in chapter_titles else ""}</option>'
-        for number in range(1, cap + 1)
+        f'{(" · " + chapter_titles[number]) if chapter_titles.get(number) else ""}</option>'
+        for number in numbers
     )
     reader_chapter_choices = (
         f'<option value="">{L("reading_chapter")}…</option>'
-        + (f'<optgroup label="{L("manuscript")}">{reader_chapter_options}</optgroup>' if cap > 0 else "")
+        + (f'<optgroup label="{L("manuscript")}">{reader_chapter_options}</optgroup>' if numbers else "")
     )
     return [
         f'<label for="publication-reader-chapter">{L("reading_chapter")}</label>',
@@ -105,19 +99,19 @@ def _publication_audio(audio: SiteAudio, cap: int, labels: Mapping[str, str] | N
 
 
 def _publication_chapters(
-    reader_document: Sequence[ReaderBlock] | None, labels: Mapping[str, str] | None,
+    reader_document: Sequence[ReaderBlock] | None, labels: Mapping[str, str] | None, numbers: Sequence[int],
 ) -> list[str]:
     parts = ['<main id="chapters" tabindex="-1">']
     note_counts = Counter(block.text.partition("]")[0][1:] for block in reader_document or () if block.kind == "note")
     published_notes = {key for key, count in note_counts.items() if count == 1}
     counters: dict[str, int] = {}
     opened = False
-    number = 0
+    chapter_numbers = iter(numbers)
     for block in reader_document or ():
         if block.is_chapter:
             if opened:
                 parts.append('</section>')
-            number += 1
+            number = next(chapter_numbers)
             heading = esc(block.text) if block.text else _chapter_label(labels, number)
             parts.append(f'<section class="chapter" id="publication-chapter-{number}"><div class="chapter-head"><h2>{heading}</h2></div>')
             opened = True
@@ -179,6 +173,8 @@ def render_publication(
     function receives it. Companion mode receives no manuscript blocks.
     """
     reading, cap, audio = _publication_settings(publication, reader_document)
+    chapter_selection = publication.get("schema_version") == "lixity-reader-publication/3"
+    numbers = [chapter["number"] for chapter in publication["chapters"]] if chapter_selection else range(1, cap + 1)
     L = panel_label(labels)
     language = language_key if language_key not in {"generic", "auto"} else "en"
     title = esc(publication["title"])
@@ -205,22 +201,27 @@ def render_publication(
     parts.append(f'<nav class="row publication-navigation" aria-label="{L("research_sections")}">')
     if reading:
         parts.append(f'<a class="ctl" href="#chapters">{L("manuscript")}</a>')
-    parts.append(f'<a class="ctl" href="#publication-context">{L("publication_context")}</a>')
+    if not chapter_selection:
+        parts.append(f'<a class="ctl" href="#publication-context">{L("publication_context")}</a>')
     if analysis_available:
         parts.append(f'<a class="ctl" href="analysis.html">{esc(ui_labels.get("publication_analysis_link", "Analysis"))}</a>')
     if audio:
         parts.append(f'<a class="ctl" href="#publication-audio">{L("publication_audio_title")}</a>')
     if reading:
-        parts.extend(_publication_chapter_picker(reader_document, cap, labels))
+        parts.extend(_publication_chapter_picker(reader_document, numbers, labels))
     parts.append('</nav>')
     parts.extend([
-        '<div class="publication-reading-layout">',
+        '<div class="publication-reading-layout' + (' publication-selected-chapters' if chapter_selection else '') + '">',
     ])
     if reading:
         parts.append('<section class="publication-novel" aria-label="' + L("manuscript") + '">')
         if audio:
             parts.extend(_publication_audio(audio, cap, labels))
-        parts.extend(_publication_chapters(reader_document, labels))
+        parts.extend(_publication_chapters(reader_document, labels, numbers))
+        if chapter_selection:
+            parts.extend(['</div>', '<footer>' + product_details(labels, inline_license=False) + '</footer></div>',
+                          *_publication_scripts(publication, audio)])
+            return '\n'.join(parts) + '\n'
     context_tag = "aside" if reading else "main"
     parts.extend([
         f'<{context_tag} class="publication-context panel" id="publication-context" '

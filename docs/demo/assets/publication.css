@@ -1255,6 +1255,9 @@ code, pre { font-family: var(--font-mono); }
 #site-export-preflight pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto; margin: var(--space-2) 0 0; }
 .site-export-card { background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-3); }
 .site-export-section { display: flex; flex-direction: column; gap: var(--space-3); }
+.site-export-chapter-choices { display: grid; max-block-size: 15rem; overflow: auto; }
+.site-export-chapter-choices label { display: flex; align-items: center; gap: .65rem; min-block-size: 44px; overflow-wrap: anywhere; }
+.site-export-chapter-choices input { flex: none; }
 .site-export-profile-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .site-export-profile-row > .ctl-select { flex: 1 1 12rem; }
 .site-export-includes { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -5808,6 +5811,7 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 .publication-progress-controls select { max-width: 100%; }
 .publication-reading-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(19rem, 1fr); gap: 2rem; align-items: start; width: 100%; min-width: 0; }
 .publication-reading-layout:not(:has(.publication-novel)) { display: block; max-inline-size: var(--measure-reading); margin-inline: auto; }
+.publication-reading-layout.publication-selected-chapters { display: block; max-inline-size: var(--measure-reading); margin-inline: auto; }
 .publication-context { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; min-width: 0; }
 .publication-reading-layout:not(:has(.publication-novel)) .publication-context { position: static; max-height: none; overflow: visible; }
 .publication-context h2 { margin-top: 0; }

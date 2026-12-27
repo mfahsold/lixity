@@ -1671,7 +1671,9 @@ On narrow screens the reading edition places the manuscript before the
 background notes. **Reading context** jumps to the notes and the chapter
 picker jumps directly to a chapter.
 
-1. Choose **Review copy** for the manuscript, work-marker notes and
+1. The dialog opens with **Selected chapters**. Tick the chapters to share.
+   The ZIP contains their reading text in manuscript order, with the original
+   chapter numbers. Choose **Review copy** for the full manuscript, work-marker notes and
    analysis. Enable research only when the recipient should see the included
    records, earlier versions and cited excerpts. In **Manuscript + selected
    background**, choose **Manuscript only** to export selected chapters directly

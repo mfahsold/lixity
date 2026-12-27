@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Select individual chapters in the reading-website dialog and export their
+  reading text in manuscript order.
 - Serialize concurrent Lixity writes to the same manuscript across processes.
   Keep the second editor's draft for recovery when its revision is stale.
 - Wait for the browser matrix before attesting a release candidate.

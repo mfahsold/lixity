@@ -78,6 +78,23 @@ def test_default_site_is_native_analysis_only_and_does_not_copy_project_files(pr
     assert not any(name.startswith(('research/', '.git/', '.lixity/')) for name in bundle.files)
 
 
+def test_selected_chapter_zip_omits_unselected_text_and_keeps_source_numbers(project):
+    source = project / "manuscript.md"
+    source.write_text(source.read_text() + "\n## Lantern\n\nOne last lantern shines.\n")
+    before = file_bytes(project)
+    bundle = exporter().prepare_site(project, mode="reader", chapter_numbers=[3, 1])
+    assert bundle.manifest["publication"]["chapter_numbers"] == [1, 3]
+    assert bundle.preflight()["chapter_numbers"] == [1, 3]
+    with zipfile.ZipFile(io.BytesIO(bundle.to_zip())) as archive:
+        page = archive.read("index.html")
+        assert page.index(b"The eastern gate was open.") < page.index(b"One last lantern shines.")
+        assert b'id="publication-chapter-3"' in page
+        assert all(b"The keeper returned before dawn." not in archive.read(name) for name in archive.namelist())
+        assert b'publication-chapter-2"' not in page
+        assert "analysis.html" not in archive.namelist()
+    assert file_bytes(project) == before
+
+
 def test_research_export_preserves_current_and_exact_versions_but_only_cited_source_text(project, research):
     module = exporter()
     before = file_bytes(project)

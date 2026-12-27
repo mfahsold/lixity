@@ -99,6 +99,33 @@ def test_native_site_download_contains_only_selected_project_without_writes(tmp_
     assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
 
 
+def test_native_selected_chapters_bind_to_the_displayed_source(tmp_path: Path):
+    from hashlib import sha256
+
+    from tests.support import LoopbackServer, make_handler, send
+
+    manuscript = tmp_path / "manuscript.md"
+    manuscript.write_text("# Example\n\n## One\n\nA red lamp is on.\n\n## Two\n\nA blue lamp is off.\n")
+    handler = make_handler(tmp_path, source_input=manuscript, language="en")
+    request = {
+        "project_token": manuscript_pdf_token(
+            handler.source_input, project_root=handler.workspace_root, language=handler.language,
+            title=handler.title, thresholds=handler.thresholds,
+        ),
+        "mode": "reader", "chapter_numbers": [2], "expected_source_sha256": sha256(manuscript.read_bytes()).hexdigest(),
+        "include_research": False, "include_source_files": False,
+    }
+    with LoopbackServer(handler) as server:
+        assert send(server.port, "/api/site-preflight", payload=request).json["preflight"]["chapter_numbers"] == [2]
+        assert send(server.port, "/api/site-export", payload=request).status == 200
+        assert send(server.port, "/api/site-export", payload={**request, "chapter_numbers": []}).status == 400
+        assert send(server.port, "/api/site-export", payload={**request, "chapter_numbers": [2, 2]}).status == 400
+        assert send(server.port, "/api/site-export", payload={**request, "chapter_numbers": [3]}).status == 400
+        manuscript.write_text(manuscript.read_text().replace("## One", "## Renamed"))
+        for route in ("/api/site-preflight", "/api/site-export"):
+            assert send(server.port, route, payload=request).status == 409
+
+
 def test_export_logs_correlate_server_and_browser_without_content(tmp_path: Path):
     import io
     from threading import Event

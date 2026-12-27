@@ -256,6 +256,15 @@ profile/cap and requires research inclusion for source files. Reader/companion
 require a root-local profile and reject raw research inclusion; selected source
 files remain a separate choice. Booleans and chapter numbers are strict types.
 
+For a manuscript-only reader export, send a nonempty `chapter_numbers` list
+and the displayed `expected_source_sha256`. The selection uses canonical
+chapter numbers and preserves manuscript order. It cannot be combined with a
+chapter cap, profile, analysis or audio. A stale manuscript revision returns
+409. The selected numbers are reported by preflight and recorded in the
+`lixity-read-only-site/4` manifest. The curated payload uses
+`lixity-reader-publication/3`. The CLI accepts repeated `--chapter N` with
+`--mode reader`.
+
 The route captures the explicit selected project, active language/title/thresholds,
 assembles a static website and rechecks its manuscript metadata token and selection
 before returning an `application/zip` attachment. It creates no source-project
@@ -268,10 +277,10 @@ checks apply to every format.
 Python callers use `lixity.site_export.prepare_site(project, *, manuscript=None,
 language=None, title=None, thresholds=None, include_research=False,
 include_source_files=False, mode="review", publication_profile=None,
-max_chapter=None, analysis_sections=None, include_audio=False)` to obtain a `SiteBundle` with `files`, `manifest` and `to_zip()`.
+max_chapter=None, analysis_sections=None, include_audio=False, chapter_numbers=None)` to obtain a `SiteBundle` with `files`, `manifest` and `to_zip()`.
 `export_site(project, output, **same_options)` writes a new directory and returns
-its `lixity-read-only-site/1`, `/2` or `/3` manifest, depending on the selected
-analysis and audio. Existing destinations are rejected.
+its `lixity-read-only-site/1`, `/2`, `/3` or `/4` manifest, depending on the selected
+analysis, audio and chapter scope. Existing destinations are rejected.
 The inline envelope is `lixity-read-only-site-data/1`. Review reads preserve native
 response contracts; mutation and unknown requests fail closed. Curated formats
 instead carry `lixity-reader-publication/1` with an empty response table. A

@@ -72,6 +72,8 @@ def preflight_report(bundle: SiteBundle) -> dict[str, Any]:
     return {"full_dossiers": bundle.full_dossiers, "language": bundle.manifest["project"]["language"],
             "max_chapter": bundle.manifest.get("publication", {}).get("max_chapter"),
             "schema_version": "lixity-site-preflight/1", "mode": bundle.manifest["mode"],
+            **({"chapter_numbers": bundle.manifest["publication"]["chapter_numbers"]}
+               if bundle.manifest.get("publication", {}).get("chapter_numbers") else {}),
             **({"analysis_sections": bundle.manifest["publication"]["analysis_sections"]}
                if bundle.manifest.get("publication", {}).get("analysis_sections") else {}),
             "sizes": sizes, "media": media, "warnings": warnings,
