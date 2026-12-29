@@ -1,5 +1,5 @@
 Lixity Desktop — Third-party Rust notices
-Dependency inputs SHA-256: 7df83a22105529cd1c0a45ea1a7e896f5c26c17482024d607c9f5ba9bd1cf59e
+Dependency inputs SHA-256: 7df283db4f288a3a6daa8ddc6ae88f972a8410d670555534465cd252c9b7036f
 Generated with cargo-about 0.9.3 from the locked workspace across platforms.
 This inventory can include dependencies for other platforms and build steps.
 
@@ -211,7 +211,7 @@ limitations under the License.
 
 ========================================================================
 Apache-2.0
-alsa 0.11.0, anyhow 1.0.105, async-trait 0.1.92, aws-lc-sys 0.47.0, cargo_toml 1.0.1, cesu8 1.1.0, dasp_sample 0.11.0, dirs 7.0.0, dirs-sys 0.5.0, dispatch2 0.3.1, dtoa 1.0.11, dunce 1.0.5, dyn-clone 1.0.20, erased-serde 0.4.11, fdeflate 0.3.7, field-offset 0.3.6, ident_case 1.0.1, itoa 1.0.19, jni 0.22.4, jni-macros 0.22.4, jni-sys-macros 0.4.1, libc 0.2.191, mach2 0.6.0, miniz_oxide 0.8.9, miniz_oxide 0.9.1, ndk 0.9.0, ndk-context 0.1.1, ndk-sys 0.6.0+11769913, num-conv 0.2.2, num_enum 0.7.6, num_enum_derive 0.7.6, objc2-app-kit 0.3.2, objc2-audio-toolbox 0.3.2, objc2-avf-audio 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-audio 0.3.2, objc2-core-audio-types 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-location 0.3.2, objc2-core-text 0.3.2, objc2-exception-helper 0.1.1, objc2-quartz-core 0.3.2, objc2-ui-kit 0.3.2, objc2-uniform-type-identifiers 0.3.2, objc2-user-notifications 0.3.2, objc2-web-kit 0.3.2, pin-project-lite 0.2.19, proc-macro2 1.0.107, quote 1.0.47, r-efi 5.3.0, r-efi 7.2.0, raw-window-handle 0.6.2, rustc-hash 2.1.4, rustls-platform-verifier-android 0.2.0, rustversion 1.0.23, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, shlex 2.0.1, simdutf8 0.1.5, syn 2.0.119, syn 3.0.10, sync_wrapper 1.0.3, tauri 2.13.0, tauri-build 2.8.0, tauri-codegen 2.8.0, tauri-macros 2.8.0, tauri-plugin 2.8.0, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-plugin-opener 2.7.3, tauri-plugin-single-instance 2.5.5, tauri-runtime 2.13.0, tauri-runtime-wry 2.13.0, tauri-utils 2.11.0, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, typeid 1.0.3, unicode-ident 1.0.27, wasm-streams 0.5.0, winapi-i686-pc-windows-gnu 0.4.0, winapi-x86_64-pc-windows-gnu 0.4.0
+alsa 0.11.0, anyhow 1.0.105, async-trait 0.1.92, aws-lc-sys 0.47.0, cargo_toml 1.0.1, cesu8 1.1.0, dasp_sample 0.11.0, dirs 7.0.0, dirs-sys 0.5.0, dispatch2 0.3.1, dtoa 1.0.11, dunce 1.0.5, dyn-clone 1.0.20, erased-serde 0.4.11, fdeflate 0.3.7, field-offset 0.3.8, ident_case 1.0.1, itoa 1.0.19, jni 0.22.4, jni-macros 0.22.4, jni-sys-macros 0.4.1, libc 0.2.191, mach2 0.6.0, miniz_oxide 0.8.9, miniz_oxide 0.9.1, ndk 0.9.0, ndk-context 0.1.1, ndk-sys 0.6.0+11769913, num-conv 0.2.2, num_enum 0.7.6, num_enum_derive 0.7.6, objc2-app-kit 0.3.2, objc2-audio-toolbox 0.3.2, objc2-avf-audio 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-audio 0.3.2, objc2-core-audio-types 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-location 0.3.2, objc2-core-text 0.3.2, objc2-exception-helper 0.1.1, objc2-quartz-core 0.3.2, objc2-ui-kit 0.3.2, objc2-uniform-type-identifiers 0.3.2, objc2-user-notifications 0.3.2, objc2-web-kit 0.3.2, pin-project-lite 0.2.19, proc-macro2 1.0.107, quote 1.0.47, r-efi 5.3.0, r-efi 7.2.0, raw-window-handle 0.6.2, rustc-hash 2.1.4, rustls-platform-verifier-android 0.2.0, rustversion 1.0.23, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, shlex 2.0.1, simdutf8 0.1.5, syn 2.0.119, syn 3.0.10, sync_wrapper 1.0.3, tauri 2.13.0, tauri-build 2.8.0, tauri-codegen 2.8.0, tauri-macros 2.8.0, tauri-plugin 2.8.0, tauri-plugin-dialog 2.9.0, tauri-plugin-fs 2.8.0, tauri-plugin-opener 2.7.3, tauri-plugin-single-instance 2.5.5, tauri-runtime 2.13.0, tauri-runtime-wry 2.13.0, tauri-utils 2.11.0, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, typeid 1.0.3, unicode-ident 1.0.27, wasm-streams 0.5.0, winapi-i686-pc-windows-gnu 0.4.0, winapi-x86_64-pc-windows-gnu 0.4.0
 
 Apache License
 Version 2.0, January 2004
@@ -8671,7 +8671,7 @@ THE SOFTWARE.
 
 ========================================================================
 MIT
-zbus 5.19.0, zbus_macros 5.19.0, zbus_names 4.3.5, zvariant 5.15.1, zvariant_derive 5.15.1
+zbus 5.19.1, zbus_macros 5.19.2, zbus_names 4.3.5, zvariant 5.15.1, zvariant_derive 5.15.1
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 
