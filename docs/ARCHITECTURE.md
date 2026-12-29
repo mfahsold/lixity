@@ -37,8 +37,11 @@ For mathematical boundaries, see the [verification approach](METHODS.md#what-the
 
 Writing, reading, analysis, research, audio and publication share an explicit
 local project. The app supplies the interactive workspace, and CLI and Python APIs
-make supported operations repeatable. Cloud collaboration and a plugin marketplace
-are outside this architecture. [Product direction](PRODUCT.md)
+make supported operations repeatable. The optional collaboration pilot runs as
+a separate Rust process with only the explicitly shared chapter text and its
+own proposal inbox. It does not own the manuscript or the linguistic engine.
+[Collaboration pilot](https://github.com/mfahsold/lixity/tree/main/desktop/collaboration) ·
+[Product direction](PRODUCT.md)
 
 The working draft, saved manuscript, analysis and retained evidence have
 independent lifecycles. The editor marks analysis as outdated while writing.

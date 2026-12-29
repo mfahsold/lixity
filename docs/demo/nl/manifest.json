@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-27T21:29:09.933240+00:00",
+  "created_at": "2026-12-29T14:59:54.614303+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -42,8 +42,8 @@
       "sha256": "530927ffbaf0ff06e96b319418f25fd26d4e47b7fc0c991df31feed4573f57de"
     },
     "assets/report.js": {
-      "byte_length": 1584905,
-      "sha256": "b82f418f2e44b0832f744e9fbc3d813e50e7abd4f9e501c07c0b94cb2e6480da"
+      "byte_length": 1590842,
+      "sha256": "b1e075f7eb056cc9285baf498de7964b10a5459487336c0b2c6a74725b8c1f47"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -98,8 +98,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1000652,
-      "sha256": "ce4f0177f21bbace9a4351b80a24495ed25a48cc5841328d377644b1c209fe8c"
+      "byte_length": 1002926,
+      "sha256": "e725ebf761cb4eb9087653df1f139bc4d44e2260209c0e8beabce6c90b81b541"
     }
   },
   "manuscript": {
@@ -109,14 +109,14 @@
   "mode": "review",
   "product_version": "0.9.8",
   "project": {
-    "id": "urn:uuid:29f62ed2-c02f-425e-a227-12236c47aafe",
+    "id": "urn:uuid:a8ad9c81-577b-4284-a155-fc74bbc4d73c",
     "language": "nl",
     "title": "De kist bij loods 4"
   },
   "research": {
     "included": true,
     "revision_count": 13,
-    "snapshot": "469d48ead16d9bbd4fede3b7cd7dfe1bcd01ff6bbcfd1644079fbf8b6d1ad028"
+    "snapshot": "a4574a5ec3f801fcff3fa36fb7e36589483d9a6544b9d72f3b75c7ae88e2cd44"
   },
   "schema_version": "lixity-read-only-site/1"
 }

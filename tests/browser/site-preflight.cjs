@@ -92,6 +92,41 @@ server.serve_forever()
     await page.locator('#site-export-download').click();
     assert.equal(await (await download).failure(), null);
 
+    await page.goto(server.fixture.url);
+    await page.locator('#tab-view-project').click();
+    await page.locator('#project-actions > summary').click();
+    await page.locator('#btn-site-export').click();
+    await expect(page.locator('#site-export-format')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await page.locator('#settings-collaboration > summary').click();
+    await page.locator('#set-collaboration-enabled').check();
+    await page.locator('#set-collaboration-url').fill('https://review.example.test/');
+    const savedSettings = page.waitForResponse(r => r.url().endsWith('/api/settings'));
+    await page.locator('#settings-form [data-action="settings"]').click();
+    assert.equal((await savedSettings).status(), 200);
+    await expect(page.locator('#set-collaboration-enabled')).toHaveJSProperty('defaultChecked', true);
+    await page.reload();
+    await page.locator('#tab-view-project').click();
+    await page.locator('#project-actions > summary').click();
+    await page.locator('#btn-site-export').click();
+    await page.locator('#site-export-format').selectOption('review-share');
+    await expect(page.locator('#site-export-title')).toHaveText('Collaborative review');
+    await expect(page.locator('#site-export-intro')).toBeHidden();
+    await expect(page.locator('#site-export-review-link')).toHaveAttribute('href', 'https://review.example.test/');
+    await page.locator('#site-export-chapter-choices input').first().check();
+    await page.locator('#site-export-check').click();
+    await expect(page.locator('#site-export-preflight')).toBeVisible();
+    const reviewDownload = page.waitForEvent('download');
+    await page.locator('#site-export-download').click();
+    const file = await reviewDownload;
+    assert.equal(file.suggestedFilename(), 'lixity-review-share.json');
+    const share = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
+    assert.equal(share.schema_version, 'lixity-collaboration-share/1');
+    assert.deepEqual(share.chapters.map(chapter => chapter.number), [1]);
+    assert.match(JSON.stringify(share), /synthetic garden/);
+    assert(await page.locator('#modal-site-export').evaluate(n => n.scrollWidth <= n.clientWidth + 1));
+    await page.locator('#modal-site-export').screenshot({path:path.join(artifacts, 'collaboration-320.png')});
+
     for (const [locale, filename] of Object.entries(server.fixture.pages)) for (const width of [1440, 320]) {
       const localized = await browser.newPage({viewport:{width, height:900}});
       localized.on('pageerror', e => errors.push(e.message));

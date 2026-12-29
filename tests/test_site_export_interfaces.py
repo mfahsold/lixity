@@ -126,6 +126,49 @@ def test_native_selected_chapters_bind_to_the_displayed_source(tmp_path: Path):
             assert send(server.port, route, payload=request).status == 409
 
 
+def test_collaboration_export_projects_only_opted_in_chapters(tmp_path: Path):
+    from hashlib import sha256
+
+    from tests.support import LoopbackServer, make_handler, send
+
+    manuscript = tmp_path / "manuscript.md"
+    manuscript.write_text("## One\n\nA red lamp is on.\n\n## Two\n\nA blue lamp is off.\n")
+    (tmp_path / "private.txt").write_text("Private synthetic note.")
+    settings = tmp_path / "lixity.toml"
+    handler = make_handler(tmp_path, source_input=manuscript, language="en")
+
+    def request_payload():
+        return {
+            "project_token": manuscript_pdf_token(
+                handler.source_input, project_root=handler.workspace_root, language=handler.language,
+                title=handler.title, thresholds=handler.thresholds,
+            ),
+            "chapter_numbers": [2],
+            "expected_source_sha256": sha256(manuscript.read_bytes()).hexdigest(),
+        }
+
+    route = "/api/collaboration-share"
+    with LoopbackServer(handler) as server:
+        assert send(server.port, route, payload=request_payload()).status == 400
+        settings.write_text('[collaboration]\nenabled = true\nreview_url = "https://author:token@example.test/"\n')
+        assert send(server.port, route, payload=request_payload()).status == 400
+        settings.write_text("[collaboration]\nenabled = true\n")
+        payload = request_payload()
+        check = send(server.port, route, payload={**payload, "preflight": True})
+        assert check.status == 200
+        assert b"blue lamp" not in check.body
+        result = send(server.port, route, payload=payload)
+        assert result.status == 200
+        assert result.headers["content-disposition"].endswith('lixity-review-share.json"')
+        assert result.json["chapters"] == [{"number": 2, "title": "Two", "text": "A blue lamp is off."}]
+        assert check.json["review_share"] == {"chapter_numbers": [2], "byte_length": len(result.body)}
+        assert b"red lamp" not in result.body and b"Private synthetic note" not in result.body
+        assert send(server.port, route, payload={**payload, "chapter_numbers": [2, 2]}).status == 400
+        assert send(server.port, route, payload=payload, headers={"Origin": "https://untrusted.example"}).status == 403
+        manuscript.write_text("## Changed\n\nA synthetic passage.\n")
+        assert send(server.port, route, payload=payload).status == 409
+
+
 def test_export_logs_correlate_server_and_browser_without_content(tmp_path: Path):
     import io
     from threading import Event

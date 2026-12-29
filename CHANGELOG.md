@@ -5,6 +5,10 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Enable the optional Rust review pilot in Project Settings. Prepare a share for
+  the selected chapters in the existing export dialog and open the configured
+  review portal. Reviewers can submit proposals tied to the shared revision.
+
 - Select individual chapters in the reading-website dialog and export their
   reading text in manuscript order.
 - Serialize concurrent Lixity writes to the same manuscript across processes.

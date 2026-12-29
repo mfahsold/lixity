@@ -96,6 +96,7 @@ class DashboardOptions:
     manuscript_source_sha256: str = ""
     register_settings: Mapping[str, Any] | None = None
     site_publications: Mapping[str, Any] | None = None
+    collaboration: Mapping[str, Any] | None = None
     site_publication_context_token: str = ""
     location_names: object = AUTOMATIC_LOCATION_NAMES
     dossier_drafts: object = None

@@ -54,12 +54,12 @@ SIGNAL_KEYWORDS_ROOT_LANGUAGE = "_signal_keywords_root_language"
 UNINTERPRETED_KEYS = frozenset({"phrases", "capabilities"})
 PROJECT_ONLY_KEYS = (
     "quotation_cues", "motif_regexes_by_language", "frequent_word_exclusions", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
-    "terms", "register_profiles", "chapter_registers", "characters", "locations",
+    "terms", "register_profiles", "chapter_registers", "characters", "locations", "collaboration",
     DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
     CUE_PATTERNS_BY_LANGUAGE, SIGNAL_KEYWORDS_BY_LANGUAGE, "excerpt",
 )
 PERSISTED_SETTINGS_KEYS = (
-    "preserve_line_breaks",
+    "preserve_line_breaks", "collaboration",
     "motif_regexes_by_language", "frequent_word_exclusions",
     "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions",
     "terms", "locations", DOSSIER_DRAFT_SETTINGS_KEY, "register_profiles", "chapter_registers", "audio",
@@ -79,6 +79,7 @@ TOOL_KEYS = frozenset(
         SIGNAL_KEYWORDS_BY_LANGUAGE,
         "publication",
         "site_publications",
+        "collaboration",
         "dossier_collections",
         DOSSIER_DRAFT_SETTINGS_KEY,
         "terms",
@@ -561,6 +562,10 @@ def _project_metadata(root: Path, key: str, raw: Any) -> Any:
         value = validate_project_title(raw)
     elif key == "publication":
         value = PublicationSettings.model_validate(raw).model_dump()
+    elif key == "collaboration":
+        from .collaboration import CollaborationSettings
+
+        value = CollaborationSettings.model_validate(raw).model_dump()
     elif key == "excerpt":
         from .excerpt import resolve_excerpt_options
 
@@ -837,6 +842,7 @@ def configuration_metadata() -> dict[str, Any]:
     not replace the existing validators or model the entire project file.
     """
     from .characters import character_configuration_schema
+    from .collaboration import CollaborationSettings
     from .dossier_collections import dossier_collections_schema
     from .dossier_draft_settings import DossierDraftSettings
     from .registers import REGISTER_PROFILE_TEMPLATES
@@ -885,6 +891,7 @@ def configuration_metadata() -> dict[str, Any]:
         "characters_schema": character_configuration_schema(),
         "audio_schema": AudioSettings.model_json_schema(by_alias=True),
         "audio_recording_schema": AudioRecordingSettings.model_json_schema(),
+        "collaboration_schema": CollaborationSettings.model_json_schema(),
         "threshold_schema": {
             "type": "object", "properties": properties, "additionalProperties": False,
             "$comment": (

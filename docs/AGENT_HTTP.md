@@ -407,6 +407,19 @@ observations are not successful preflight totals. CLI `--json` emits the report
 on stdout with exit code 1; native HTTP 413 returns it as `preflight` alongside
 `ok:false` and `message`. Success retains `lixity-site-preflight/1`.
 
+## Collaborative review file
+
+With project-local `[collaboration]` setting `enabled = true`,
+`POST /api/collaboration-share` accepts a manuscript `project_token`, the
+`expected_source_sha256` from the displayed chapter selection, and a nonempty
+`chapter_numbers` list of distinct positive integers. A stale selection
+returns HTTP 409. With `preflight: true`, the response reports the selected
+chapter numbers in manuscript order and the actual byte length under
+`review_share`. Otherwise the response is a bounded JSON attachment with schema
+`lixity-collaboration-share/1`. The route prepares the file locally for an
+explicit handoff and never uses the optional `review_url` as a network target.
+
+
 ## Dashboard refresh, settings and publication
 
 **Since v0.7.2:** `GET /` and `/index.html` validate the active

@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light dark;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+main {
+  max-width: 44rem;
+  margin: 2rem auto;
+  padding-inline: 1rem;
+}
+h1, h2 {
+  line-height: 1.25;
+}
+form, label {
+  display: grid;
+  gap: .5rem;
+}
+form[hidden] {
+  display: none;
+}
+:is(button, label)[hidden] {
+  display: none;
+}
+form {
+  gap: 1rem;
+}
+input, textarea, select, button {
+  font: inherit;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+}
+textarea {
+  min-height: 5rem;
+}
+button {
+  justify-self: start;
+}
+pre {
+  font: 1.1rem/1.75 Georgia, serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+li {
+  margin-block: .75rem;
+  overflow-wrap: anywhere;
+}

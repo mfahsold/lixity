@@ -1708,6 +1708,25 @@ need both `--include-research` and `--include-source-files` for original files
 and full extraction text. Local retention permission is separate from
 redistribution permission.
 
+### Prepare selected chapters for collaborative review
+
+In **Project Settings**, open **Collaborative review** and enable it for this
+project. You can save the optional review portal address here as well. Use the
+HTTPS origin of your review service, or use its loopback address for a local
+pilot. On Desktop, copy a loopback address into your browser.
+
+From the same reading-website dialog, choose **Selected chapters**, tick the
+chapters, and choose **Chapter review file (JSON)** under **Save as**. **Check export**
+prepares the file in memory and shows the scope and size. Save the JSON into a
+private directory. The file contains the selected reading text and its share
+metadata. The export does not contact the review service.
+
+The service operator loads that file and sets up the participants. Open the
+configured portal to review proposals, then make any accepted changes in your
+local manuscript. See the [review pilot instructions](https://github.com/mfahsold/lixity/tree/main/desktop/collaboration)
+for starting the service and managing access.
+
+
 <a id="include-existing-chapter-recordings-unreleased"></a>
 <a id="include-existing-chapter-recordings"></a>
 

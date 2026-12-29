@@ -5385,6 +5385,10 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
   var cap = document.getElementById("site-export-max-chapter");
   var chapterSelection = document.getElementById("site-export-chapter-selection");
   var chapterChoices = document.getElementById("site-export-chapter-choices");
+  var destination = document.getElementById("site-export-destination");
+  var format = document.getElementById("site-export-format");
+  var reviewLink = document.getElementById("site-export-review-link");
+  var reviewAddress = document.getElementById("site-export-review-address");
   var sourceRevision = "";
   var analysisOptions = document.getElementById("site-export-analysis-options");
   var audioOption = document.getElementById("site-export-audio-option");
@@ -5442,6 +5446,28 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
   function selectedChapterNumbers() {
     return Array.from(chapterChoices.querySelectorAll("input:checked"), function(input) { return Number(input.value); });
   }
+  function reviewFormat() {
+    return mode.value === "chapters" && format.value === "review-share" && !destination.hidden;
+  }
+  function syncDestination() {
+    var enabled = document.getElementById("set-collaboration-enabled")?.defaultChecked;
+    var address = document.getElementById("set-collaboration-url")?.defaultValue;
+    destination.hidden = !enabled || mode.value !== "chapters";
+    if (destination.hidden) format.value = "zip";
+    format.disabled = busy || destination.hidden;
+    var isReviewShare = reviewFormat();
+    document.getElementById("site-export-title").textContent = uiLabel(isReviewShare ? "collaboration_settings" : "site_export");
+    document.getElementById("site-export-intro").hidden = isReviewShare;
+    document.getElementById("site-export-scope").hidden = isReviewShare;
+    document.getElementById("site-export-share-hint").hidden = !isReviewShare;
+    var localDesktopAddress = Boolean(window.lixityDesktop && address?.startsWith("http://"));
+    reviewAddress.hidden = !reviewFormat() || !localDesktopAddress;
+    reviewAddress.textContent = reviewAddress.hidden ? "" : address;
+    reviewLink.hidden = !reviewFormat() || !address || localDesktopAddress;
+    if (reviewLink.hidden) reviewLink.removeAttribute("href");
+    else reviewLink.href = address;
+    downloadButton.textContent = uiLabel(reviewFormat() ? "collaboration_save" : "site_export_download");
+  }
   function sync() {
     var selectedChapters = mode.value === "chapters";
     var curated = mode.value === "reader" || mode.value === "companion";
@@ -5481,6 +5507,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     if (mode.value !== "review") downloadButton.removeAttribute("aria-describedby");
     else downloadButton.setAttribute("aria-describedby", "site-export-note-warning");
     document.getElementById("site-export-scope").textContent = uiLabel("publication_export_scope_" + mode.value);
+    syncDestination();
     form.setAttribute("aria-busy", String(busy));
   }
   function message(key, failed, reason) {
@@ -5532,6 +5559,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     mode.value = "chapters"; research.checked = sources.checked = audio.checked = false;
     loadChapterChoices();
     profile.value = cap.value = "";
+    format.value = "zip";
     analysisChoices.forEach(function(input) { input.checked = false; });
   }
   function refreshContext() {
@@ -5584,6 +5612,60 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
   });
   research.addEventListener("change", sync);
   chapterSelection.addEventListener("change", sync);
+  format.addEventListener("change", sync);
+  document.addEventListener("lixity:collaboration-settings-saved", function() {
+    invalidatePreflight();
+    sync();
+  });
+  reviewLink.addEventListener("click", function(event) {
+    if (!window.lixityDesktop?.openExternalUrl) return;
+    event.preventDefault();
+    if (!reviewLink.hidden) window.lixityDesktop.openExternalUrl(reviewLink.href).catch(function() {
+      message("collaboration_open_failed", true);
+    });
+  });
+  async function saveReviewShare(payload, checking, current) {
+    var filename = "lixity-review-share.json";
+    var saved = !checking && window.LixityComponents.saveExport(
+      {path: API + "/collaboration-share", method: "POST", payload:payload}, filename, current);
+    if (saved) {
+      var outcome = await saved;
+      return current() && outcome?.saved ? "saved" : "cancelled";
+    }
+    var response = await window.LixityComponents.request(window.LixitySite.endpoint("collaboration-share"), {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(checking ? {...payload, preflight:true} : payload)
+    });
+    if (!current()) return "cancelled";
+    if (response.status === 409) return "stale";
+    if (!response.ok || response.headers.get("Content-Type")?.split(";")[0] !== "application/json") {
+      throw new Error("Review share unavailable");
+    }
+    if (checking) {
+      var checked = await response.json();
+      var report = checked.review_share;
+      if (!current()) return "cancelled";
+      if (!checked.ok || !Array.isArray(report?.chapter_numbers) || !Number.isSafeInteger(report.byte_length)) {
+        throw new Error("Invalid review share receipt");
+      }
+      var line = document.createElement("p");
+      line.className = "ctl-note";
+      line.textContent = uiLabel("publication_export_chapters") + " · " + report.chapter_numbers.join(", ")
+        + " · " + new Intl.NumberFormat(document.documentElement.lang || "en").format(report.byte_length) + " B";
+      preflightResult.replaceChildren(line);
+      preflightResult.hidden = false;
+      return "checked";
+    }
+    var blob = await response.blob();
+    var share = JSON.parse(await blob.text());
+    if (!current()) return "cancelled";
+    if (share.schema_version !== "lixity-collaboration-share/1" ||
+        JSON.stringify(share.chapters?.map(chapter => chapter.number)) !== JSON.stringify(payload.chapter_numbers)) {
+      throw new Error("Invalid review share response");
+    }
+    window.LixityComponents.downloadBlob(blob, filename, 1000);
+    return "saved";
+  }
   form.addEventListener("submit", async function(event) {
     event.preventDefault();
     refreshContext();
@@ -5605,6 +5687,7 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
       if (mode.value === "reader" && audio.checked) payload.include_audio = true;
     }
     var checking = event.submitter === checkButton, requestToken = token;
+    var review = reviewFormat();
     function sameExportContext() { return token === requestToken && document.body.dataset.manuscriptProjectToken === requestToken; }
     invalidatePreflight();
     var selectedSerial = selectionSerial;
@@ -5613,6 +5696,17 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
     var failureKey = "site_export_network_error";
     var exportId = "", stage = "response_read";
     try {
+      if (review) {
+        failureKey = "collaboration_save_failed";
+        var reviewResult = await saveReviewShare({
+          project_token:token, expected_source_sha256:sourceRevision, chapter_numbers:selectedChapterNumbers()
+        }, checking, function() { return sameExportContext() && selectedSerial === selectionSerial && dialog.open; });
+        if (!sameExportContext() || selectedSerial !== selectionSerial || !dialog.open) return;
+        if (reviewResult === "stale") message("collaboration_stale", true);
+        else if (reviewResult === "saved") message("collaboration_saved");
+        else status.textContent = "";
+        return;
+      }
       var nativeSave = !checking && window.LixityComponents.saveExport(
         {path: API + "/site-export", method: "POST", payload: payload},
         "lixity-reading-website.zip", sameExportContext
@@ -5706,6 +5800,12 @@ if (window.LixityIcons && typeof window.LixityIcons.svg === "function") {
       message("site_export_success");
     } catch (error) {
       if (!sameExportContext()) return;
+      if (review) {
+        if (dialog.open && selectedSerial === selectionSerial) {
+          message(error?.status === 409 ? "collaboration_stale" : failureKey, true);
+        }
+        return;
+      }
       reportExport(exportId, stage, error);
       if (!reason) {
         reason = localizedLimitFailure(error) || uiLabel(failureKey);
@@ -6114,6 +6214,12 @@ async function submitSettings() {
   });
   var breaks = document.getElementById("set-preserve-breaks");
   if (breaks && breaks.checked !== breaks.defaultChecked) payload.preserve_line_breaks = breaks.checked;
+  var collaborationEnabled = document.getElementById("set-collaboration-enabled");
+  var collaborationUrl = document.getElementById("set-collaboration-url");
+  if (collaborationEnabled && (collaborationEnabled.checked !== collaborationEnabled.defaultChecked
+      || collaborationUrl.value.trim() !== collaborationUrl.defaultValue)) {
+    payload.collaboration = {enabled:collaborationEnabled.checked, review_url:collaborationUrl.value.trim()};
+  }
   var author = document.getElementById("set-author-name");
   var authorEnabled = author && author.dataset.authorSettingEnabled === "true";
   if (authorEnabled && author.value.trim() !== settings.dataset.authorInitial) {
@@ -6144,6 +6250,11 @@ async function submitSettings() {
       if (Object.prototype.hasOwnProperty.call(payload, "author_name")) settings.dataset.authorInitial = payload.author_name;
       if (Object.prototype.hasOwnProperty.call(payload, "locations")) locationMode.dataset.initial = JSON.stringify(payload.locations);
       if (breaks && Object.hasOwn(payload, "preserve_line_breaks")) breaks.defaultChecked = payload.preserve_line_breaks;
+      if (payload.collaboration) {
+        collaborationEnabled.defaultChecked = payload.collaboration.enabled;
+        collaborationUrl.defaultValue = payload.collaboration.review_url;
+        document.dispatchEvent(new Event("lixity:collaboration-settings-saved"));
+      }
       submittedCorpusFields.forEach(function(value, field) { field.dataset.initial = value; });
       submittedGroups.forEach(function(value, field) { field.dataset.initial = value; });
       if (payload.publication) settings.dataset.publicationInitial = JSON.stringify(payload.publication);

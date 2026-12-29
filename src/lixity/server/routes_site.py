@@ -10,6 +10,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ..collaboration import CollaborationExportRequest, prepare_share, share_bytes
 from ..config import read_explicit_project_config
 from ..manuscript_editions import selected_edition
 from ..research.repository import ResearchConflictError
@@ -23,6 +24,33 @@ from .middleware import format_validation_error
 
 class SiteExportRoutesMixin(ResponseMixin):
     """Assemble an in-memory ZIP without publishing or changing project files."""
+
+    def _handle_collaboration_share(self, payload: dict[str, Any]) -> None:
+        request = self._validate_model(CollaborationExportRequest, payload, error_message="Invalid review share")
+        if request is None:
+            return
+        context = self._capture_manuscript_context(request.project_token)
+        if context is None:
+            return
+        try:
+            share = prepare_share(Path(context.root), request.chapter_numbers, context.source,
+                                  expected_source_sha256=request.expected_source_sha256,
+                                  language=context.language, require_enabled=True)
+            content = share_bytes(share)
+        except ResearchConflictError as exc:
+            self._error(str(exc), 409)
+            return
+        except (OSError, ValueError):
+            self._error("Could not prepare the selected review chapters", 400)
+            return
+        if not self._manuscript_context_still_current(context):
+            return
+        if request.preflight:
+            self._ok({"review_share": {"chapter_numbers": [entry["number"] for entry in share["chapters"]],
+                                       "byte_length": len(content)}})
+        else:
+            self._send(200, content, "application/json",
+                       headers={"Content-Disposition": 'attachment; filename="lixity-review-share.json"'})
 
     def _handle_site_preflight(self, payload: dict[str, Any]) -> None:
         self._handle_site_export(payload, preflight=True)

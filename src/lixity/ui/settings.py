@@ -388,6 +388,28 @@ def _identity_fields(
     )
 
 
+def _collaboration_settings(labels: Mapping[str, str] | None, raw: Mapping[str, Any] | None) -> str:
+    from ..collaboration import CollaborationSettings
+
+    L = panel_label(labels)
+    invalid = ""
+    try:
+        settings = CollaborationSettings.model_validate(raw if raw is not None else {})
+    except ValueError:
+        settings = CollaborationSettings()
+        invalid = f'<p class="ctl-note">{L("collaboration_invalid_settings")}</p>'
+    checked = " checked" if settings.enabled else ""
+    return (
+        '<details class="settings-advanced" id="settings-collaboration">'
+        f'<summary>{L("collaboration_settings")}</summary>{invalid}'
+        + checkbox_field(f'<input type="checkbox" id="set-collaboration-enabled"{checked}/>',
+                         L("collaboration_enable"))
+        + f'<label class="form-label" for="set-collaboration-url">{L("collaboration_url")}</label>'
+        f'<input class="ctl" id="set-collaboration-url" type="url" maxlength="512" value="{esc(settings.review_url)}"/>'
+        f'<p class="ctl-note">{L("collaboration_settings_hint")}</p></details>'
+    )
+
+
 def settings_form(
     labels: Mapping[str, str] | None,
     title: str,
@@ -403,6 +425,7 @@ def settings_form(
     project_token: str = "",
     register_settings: Mapping[str, Any] | None = None,
     site_publications: Mapping[str, Any] | None = None,
+    collaboration: Mapping[str, Any] | None = None,
     site_publication_context_token: str = "",
     location_names: object = AUTOMATIC_LOCATION_NAMES,
     dossier_drafts: object = None,
@@ -419,6 +442,8 @@ def settings_form(
 
     defaults = FingerprintThresholds()
     publication_values = _publication_values(publication)
+    collaboration_section = (_collaboration_settings(labels, collaboration)
+                             if author_setting_enabled and project_token else "")
     project_save_hint = (f'<p class="ctl-note" id="settings-project-save-help">{translated("settings_project_save_hint")}</p>'
                          if author_setting_enabled else "")
     parts = [
@@ -682,6 +707,7 @@ def settings_form(
         site_publication_editor(labels, site_publications if site_publications is not None else {},
                                 editable=author_setting_enabled and bool(project_token),
                                 context_token=site_publication_context_token),
+        collaboration_section,
         '<div class="settings-actions">',
         f'<button type="submit" class="ctl primary" data-action="settings" data-payload="settings" '
         f'title="{translated("apply")}" data-help="{translated("settings_apply_hint")}">'

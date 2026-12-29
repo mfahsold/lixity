@@ -360,6 +360,17 @@ def split_chapters(text: str, config: CorpusConfig) -> list[tuple[int, str, str]
     return [(number, title, body) for number, title, body, _line in _chapter_spans(text, config)]
 
 
+def select_chapters(chapters: list[tuple[int, str, str]], numbers: list[int]) -> list[tuple[int, str, str]]:
+    """Resolve an explicit disclosure selection in manuscript order."""
+    expected = set(numbers)
+    if not expected or len(expected) != len(numbers) or min(expected) < 1:
+        raise ValueError("Select distinct positive chapter numbers")
+    selected = [chapter for chapter in chapters if chapter[0] in expected]
+    if len(selected) != len(expected):
+        raise ValueError("One or more selected chapters are unavailable")
+    return selected
+
+
 def chapter_body_line_offsets(text: str, config: CorpusConfig) -> dict[int, int]:
     """Map a chapter-body line to a manuscript line by adding its offset."""
     source = before_appendix(text, config)

@@ -235,8 +235,13 @@ def test_configuration_discovery_describes_installed_models_and_threshold_domain
     }
     assert "author_name" in settings["project_only_keys"]
     assert "title" not in settings["project_only_keys"]
+    assert "collaboration" in settings["project_only_keys"]
+    collaboration = settings["collaboration_schema"]
+    assert collaboration["additionalProperties"] is False
+    assert collaboration["properties"]["enabled"]["default"] is False
+    assert collaboration["properties"]["review_url"]["default"] == ""
     assert settings["native_settings"]["persisted_keys"] == [
-        "preserve_line_breaks",
+        "preserve_line_breaks", "collaboration",
         "motif_regexes_by_language", "frequent_word_exclusions", "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions", "terms", "locations",
         "dossier_drafts", "register_profiles", "chapter_registers", "audio", "audio_recording", "excerpt", "genre_corridor",
         "short_sentence_max", "medium_sentence_max", "long_sentence_max", "monotony_min_run",

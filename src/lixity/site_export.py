@@ -39,7 +39,13 @@ from .config import (
 from .io import FileUtils
 from .log import get_logger
 from .manuscript_editions import apply_edition_settings, selected_edition
-from .markdown_parser import _FN_REF_PATTERN, _without_comments, before_appendix, split_chapters
+from .markdown_parser import (
+    _FN_REF_PATTERN,
+    _without_comments,
+    before_appendix,
+    select_chapters,
+    split_chapters,
+)
 from .markers import list_markers
 from .models import CorpusConfig
 from .pipeline import analyze_document, resolve_document_config, supplementary_reports
@@ -442,10 +448,7 @@ def _prepare_curated_publication(repository: Repository, snapshot: Snapshot | No
     if options.chapter_numbers is None:
         selected_chapters = chapters[:cap]
     else:
-        selected_numbers = set(options.chapter_numbers)
-        if not selected_numbers <= {number for number, _, _ in chapters}:
-            raise ResearchError("Selected chapters are no longer available")
-        selected_chapters = [chapter for chapter in chapters if chapter[0] in selected_numbers]
+        selected_chapters = select_chapters(chapters, options.chapter_numbers)
         cap = selected_chapters[-1][0]
     entries: list[dict[str, Any]] = []
     resources: dict[str, str] = {}

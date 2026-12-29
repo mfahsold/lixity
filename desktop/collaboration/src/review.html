@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lixity chapter review</title>
+  <link rel="stylesheet" href="/review.css">
+  <script src="/review.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Lixity chapter review</h1>
+  <form id="invite">
+    <label>Invitation token <input name="token" type="password" maxlength="64" required></label>
+    <button>Open shared chapters</button>
+  </form>
+  <p id="status" role="status"></p>
+  <section id="workspace" hidden>
+    <label for="chapters">Chapter</label>
+    <select id="chapters"></select>
+    <h2 id="chapter-title"></h2>
+    <pre id="chapter-text"></pre>
+    <form id="suggest" hidden>
+      <p>Copy an exact passage from the chapter into the first field.</p>
+      <label>Passage <textarea name="passage" required></textarea></label>
+      <label id="occurrence-field" hidden>Occurrence <select id="occurrence"></select></label>
+      <p id="occurrence-help" role="status" hidden></p>
+      <label>Suggestion or comment <textarea name="suggestion" required></textarea></label>
+      <button>Send proposal</button>
+      <button id="save-draft" type="button" disabled>Save draft copy</button>
+      <button id="refresh-share" type="button" hidden>Load current shared chapter</button>
+      <button id="confirm-revision" type="button" hidden>Confirm passage against current chapter</button>
+    </form>
+    <section id="inbox" hidden>
+      <h2>Review inbox</h2>
+      <button id="refresh" type="button">Refresh inbox</button>
+      <ul id="proposals"></ul>
+    </section>
+  </section>
+</main>
+</body>
+</html>

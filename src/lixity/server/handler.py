@@ -179,6 +179,7 @@ class LixityServerHandler(
         "manuscript-pdf": "_handle_manuscript_pdf",
         "submission": "_handle_submission",
         "site-export": "_handle_site_export",
+        "collaboration-share": "_handle_collaboration_share",
         "site-preflight": "_handle_site_preflight",
         "site-export-report": "_handle_site_export_report",
         "analysis-intents": "_handle_analysis_intents_save",

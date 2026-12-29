@@ -388,6 +388,7 @@ def build_server_dashboard(
             publication=publication_values,
             publication_error=publication_error,
             site_publications=identity_settings.get("site_publications", {}),
+            collaboration=identity_settings.get("collaboration"),
             location_names=identity_settings.get("locations", AUTOMATIC_LOCATION_NAMES),
             dossier_drafts=identity_settings.get(DOSSIER_DRAFT_SETTINGS_KEY),
             excerpt=settings.get("excerpt"),

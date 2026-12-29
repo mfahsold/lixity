@@ -1002,6 +1002,7 @@ class _DashboardRenderer:
                 project_token=self.options.project_token,
                 register_settings=self.options.register_settings,
                 site_publications=self.options.site_publications,
+                collaboration=self.options.collaboration,
                 site_publication_context_token=self.options.site_publication_context_token,
                 location_names=self.options.location_names,
                 dossier_drafts=self.options.dossier_drafts,

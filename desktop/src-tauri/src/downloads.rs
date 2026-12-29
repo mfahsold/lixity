@@ -95,6 +95,7 @@ pub enum ExportArtifact {
     ManuscriptPdf,
     DossierPdf,
     WebsiteZip,
+    CollaborationShare,
     Canvas,
 }
 
@@ -153,6 +154,15 @@ impl ExportRequestSpec {
                 Ok(ExportArtifact::DossierPdf)
             }
             ("POST", Some("site-export"), None) => Ok(ExportArtifact::WebsiteZip),
+            ("POST", Some("collaboration-share"), None)
+                if self
+                    .payload
+                    .as_ref()
+                    .and_then(|body| body.get("preflight"))
+                    .map_or(true, |value| value.as_bool() == Some(false)) =>
+            {
+                Ok(ExportArtifact::CollaborationShare)
+            }
             ("GET", Some("canvas"), None) => Ok(ExportArtifact::Canvas),
             _ => Err(invalid()),
         }
@@ -164,7 +174,7 @@ impl ExportArtifact {
         match self {
             Self::ManuscriptPdf | Self::DossierPdf => "application/pdf",
             Self::WebsiteZip => "application/zip",
-            Self::Canvas => "application/json",
+            Self::Canvas | Self::CollaborationShare => "application/json",
         }
     }
 
@@ -197,6 +207,19 @@ impl ExportArtifact {
                     b"PK\x05\x06" => Ok(b"PK\x05\x06"),
                     _ => Err("Invalid ZIP response".to_string()),
                 }
+            }
+            Self::CollaborationShare => {
+                if expected > 4 * 1024 * 1024 {
+                    return Err("Review share exceeds its size limit".to_string());
+                }
+                let mut prefix = [0; 1];
+                response
+                    .read_exact(&mut prefix)
+                    .map_err(|_| "Incomplete review share".to_string())?;
+                if prefix != *b"{" {
+                    return Err("Invalid review share response".to_string());
+                }
+                Ok(b"{")
             }
             Self::Canvas => Ok(b""),
         }
@@ -406,7 +429,9 @@ pub fn stream_loopback_export(
 ) -> Result<SaveOutcome, ExportError> {
     let posts_json = matches!(
         artifact,
-        ExportArtifact::ManuscriptPdf | ExportArtifact::WebsiteZip
+        ExportArtifact::ManuscriptPdf
+            | ExportArtifact::WebsiteZip
+            | ExportArtifact::CollaborationShare
     );
     let method = if posts_json {
         Method::POST
@@ -477,6 +502,11 @@ mod tests {
             ("POST", "/api/manuscript-pdf", ExportArtifact::ManuscriptPdf),
             ("GET", DOSSIER, ExportArtifact::DossierPdf),
             ("POST", "/api/site-export", ExportArtifact::WebsiteZip),
+            (
+                "POST",
+                "/api/collaboration-share",
+                ExportArtifact::CollaborationShare,
+            ),
             ("GET", "/api/canvas", ExportArtifact::Canvas),
         ] {
             assert_eq!(spec(method, path).artifact().unwrap(), artifact);
@@ -695,6 +725,23 @@ mod tests {
         assert!(saved.saved);
         assert_eq!(saved.bytes, zip.len() as u64);
         fixture.assert_saved(&zip);
+    }
+
+    #[test]
+    fn streams_collaboration_share_but_rejects_preflight_as_a_file() {
+        let fixture = ExportFixture::new();
+        let mut request = spec("POST", &format!("/w/{WORKSPACE}/api/collaboration-share"));
+        let body = br#"{"schema_version":"lixity-collaboration-share/1","chapters":[{"number":2,"title":"Scene","text":"Synthetic."}]}"#;
+        let headers = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}",
+            body.len()
+        );
+        let saved = fixture.serve(&request, &headers, body).unwrap();
+        assert_eq!(saved.bytes, body.len() as u64);
+        fixture.assert_saved(body);
+
+        request.payload = Some(serde_json::json!({"preflight": true}));
+        assert!(request.artifact().is_err());
     }
 
     #[test]

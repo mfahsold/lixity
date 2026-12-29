@@ -80,7 +80,7 @@ def _runtime_modal(L: Callable[[str], str], close_lbl: str) -> str:
 def _site_export_modal(L: Callable[[str], str], close_lbl: str) -> str:
     site_export_body: list[str] = [
         '<form id="site-export-form" class="modal-body" method="dialog">',
-        f'<p class="ctl-note">{L("site_export_intro")}</p>',
+        f'<p class="ctl-note" id="site-export-intro">{L("site_export_intro")}</p>',
         '<div class="form-group site-export-card">',
         f'<label class="form-label" for="site-export-mode">{L("publication_export_mode")}</label>',
         select_control("site-export-mode", "".join(
@@ -92,6 +92,14 @@ def _site_export_modal(L: Callable[[str], str], close_lbl: str) -> str:
         f'<fieldset id="site-export-chapter-selection" class="site-export-card"><legend>{L("publication_export_chapters")}</legend>',
         '<div id="site-export-chapter-choices" class="site-export-chapter-choices"></div>',
         '</fieldset>',
+        '<div id="site-export-destination" class="form-group site-export-card" hidden>',
+        f'<label for="site-export-format">{L("collaboration_format")}</label>',
+        select_control("site-export-format", f'<option value="zip">{L("site_export")}</option>'
+                       f'<option value="review-share">{L("collaboration_share")}</option>'),
+        f'<p id="site-export-share-hint" class="ctl-note" hidden>{L("collaboration_share_hint")}</p>',
+        f'<a id="site-export-review-link" class="ctl" target="_blank" rel="noopener noreferrer" hidden>{L("collaboration_open")}</a>',
+        '<p id="site-export-review-address" class="ctl-note" hidden></p>',
+        '</div>',
         '<div id="site-export-publication-options" class="site-export-section site-export-card" hidden>',
         '<div class="form-group">',
         f'<label class="form-label" for="site-export-profile">{L("publication_export_profile")}</label>',
