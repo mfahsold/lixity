@@ -21,6 +21,40 @@ def test_claim_list_reads_only_claim_records(tmp_path):
     assert [item["id"] for item in result["claims"]] == [claim["claim_id"]]
 
 
+def test_workspace_status_reads_only_metadata_and_matches_detailed_counts(tmp_path):
+    from tests.support import LoopbackServer, make_handler, send
+
+    root = tmp_path / "archive"
+    research_api.init(root, title="Synthetic workspace status")
+    source = tmp_path / "source.txt"
+    source.write_text("A red lantern.\n\nA green door.")
+    captured = research_api.ingest(root, source, allow_retention=True)
+    dossier = research_api.create_dossier(root, "Review", "The signal changes.")["dossier_id"]
+    research_api.create_claim(root, title="Signal", statement="A lamp moved.", dossier_id=dossier)
+    research_api.record_decision(root, title="Keep the signal", rationale="The passage needs a landmark.")
+    count_keys = ("sources_count", "dossiers_count", "claims_count", "decisions_count")
+    handler = make_handler(root, research_dir=root)
+    with LoopbackServer(handler) as server:
+        detailed = send(server.port, "/api/research/status")
+        assert detailed.status == 200 and detailed.json["sources"][0]["id"] == captured["source_id"]
+        with patch.object(Repository, "_read_bytes", autospec=True, side_effect=Repository._read_bytes) as reads:
+            compact = send(server.port, "/api/research/status?view=summary")
+        assert compact.status == 200
+        assert {key: compact.json[key] for key in count_keys} == {key: detailed.json[key] for key in count_keys}
+        assert compact.json["project_id"] == detailed.json["project_id"]
+        assert not {"sources", "dossiers", "claims", "decisions"} & compact.json.keys()
+        revision_reads = [str(call.args[1]) for call in reads.call_args_list if "/revisions/" in str(call.args[1])]
+        assert revision_reads and not any("/passage/" in path or "/extraction/" in path for path in revision_reads)
+        assert send(server.port, "/api/research/status?view=unknown").status == 400
+        assert send(server.port, "/api/research/status?view=summary&view=detail").status == 400
+        research_api.withdraw(root, captured["source_id"], version_id=captured["source_version_id"])
+        after = send(server.port, "/api/research/status?view=summary")
+        assert after.status == 200 and after.json["sources_count"] == 0
+        assert send(server.port, "/api/research/status").json["sources"] == []
+        (root / "research" / "HEAD.json").write_text("corrupt")
+        assert send(server.port, "/api/research/status?view=summary").status == 500
+
+
 def test_filtered_snapshot_does_not_poison_the_full_cache(tmp_path):
     root = str(tmp_path)
     research_api.init(root, title="Filtered archive", language="en")

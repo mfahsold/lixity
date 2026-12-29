@@ -903,10 +903,7 @@ function researchDossierContentsHtml(markup) {
   return template.innerHTML;
 }
 
-// This reverse list projects current Claim.dossier_ref associations and
-// counts explicitly retained links against their pinned dossier association.
-// It never infers unwritten prose use or reconstructs historical dossier claims.
-async function enhanceResearchDossierClaims(host, detail, stillCurrent, onTextAssociations) {
+function mountResearchDossierNavigation(host) {
   var nav = host.querySelector('[data-section-nav="dossier"]');
   if (nav && !nav._dossierContents) {
     nav._dossierContents = true;
@@ -930,6 +927,38 @@ async function enhanceResearchDossierClaims(host, detail, stillCurrent, onTextAs
     if (current && current.textContent !== text) current.textContent = text;
     if (location && location.title !== location.textContent) location.title = location.textContent;
   }});
+}
+
+function renderDossierClaimItem(claim, linked, detail, linksAvailable, canOpenLinks) {
+  var confidence = ["evidenced", "disputed"].includes(claim.confidence) ? claim.confidence : "hypothetical";
+  var badge = confidence === "evidenced" ? "badge-success" : confidence === "disputed" ? "badge-warning" : "badge-neutral";
+  var usageText = escapeHtml(linked.length ? uiCountFormat("research_manuscript_quote_count", linked.length) : uiLabel("research_manuscript_quote_none"));
+  var usage = linksAvailable ? '<p class="ctl-note" data-dossier-text-association>' +
+    (canOpenLinks && linked.length ? '<button type="button" class="ctl ctl-sm" data-manuscript-link-count="' + linked.length +
+      '" data-manuscript-links-claim="' + escapeHtml(claim.id) + '" data-manuscript-links-dossier="' + escapeHtml(detail.id) + '">' + usageText + '</button>' :
+      '<span data-manuscript-link-count="' + linked.length + '">' + usageText + '</span>') + '</p>' :
+    '<p class="ctl-note">' + escapeHtml(uiLabel("research_manuscript_quote_unavailable")) + '</p>';
+  if (Number.isSafeInteger(claim.source_support_links) && claim.source_support_links >= 0)
+    usage += '<p class="ctl-note">' + escapeHtml(uiLabel("research_claim_source_support") + " · " +
+      claim.source_support_links) + '</p>';
+  if (linked.some(function(link) { return link.claim_changed || link.claim_withdrawn; }))
+    usage += '<p class="ctl-note" data-dossier-text-association>' + escapeHtml(uiLabel("research_manuscript_quote_review")) + '</p>';
+  if (linked.some(function(link) { return link.dossier_revision !== detail.revision; }))
+    usage += '<p class="ctl-note" data-dossier-text-association data-dossier-version-review>' + escapeHtml(uiLabel("research_manuscript_quote_dossier_version")) + '</p>';
+  return '<li><strong>' + escapeHtml(claim.title || uiLabel("research_revision_kind_claim")) + '</strong>' +
+    '<div class="row"><span class="research-badge ' + badge + '">' +
+    escapeHtml(uiLabel("research_confidence_" + confidence)) + '</span>' +
+    '<span class="ctl-note" data-claim-revision="' + Number(claim.revision) + '">' +
+    escapeHtml(uiFormat("research_revision_number", {revision: claim.revision})) + '</span>' +
+    '<button type="button" class="ctl ctl-sm" data-research-history="claim" data-record-id="' +
+    escapeHtml(claim.id) + '">' + escapeHtml(uiLabel("research_claim_open")) + '</button></div>' + usage + '</li>';
+}
+
+// This reverse list projects current Claim.dossier_ref associations and
+// counts explicitly retained links against their pinned dossier association.
+// It never infers unwritten prose use or reconstructs historical dossier claims.
+async function enhanceResearchDossierClaims(host, detail, stillCurrent, onTextAssociations) {
+  mountResearchDossierNavigation(host);
   // A return reuses this accepted rendering, never a newer dossier selected
   // by title or an element left behind by a failed or superseded read.
   var context = researchReadContext();
@@ -982,34 +1011,13 @@ async function enhanceResearchDossierClaims(host, detail, stillCurrent, onTextAs
   }) : [];
   var dossierRoute = canOpenLinks && dossierLinks.length ? '<p data-dossier-text-association><button type="button" class="ctl" data-manuscript-links-dossier="' +
     escapeHtml(detail.id) + '">' + escapeHtml(uiCountFormat("research_manuscript_quote_count", dossierLinks.length)) + '</button></p>' : '';
-  function renderDossierClaimItem(claim, linked) {
-    var confidence = ["evidenced", "disputed"].includes(claim.confidence) ? claim.confidence : "hypothetical";
-    var badge = confidence === "evidenced" ? "badge-success" : confidence === "disputed" ? "badge-warning" : "badge-neutral";
-    var usageText = escapeHtml(linked.length ? uiCountFormat("research_manuscript_quote_count", linked.length) : uiLabel("research_manuscript_quote_none"));
-    var usage = linksAvailable ? '<p class="ctl-note" data-dossier-text-association>' +
-      (canOpenLinks && linked.length ? '<button type="button" class="ctl ctl-sm" data-manuscript-link-count="' + linked.length +
-        '" data-manuscript-links-claim="' + escapeHtml(claim.id) + '" data-manuscript-links-dossier="' + escapeHtml(detail.id) + '">' + usageText + '</button>' :
-        '<span data-manuscript-link-count="' + linked.length + '">' + usageText + '</span>') + '</p>' :
-      '<p class="ctl-note">' + escapeHtml(uiLabel("research_manuscript_quote_unavailable")) + '</p>';
-    if (Number.isSafeInteger(claim.source_support_links) && claim.source_support_links >= 0)
-      usage += '<p class="ctl-note">' + escapeHtml(uiLabel("research_claim_source_support") + " · " +
-        claim.source_support_links) + '</p>';
-    if (linked.some(function(link) { return link.claim_changed || link.claim_withdrawn; }))
-      usage += '<p class="ctl-note" data-dossier-text-association>' + escapeHtml(uiLabel("research_manuscript_quote_review")) + '</p>';
-    if (linked.some(function(link) { return link.dossier_revision !== detail.revision; }))
-      usage += '<p class="ctl-note" data-dossier-text-association data-dossier-version-review>' + escapeHtml(uiLabel("research_manuscript_quote_dossier_version")) + '</p>';
-    return '<li><strong>' + escapeHtml(claim.title || uiLabel("research_revision_kind_claim")) + '</strong>' +
-      '<div class="row"><span class="research-badge ' + badge + '">' +
-      escapeHtml(uiLabel("research_confidence_" + confidence)) + '</span>' +
-      '<span class="ctl-note" data-claim-revision="' + Number(claim.revision) + '">' +
-      escapeHtml(uiFormat("research_revision_number", {revision: claim.revision})) + '</span>' +
-      '<button type="button" class="ctl ctl-sm" data-research-history="claim" data-record-id="' +
-      escapeHtml(claim.id) + '">' + escapeHtml(uiLabel("research_claim_open")) + '</button></div>' + usage + '</li>';
-  }
+  var linksByClaim = new Map();
+  dossierLinks.forEach(function(link) {
+    if (!linksByClaim.has(link.claim_id)) linksByClaim.set(link.claim_id, []);
+    linksByClaim.get(link.claim_id).push(link);
+  });
   var claimEntries = claims.map(function(claim) {
-    var linked = linksAvailable ? manuscriptLinks.links.filter(function(link) {
-      return link.state === "active" && link.claim_id === claim.id && link.dossier_id === detail.id;
-    }) : [];
+    var linked = linksByClaim.get(claim.id) || [];
     var needsReview = linked.some(function(link) {
       return link.claim_changed || link.claim_withdrawn || link.dossier_revision !== detail.revision;
     });
@@ -1027,14 +1035,14 @@ async function enhanceResearchDossierClaims(host, detail, stillCurrent, onTextAs
   var claimsHtml = '<p class="ctl-note">' + escapeHtml(uiLabel("research_dossier_claims_empty")) + '</p>';
   if (claims.length) {
     claimsHtml = '<ul class="research-dossier-claims-list">' +
-      visibleEntries.map(function(entry) { return renderDossierClaimItem(entry.claim, entry.linked); }).join("") +
+      visibleEntries.map(function(entry) { return renderDossierClaimItem(entry.claim, entry.linked, detail, linksAvailable, canOpenLinks); }).join("") +
       '</ul>';
     if (foldedEntries.length) {
       var moreWord = uiLabel("research_sections_more") || "more";
       claimsHtml += '<details class="research-details" data-dossier-claims-more><summary>+' +
         foldedEntries.length + ' ' + escapeHtml(moreWord) + '</summary>' +
         '<ul class="research-dossier-claims-list">' +
-        foldedEntries.map(function(entry) { return renderDossierClaimItem(entry.claim, entry.linked); }).join("") +
+        foldedEntries.map(function(entry) { return renderDossierClaimItem(entry.claim, entry.linked, detail, linksAvailable, canOpenLinks); }).join("") +
         '</ul></details>';
     }
   }

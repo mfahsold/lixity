@@ -34,7 +34,7 @@ print(json.dumps({"html": html, "status": {"ok": True, "initialized": False,
     });
     const html = serverDebug ? rendered.html : rendered.html.replace('<meta name="lixity-debug" content="true"/>', '');
     await page.route('http://lixity.test/**', route => {
-      if (route.request().url().endsWith('/api/research/status')) return route.fulfill({json: rendered.status});
+      if (new URL(route.request().url()).pathname === '/api/research/status') return route.fulfill({json: rendered.status});
       assert.equal(route.request().url(), 'http://lixity.test/');
       return route.fulfill({contentType: 'text/html', body: html});
     });

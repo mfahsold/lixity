@@ -15,6 +15,7 @@ from .pipeline import document_paragraph_texts, paragraph_identity, resolve_docu
 from .research.repository import Repository, ResearchConflictError
 
 _LIMIT = 16 * 1024 * 1024
+WRITE_ACTIONS = ("confirm", "omit", "restore")
 
 
 def _digest(text: str) -> str:
@@ -174,55 +175,51 @@ def review(root: Path, manuscript: str, settings: dict[str, Any], request: dict[
     path = _pair_path(root, source_id, target_id)
     if action not in ("list", "compare", "reader_compare", "confirm", "omit", "restore", "sample"):
         raise ValueError("Unknown edition review action")
-    if action in ("confirm", "omit", "restore"):
+    if action in WRITE_ACTIONS:
         with repo.locked():
             return _review(root, path, source, target, settings, request)
     return _review(root, path, source, target, settings, request)
 
 
-def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, str],
-            settings: dict[str, Any], request: dict[str, Any], *,
-            source_snapshot: tuple[str, CorpusConfig] | None = None,
-            target_snapshot: tuple[str, CorpusConfig] | None = None) -> dict[str, Any]:
-    originals = _chapters(*(source_snapshot or _read_edition(root, source, settings)))
-    translations = _chapters(*(target_snapshot or _read_edition(root, target, settings)))
-    rows: list[dict[str, Any]] = []
-    omissions: list[dict[str, Any]] = []
-    if path.exists():
-        content = FileUtils.read_bounded_regular_bytes(str(path), maximum=_LIMIT, nofollow=True)[0]
-        record = json.loads(content)
-        if not isinstance(record, dict) or record.get("version") not in (1, 2, 3, 4) or not isinstance(record.get("links"), list):
-            raise ValueError("Invalid edition review file")
-        rows = record["links"]
-        omissions = record.get("omissions", [])
+def _resolve_review_pair(
+    row: dict[str, Any], original: dict[str, Any] | None, translation: dict[str, Any] | None,
+) -> tuple[dict[str, Any], list[dict[str, Any] | None], list[str], str]:
+    """Resolve both saved anchors and compare them with their own baselines."""
+    scopes = {}
+    resolved = []
+    for key, chapter in (("source", original), ("target", translation)):
+        anchor = row[key].get("passage")
+        passage = _resolve(chapter, anchor) if chapter and anchor else None
+        if anchor:
+            scopes[key + "_paragraph"] = passage["number"] if passage else None
+            if "end" in anchor:
+                scopes[key + "_end"] = passage["end"] if passage else None
+                scopes[key + "_reviewed_end"] = anchor["end"]
+            scopes[key + "_reviewed_paragraph"] = anchor["number"]
+        resolved.append(passage if anchor else chapter)
+    changed = [
+        key for key, item in zip(("source", "target"), resolved, strict=True)
+        if item is not None and item["digest"] != row[key].get("passage", row[key])["digest"]
+    ]
+    if not all(resolved):
+        state = "unresolved"
+    elif len(changed) == 2:
+        state = "both_changed"
+    else:
+        state = changed[0] + "_changed" if changed else "reviewed"
+    return scopes, resolved, changed, state
+
+
+def _review_links(rows: list[dict[str, Any]], originals: list[dict[str, Any]], translations: list[dict[str, Any]],
+                  request: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Resolve saved assignments before preparing coverage or accepting a revision."""
     links = []
     hints = []
     comparisons = []
     for index, row in enumerate(rows):
         original = _locate(originals, row["source"])
         translation = _locate(translations, row["target"])
-        scopes = {}
-        resolved = []
-        for key, chapter in (("source", original), ("target", translation)):
-            anchor = row[key].get("passage")
-            passage = _resolve(chapter, anchor) if chapter and anchor else None
-            if anchor:
-                scopes[key + "_paragraph"] = passage["number"] if passage else None
-                if "end" in anchor:
-                    scopes[key + "_end"] = passage["end"] if passage else None
-                    scopes[key + "_reviewed_end"] = anchor["end"]
-                scopes[key + "_reviewed_paragraph"] = anchor["number"]
-            resolved.append(passage if anchor else chapter)
-        changed = [
-            key for key, item in zip(("source", "target"), resolved, strict=True)
-            if item is not None and item["digest"] != row[key].get("passage", row[key])["digest"]
-        ]
-        if not all(resolved):
-            state = "unresolved"
-        elif len(changed) == 2:
-            state = "both_changed"
-        else:
-            state = changed[0] + "_changed" if changed else "reviewed"
+        scopes, resolved, changed, state = _resolve_review_pair(row, original, translation)
         links.append({"id": index, "source": original and original["number"], "target": translation and translation["number"],
                       "source_title": row["source"]["title"], "target_title": row["target"]["title"], "state": state, **scopes})
         if request["action"] == "reader_passage_links" and state != "unresolved":
@@ -248,6 +245,25 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
                             break
                 hints.append({"id": index, "chapter": chapter["number"], "state": state,
                               "digest": chapter["passages"][number - 1]["digest"]})
+    return links, hints, comparisons
+
+
+def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, str],
+            settings: dict[str, Any], request: dict[str, Any], *,
+            source_snapshot: tuple[str, CorpusConfig] | None = None,
+            target_snapshot: tuple[str, CorpusConfig] | None = None) -> dict[str, Any]:
+    originals = _chapters(*(source_snapshot or _read_edition(root, source, settings)))
+    translations = _chapters(*(target_snapshot or _read_edition(root, target, settings)))
+    rows: list[dict[str, Any]] = []
+    omissions: list[dict[str, Any]] = []
+    if path.exists():
+        content = FileUtils.read_bounded_regular_bytes(str(path), maximum=_LIMIT, nofollow=True)[0]
+        record = json.loads(content)
+        if not isinstance(record, dict) or record.get("version") not in (1, 2, 3, 4) or not isinstance(record.get("links"), list):
+            raise ValueError("Invalid edition review file")
+        rows = record["links"]
+        omissions = record.get("omissions", [])
+    links, hints, comparisons = _review_links(rows, originals, translations, request)
     if request["action"] == "reader_passage_links":
         return {"comparisons": comparisons}
     if request["action"] in ("list", "reader_links", "omit", "restore"):

@@ -644,8 +644,17 @@ manuscript and does not run a successful dashboard refresh.
 - `POST /api/research-claim-add`: `{"title": "...", "statement": "...", "confidence": "hypothetical", "dossier_id": "..."}`
 - `POST /api/research-evidence-link`: `{"claim_id": "...", "passage_id": "...", "relation": "supports", "rationale": "..."}`
 - `POST /api/research-decision-add`: `{"title": "...", "rationale": "...", "claim_id": "...", "dossier_ids": ["..."], "deviation_from_fact": false}`. Dossier IDs are optional strings in a list; new links pin their current revisions.
-- `GET /api/research/status`: initialization state, selected project root and record counts.
+- `GET /api/research/status`: initialization state, selected project root,
+  record counts and catalogue listings. With `?view=summary`, the response keeps
+  project identity, counts and OCR status and omits the listings. The summary
+  verifies records needed by those counts. Use the detailed view or archive
+  audit for integrity checks beyond that scope.
 - `GET /api/research/sources` and `GET /api/research/dossiers`: lists; add `?id=...` for details.
+- `GET /api/research/manuscript-review`: current manuscript-link evidence and
+  passage context from the selected manuscript and one verified archive
+  snapshot. The handler checks both selection tokens before and after the
+  read. It validates the records needed by the review. The archive audit
+  remains the full integrity check.
 - `GET /api/research/manuscript-terms`: configured occurrences in the open
   project. Supply at most one of `?term=...` and `?dossier_id=...`. The dossier
   response echoes `dossier_id` and returns that dossier's linked term profiles,

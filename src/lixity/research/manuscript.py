@@ -380,9 +380,14 @@ def review_manuscript_links(
     language: str | None = None,
     project_config: Mapping[str, Any] | None = None,
     include_context: bool = False,
+    verify_entire_archive: bool = True,
 ) -> dict[str, Any]:
+    """Review exact anchors. Interactive reads can validate only the relevant kinds."""
     repository = Repository(project)
-    snapshot = repository.snapshot()
+    kinds = {"claim", "dossier", "manuscript_claim_link"}
+    if include_context:
+        kinds.update(("decision", "decision_acknowledgement"))
+    snapshot = repository.snapshot() if verify_entire_archive else repository.snapshot(kinds=frozenset(kinds))
     if expected_project_id is not None and snapshot.project.id != expected_project_id:
         raise ResearchConflictError("Research project changed; reopen the intended project")
     return read_manuscript_review(repository, snapshot, manuscript, language=language,
@@ -470,12 +475,13 @@ def review_manuscript_terms(
     project_config: Mapping[str, Any] | None = None,
     draft_profile: dict[str, Any] | None = None,
     include_exclusions: bool = False,
+    verify_entire_archive: bool = True,
 ) -> dict[str, Any]:
-    """Derive source-bound candidate occurrences of configured terms without writing."""
+    """Derive candidates without writing. Interactive reads can validate only archive identity."""
     from ..config import read_explicit_project_config
 
     repository = Repository(project)
-    snapshot = repository.snapshot()
+    snapshot = repository.snapshot() if verify_entire_archive else repository.snapshot(kinds=frozenset())
     if expected_project_id is not None and snapshot.project.id != expected_project_id:
         raise ResearchConflictError("Research project changed; reopen the intended project")
     try:

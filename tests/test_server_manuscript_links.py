@@ -59,6 +59,83 @@ def review_route(body):
     return "/api/research/manuscript-review?research_token=" + body["research_token"] + "&project_token=" + body["project_token"]
 
 
+@pytest.mark.parametrize(("route", "operation", "changes", "fails"), [
+    ("manuscript-review", "review_manuscript_links", "manuscript", False),
+    ("manuscript-terms", "review_manuscript_terms", "settings", False),
+    ("research-term-profile-preview", "review_manuscript_terms", "archive", True),
+])
+def test_manuscript_research_reads_release_workspace_and_drop_stale_responses(
+    workspace, monkeypatch, route, operation, changes, fails,
+):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from lixity.research.repository import ResearchError
+
+    project, _manuscript, handler, body, request = workspace
+    new_manuscript = project / "other.md"
+    new_manuscript.write_text("## Elsewhere\n\nA bell rings.")
+    other_archive = project.parent / "other-project"
+    api.init(other_archive, title="Another synthetic archive")
+    entered, resume = Event(), Event()
+
+    def delayed_read(*args, **kwargs):
+        entered.set()
+        assert resume.wait(5)
+        if fails:
+            raise ResearchError("Previous selection detail")
+        return {"source_path": "Previous selection detail"}
+
+    monkeypatch.setattr(api, operation, delayed_read)
+    tokens = {name: body[name] for name in ("research_token", "project_token")}
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        if route == "research-term-profile-preview":
+            pending = pool.submit(request, "/api/" + route, {**tokens, "term": "bird", "profile": {}})
+        else:
+            pending = pool.submit(request, "/api/research/" + route + "?" + urlencode(tokens))
+        try:
+            assert entered.wait(5)
+            assert handler._workspace_lock.acquire(timeout=2)
+            try:
+                if changes == "manuscript":
+                    handler.source_input = str(new_manuscript)
+                elif changes == "archive":
+                    handler.research_dir = str(other_archive)
+                else:
+                    (project / "lixity.toml").write_text('language = "de"\n')
+            finally:
+                handler._workspace_lock.release()
+        finally:
+            resume.set()
+        status, response = pending.result(timeout=5)
+    assert status == 409 and response["code"] == "stale-context"
+    assert "Previous selection detail" not in repr(response)
+
+
+def test_native_review_uses_only_relevant_verified_archive_kinds(workspace):
+    from unittest.mock import patch
+
+    from lixity.research.manuscript import read_manuscript_review
+
+    project, manuscript, _handler, body, request = workspace
+    assert request("/api/research-manuscript-link", body)[0] == 200
+    retained = project / "source.txt"
+    retained.write_text("A synthetic archival detail.\n\nThere is a second passage.")
+    api.ingest(project, retained, allow_retention=True)
+    api.record_decision(project, title="Keep the gate", rationale="It gives the passage a landmark.",
+                        claim_id=body["claim_id"])
+    repository = Repository(project)
+    complete = read_manuscript_review(repository, repository.snapshot(), manuscript, language="en", include_context=True)
+    original = Repository._read_bytes
+    with patch.object(Repository, "_read_bytes", autospec=True, side_effect=original) as reads:
+        status, native = request(review_route(body))
+    assert status == 200
+    assert native == {"ok": True, **complete}
+    paths = [str(read.args[1]) for read in reads.call_args_list]
+    assert any("/revisions/decision/" in path for path in paths)
+    assert not any("/revisions/passage/" in path or "/revisions/extraction/" in path for path in paths)
+
+
 def test_native_link_review_uses_selected_root_for_nested_manuscript(tmp_path):
     project = tmp_path / "project"
     api.init(project, title="Synthetic archive", language="en")

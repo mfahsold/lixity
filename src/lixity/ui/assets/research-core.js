@@ -94,6 +94,7 @@ async function researchApiPost(action, payload) {
 
 function researchApiGet(endpoint, responseType, sharePending) {
   var isStatus = endpoint.split("?")[0] === "research/status";
+  if (endpoint === "research/status") endpoint += "?view=summary";
   var token = researchContextToken();
   if (token) endpoint += (endpoint.includes("?") ? "&" : "?") + "research_token=" + encodeURIComponent(token);
   var url = API + "/" + endpoint;

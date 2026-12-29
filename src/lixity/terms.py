@@ -293,6 +293,117 @@ def _find_variant_spans(
     return results
 
 
+def _match_annotations(unicode_reasons: list[str], overlapping_same: list[str], in_scope: bool
+                       ) -> tuple[list[str], list[str]]:
+    reasons = list(unicode_reasons)
+    if overlapping_same:
+        reasons.append(f"same_term_partial_overlap:{','.join(overlapping_same)}")
+    flags = []
+    if not in_scope:
+        flags.append("out_of_scope_alternative")
+    if unicode_reasons:
+        flags.append("unicode_ambiguity")
+    if "compound_match" in unicode_reasons:
+        flags.append("compound_match")
+    if overlapping_same:
+        flags.append("overlapping_term")
+    return reasons, flags
+
+
+def _annotate_overlapping_terms(shown_hits: list[dict[str, Any]], candidates: list[dict[str, Any]]) -> None:
+    for first in shown_hits:
+        for second in candidates:
+            if first["term"] == second["term"] or first["start"] >= second["end"] or first["end"] <= second["start"]:
+                continue
+            if second["term"] not in first["overlapping_terms"]:
+                first["overlapping_terms"].append(second["term"])
+                first["ambiguity_reasons"].append(f"overlapping_term:{second['term']}")
+            if "overlapping_term" not in first["flags"]:
+                first["flags"].append("overlapping_term")
+            first["ambiguous"] = True
+
+
+def _paragraph_occurrences(
+    paragraph: ParagraphProfile | ParagraphText,
+    p_idx: int,
+    terms_config: Mapping[str, TermProfile],
+    variants_by_term: dict[str, list[tuple[str, str, list[int] | None, str | None]]],
+    excluded: dict[str, set[tuple[str, int, int, int]]],
+    source_path: str,
+    source_sha256: str | None,
+) -> list[dict[str, Any]]:
+    """Match and locate lexical candidates in one displayed paragraph."""
+    text = paragraph.text
+    paragraph_hash: str | None = None
+    chapter = paragraph.chapter_num if paragraph.chapter_num > 0 else None
+    p_hits: list[dict[str, Any]] = []
+    for term_name, profile in terms_config.items():
+        term_spans: list[tuple[int, int, str]] = []
+        for form, kind, scoped_chapters, scoped_note in variants_by_term[term_name]:
+            for start, end, unicode_reasons in _find_variant_spans(
+                text,
+                form,
+                case_sensitive=profile.case_sensitive,
+                strict=(
+                    profile.strict_boundaries
+                    if profile.strict_boundaries is not None
+                    else profile.case_sensitive
+                ),
+                match_compounds=profile.match_compounds,
+            ):
+                if paragraph_hash is None:
+                    paragraph_hash = paragraph_identity(paragraph)["paragraph_sha256"]
+                if (paragraph_hash, paragraph.start_line, start, end) in excluded[term_name]:
+                    continue
+                overlapping_same = [
+                    existing_form for s, e, existing_form in term_spans if start < e and end > s
+                ]
+                if overlapping_same and any(s <= start and end <= e for s, e, _ in term_spans):
+                    # If enclosed in an already-matched longer variant of the same term, skip.
+                    continue
+                term_spans.append((start, end, form))
+                in_scope = scoped_chapters is None or chapter in scoped_chapters
+                reasons, flags = _match_annotations(unicode_reasons, overlapping_same, in_scope)
+                quote_text = text[start:end]
+                p_hits.append(
+                    {
+                        "term": term_name,
+                        "matched_form": form,
+                        "quote": quote_text,
+                        "variant_kind": kind if in_scope else "out_of_scope_alternative",
+                        "expected_in_chapter": in_scope,
+                        "allowed_chapters": scoped_chapters,
+                        "scoped_note": scoped_note,
+                        "flags": flags,
+                        "ambiguous": bool(reasons),
+                        "ambiguity_reasons": reasons,
+                        "overlapping_terms": [],
+                        "source_path": source_path,
+                        "source_sha256": source_sha256,
+                        "chapter": chapter,
+                        "chapter_num": paragraph.chapter_num,
+                        "chapter_title": paragraph.chapter_title,
+                        "paragraph_index": p_idx,
+                        "paragraph_sha256": paragraph_hash,
+                        "start_line": paragraph.start_line,
+                        "end_line": paragraph.end_line,
+                        "start": start,
+                        "end": end,
+                        "anchor": {
+                            "start_line": paragraph.start_line,
+                            "end_line": paragraph.end_line,
+                            "paragraph_sha256": paragraph_hash,
+                            "start": start,
+                            "end": end,
+                            "quote": quote_text,
+                        },
+                        "dossier_id": profile.dossier_id,
+                        "claim_id": profile.claim_id,
+                    }
+                )
+    return p_hits
+
+
 def derive_manuscript_term_occurrences(
     paragraphs: Sequence[ParagraphProfile | ParagraphText],
     terms_config: Mapping[str, TermProfile],
@@ -335,119 +446,22 @@ def derive_manuscript_term_occurrences(
     # Cross-term overlap detection uses every configured profile even for a scoped response.
     occurrences: list[dict[str, Any]] = []
     for p_idx, paragraph in enumerate(paragraphs):
-        text = paragraph.text
-        if not text:
+        if not paragraph.text:
             continue
-        paragraph_hash: str | None = None
-        chapter = paragraph.chapter_num if paragraph.chapter_num > 0 else None
-        p_hits: list[dict[str, Any]] = []
-        for term_name, profile in terms_config.items():
-            term_spans: list[tuple[int, int, str]] = []
-            for form, kind, scoped_chapters, scoped_note in variants_by_term[term_name]:
-                for start, end, unicode_reasons in _find_variant_spans(
-                    text,
-                    form,
-                    case_sensitive=profile.case_sensitive,
-                    strict=(
-                        profile.strict_boundaries
-                        if profile.strict_boundaries is not None
-                        else profile.case_sensitive
-                    ),
-                    match_compounds=profile.match_compounds,
-                ):
-                    if paragraph_hash is None:
-                        paragraph_hash = paragraph_identity(paragraph)["paragraph_sha256"]
-                    if (paragraph_hash, paragraph.start_line, start, end) in excluded[term_name]:
-                        continue
-                    overlapping_same = [
-                        existing_form for s, e, existing_form in term_spans if start < e and end > s
-                    ]
-                    if overlapping_same and any(s <= start and end <= e for s, e, _ in term_spans):
-                        # If enclosed in an already-matched longer variant of the same term, skip.
-                        continue
-                    term_spans.append((start, end, form))
-                    in_scope = True
-                    effective_kind = kind
-                    if scoped_chapters is not None and (
-                        chapter is None or chapter not in scoped_chapters
-                    ):
-                        in_scope = False
-                        effective_kind = "out_of_scope_alternative"
-                    reasons = list(unicode_reasons)
-                    if overlapping_same:
-                        reasons.append(f"same_term_partial_overlap:{','.join(overlapping_same)}")
-                    flags: list[str] = []
-                    if not in_scope:
-                        flags.append("out_of_scope_alternative")
-                    if unicode_reasons:
-                        flags.append("unicode_ambiguity")
-                    if "compound_match" in unicode_reasons:
-                        flags.append("compound_match")
-                    if overlapping_same:
-                        flags.append("overlapping_term")
-                    quote_text = text[start:end]
-                    p_hits.append(
-                        {
-                            "term": term_name,
-                            "matched_form": form,
-                            "quote": quote_text,
-                            "variant_kind": effective_kind,
-                            "expected_in_chapter": in_scope,
-                            "allowed_chapters": scoped_chapters,
-                            "scoped_note": scoped_note,
-                            "flags": flags,
-                            "ambiguous": bool(reasons),
-                            "ambiguity_reasons": reasons,
-                            "overlapping_terms": [],
-                            "source_path": source_path,
-                            "source_sha256": source_sha256,
-                            "chapter": chapter,
-                            "chapter_num": paragraph.chapter_num,
-                            "chapter_title": paragraph.chapter_title,
-                            "paragraph_index": p_idx,
-                            "paragraph_sha256": paragraph_hash,
-                            "start_line": paragraph.start_line,
-                            "end_line": paragraph.end_line,
-                            "start": start,
-                            "end": end,
-                            "anchor": {
-                                "start_line": paragraph.start_line,
-                                "end_line": paragraph.end_line,
-                                "paragraph_sha256": paragraph_hash,
-                                "start": start,
-                                "end": end,
-                                "quote": quote_text,
-                            },
-                            "dossier_id": profile.dossier_id,
-                            "claim_id": profile.claim_id,
-                        }
-                    )
+        p_hits = _paragraph_occurrences(paragraph, p_idx, terms_config, variants_by_term, excluded,
+                                        source_path, source_sha256)
         shown_hits = [hit for hit in p_hits if hit["term"] in active_terms]
-        if shown_hits:
-            # Check cross-term overlaps within the same paragraph
-            for first in shown_hits:
-                for second in p_hits:
-                    if first["term"] == second["term"]:
-                        continue
-                    if first["start"] < second["end"] and first["end"] > second["start"]:
-                        if second["term"] not in first["overlapping_terms"]:
-                            first["overlapping_terms"].append(second["term"])
-                        reason = f"overlapping_term:{second['term']}"
-                        if reason not in first["ambiguity_reasons"]:
-                            first["ambiguity_reasons"].append(reason)
-                        if "overlapping_term" not in first["flags"]:
-                            first["flags"].append("overlapping_term")
-                        first["ambiguous"] = True
-            shown_hits.sort(
-                key=lambda item: (
-                    item["start"],
-                    item["end"],
-                    item["term"],
-                    item["matched_form"],
-                )
-            )
-            occurrences.extend(shown_hits)
+        _annotate_overlapping_terms(shown_hits, p_hits)
+        shown_hits.sort(key=lambda hit: (hit["start"], hit["end"], hit["term"], hit["matched_form"]))
+        occurrences.extend(shown_hits)
 
+    return _term_report(occurrences, active_terms, source_path, source_sha256, source_state, include_exclusions)
+
+
+def _term_report(occurrences: list[dict[str, Any]], active_terms: Mapping[str, TermProfile],
+                 source_path: str, source_sha256: str | None, source_state: str,
+                 include_exclusions: bool) -> dict[str, Any]:
+    """Group matched spans for the report without re-running lexical analysis."""
     hits_by_term: dict[str, list[dict[str, Any]]] = {name: [] for name in active_terms}
     for hit in occurrences:
         hits_by_term[hit["term"]].append(hit)

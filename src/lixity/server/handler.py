@@ -18,6 +18,7 @@ from secrets import token_hex
 from typing import Any, ClassVar
 from urllib.parse import parse_qs, unquote, urlparse
 
+from ..edition_review import WRITE_ACTIONS as EDITION_REVIEW_WRITE_ACTIONS
 from ..env import slow_request_ms
 from ..io import FileSizeLimitError, FileUtils
 from ..log import diagnostic_scope, log_event
@@ -242,7 +243,7 @@ class LixityServerHandler(
     # research requests. PDF composition and unbound research work remain outside.
     WORKSPACE_MUTATING_ACTIONS: ClassVar[frozenset[str]] = frozenset({
         "manuscript-edit", "manuscript-edit-discard",
-        "settings", "load", "project-create", "project-open", "project-backup", "project-restore", "edition-review",
+        "settings", "load", "project-create", "project-open", "project-backup", "project-restore",
         "research-init",
     })
 
@@ -366,8 +367,11 @@ class LixityServerHandler(
         handler_name = self.GET_ROUTES.get(path)
         if handler_name is not None:
             handler = getattr(self, handler_name)
-            # The PDF handler captures and checks its context around the render.
-            if path.startswith("/api/research/") and path != DOSSIER_PDF_PATH:
+            # These handlers capture and recheck the selected context themselves.
+            request_bound_read = handler_name in {
+                "_handle_research_dossier_pdf", "_handle_manuscript_claim_review", "_handle_manuscript_terms_review",
+            }
+            if path.startswith("/api/research/") and not request_bound_read:
                 tokens = parse_qs(urlparse(self.path).query, keep_blank_values=True).get("research_token")
                 if tokens:
                     with self._workspace_lock:
@@ -698,10 +702,11 @@ class LixityServerHandler(
                                   and any(isinstance(op, dict) and op.get("kind") == "claim_relation"
                                           for op in payload["operations"])))
             dossier_withdrawal = action == "research-dossier" and payload.get("action") == "withdraw"
-            bound_research = action not in {"research-place-search", "research-passage-suggestions"} and action.startswith("research-") and (
+            bound_research = action not in {"research-place-search", "research-passage-suggestions", "research-term-profile-preview"} and action.startswith("research-") and (
                 "research_token" in payload or relation_write or dossier_withdrawal
             )
-            if action in self.WORKSPACE_MUTATING_ACTIONS or bound_research:
+            edition_write = action == "edition-review" and payload.get("action") in EDITION_REVIEW_WRITE_ACTIONS
+            if action in self.WORKSPACE_MUTATING_ACTIONS or bound_research or edition_write:
                 lock_requested = time.monotonic()
                 with self._workspace_lock:
                     self._workspace_wait_ms = round((time.monotonic() - lock_requested) * 1000)

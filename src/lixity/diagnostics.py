@@ -26,6 +26,26 @@ from .status import DEFAULT_PORT
 DOCTOR_SCHEMA = "lixity-doctor/1"
 
 
+def _service_issue(observed: dict[str, Any], installed_digest: str | None) -> dict[str, str] | None:
+    if not observed["ok"]:
+        return {"code": "service-inspection-unavailable", "severity": "error"}
+    if observed["state"] == "busy":
+        code = "service-port-busy"
+    elif observed.get("running") is not True:
+        return None
+    elif (version := observed.get("running_version")) is None:
+        code = "service-version-unavailable"
+    elif version != __version__:
+        code = "service-version-mismatch"
+    elif not installed_digest or not (running_digest := observed.get("running_package_sha256")):
+        code = "service-build-unavailable"
+    elif running_digest != installed_digest:
+        code = "service-build-mismatch"
+    else:
+        return None
+    return {"code": code, "severity": "warning"}
+
+
 def doctor(*, port: int = DEFAULT_PORT, project: str | None = None) -> dict[str, Any]:
     """Compare the imported package, distribution metadata and owned service.
 
@@ -49,20 +69,8 @@ def doctor(*, port: int = DEFAULT_PORT, project: str | None = None) -> dict[str,
 
     observed = service_status(port, include_package=True)
     installed_digest = package_sha256()
-    if not observed["ok"]:
-        issues.append({"code": "service-inspection-unavailable", "severity": "error"})
-    elif observed["state"] == "busy":
-        issues.append({"code": "service-port-busy", "severity": "warning"})
-    elif observed.get("running") is True:
-        if observed.get("running_version") is None:
-            issues.append({"code": "service-version-unavailable", "severity": "warning"})
-        elif observed["running_version"] != __version__:
-            issues.append({"code": "service-version-mismatch", "severity": "warning"})
-        elif installed_digest and observed.get("running_package_sha256"):
-            if observed["running_package_sha256"] != installed_digest:
-                issues.append({"code": "service-build-mismatch", "severity": "warning"})
-        else:
-            issues.append({"code": "service-build-unavailable", "severity": "warning"})
+    if issue := _service_issue(observed, installed_digest):
+        issues.append(issue)
 
     project_fields = {}
     if project is not None:

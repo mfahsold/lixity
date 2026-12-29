@@ -155,11 +155,10 @@ impl ExportRequestSpec {
             }
             ("POST", Some("site-export"), None) => Ok(ExportArtifact::WebsiteZip),
             ("POST", Some("collaboration-share"), None)
-                if self
-                    .payload
-                    .as_ref()
-                    .and_then(|body| body.get("preflight"))
-                    .map_or(true, |value| value.as_bool() == Some(false)) =>
+                if matches!(
+                    self.payload.as_ref().and_then(|body| body.get("preflight")),
+                    None | Some(serde_json::Value::Bool(false))
+                ) =>
             {
                 Ok(ExportArtifact::CollaborationShare)
             }

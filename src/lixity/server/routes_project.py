@@ -100,21 +100,29 @@ class ProjectRoutesMixin(ResponseMixin):
         from ..edition_review import review
         from ..research.repository import ResearchConflictError
 
-        root = self.get_author_project_root()
-        if root is None or not self.source_input:
-            self._error("Open a manuscript edition")
-            return
-        if payload.get("project_token") != project_settings_token(root, self.source_input):
-            self._error("Project settings changed; reopen the comparison", 409)
-            return
+        expected_token = payload.get("project_token")
+        stale_message = "Project settings changed; reopen the comparison"
         try:
-            result = review(root, self.source_input, read_explicit_project_config(root), payload)
+            with self._workspace_lock:
+                root, source = self.get_author_project_root(), self.source_input
+                if root is None or not source:
+                    self._error("Open a manuscript edition")
+                    return
+                if expected_token != project_settings_token(root, source):
+                    self._error(stale_message, 409)
+                    return
+                settings = read_explicit_project_config(root)
+            result = review(root, source, settings, payload)
         except ResearchConflictError as exc:
             self._error(str(exc), 409)
             return
         except (OSError, ValueError, KeyError, TypeError) as exc:
             self._error(str(exc))
             return
+        with self._workspace_lock:
+            if expected_token != project_settings_token(self.get_author_project_root(), self.source_input):
+                self._error(stale_message, 409)
+                return
         self._ok(result)
 
     def _handle_project_backup(self, payload: dict[str, Any]) -> None:

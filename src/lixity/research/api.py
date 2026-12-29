@@ -1756,13 +1756,31 @@ def list_sources_page(
     }
 
 
-def _list_sources(snapshot: Snapshot) -> dict[str, Any]:
-    withdrawn_or_purged = {
+def _withdrawn_or_purged_ids(snapshot: Snapshot) -> set[str]:
+    return {
         record.target_ref.id
         for record in snapshot.records.values()
         if isinstance(record, Tombstone) and record.operation in ("withdraw", "purge")
     }
 
+
+def _latest_visible_sources(snapshot: Snapshot, hidden: set[str]) -> list[tuple[Source, SourceVersion]]:
+    """Select the same active sources for catalogue rows and workspace counts."""
+    latest_by_source: dict[str, SourceVersion] = {}
+    for record in snapshot.records.values():
+        if isinstance(record, SourceVersion) and record.id not in hidden:
+            previous = latest_by_source.get(record.source_ref.id)
+            if previous is None or record.sequence > previous.sequence:
+                latest_by_source[record.source_ref.id] = record
+    return [
+        (source, latest_by_source[source.id])
+        for source in snapshot.records.values()
+        if isinstance(source, Source) and source.id not in hidden and source.id in latest_by_source
+    ]
+
+
+def _list_sources(snapshot: Snapshot) -> dict[str, Any]:
+    hidden = _withdrawn_or_purged_ids(snapshot)
     extraction_to_version = {
         record.id: record.source_version_ref.id
         for record in snapshot.records.values()
@@ -1770,23 +1788,14 @@ def _list_sources(snapshot: Snapshot) -> dict[str, Any]:
     }
 
     passages_per_version: dict[str, int] = {}
-    versions_per_source: dict[str, list[SourceVersion]] = {}
     for record in snapshot.records.values():
-        if isinstance(record, SourceVersion) and record.id not in withdrawn_or_purged:
-            versions_per_source.setdefault(record.source_ref.id, []).append(record)
         if isinstance(record, Passage):
             ver_id = extraction_to_version.get(record.extraction_ref.id)
             if ver_id:
                 passages_per_version[ver_id] = passages_per_version.get(ver_id, 0) + 1
 
     sources_list: list[dict[str, Any]] = []
-    for record in snapshot.records.values():
-        if not isinstance(record, Source) or record.id in withdrawn_or_purged:
-            continue
-        versions = versions_per_source.get(record.id, [])
-        if not versions:
-            continue
-        latest = max(versions, key=lambda v: v.sequence)
+    for record, latest in _latest_visible_sources(snapshot, hidden):
         sources_list.append(
             {
                 "id": record.id,
@@ -2551,6 +2560,25 @@ def _list_decisions(snapshot: Snapshot) -> dict[str, Any]:
     return {
         "schema_version": "research-decisions-local/1",
         "decisions": decisions_list,
+    }
+
+
+def project_status(project: str | Path) -> dict[str, Any]:
+    """Read verified metadata and active counts without preparing catalogue rows."""
+    counts = {"dossier": 0, "claim": 0, "decision": 0}
+    snapshot = Repository(project).snapshot(kinds=frozenset({"source", "source_version", *counts}))
+    hidden = _withdrawn_or_purged_ids(snapshot)
+    for record in snapshot.records.values():
+        if record.kind in counts and record.id not in hidden:
+            counts[record.kind] += 1
+    return {
+        "project_id": snapshot.project.id,
+        "project_title": snapshot.project.title,
+        "project_language": snapshot.project.language,
+        "sources_count": len(_latest_visible_sources(snapshot, hidden)),
+        "dossiers_count": counts["dossier"],
+        "claims_count": counts["claim"],
+        "decisions_count": counts["decision"],
     }
 
 

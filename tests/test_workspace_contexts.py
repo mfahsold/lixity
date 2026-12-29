@@ -353,6 +353,43 @@ def test_registered_translation_opens_under_shared_project(tmp_path):
     assert inspect_project(tmp_path, selected_manuscript=original)["has_errors"] is False
 
 
+def test_edition_review_read_releases_workspace_and_rejects_stale_result(tmp_path, monkeypatch):
+    from lixity import edition_review
+    from lixity.server.pdf_context import project_settings_token
+    from tests.support import make_handler, send
+
+    source = tmp_path / "source.md"
+    source.write_text("## One\n\nThe light is on.")
+    replacement = tmp_path / "replacement.md"
+    replacement.write_text("## Two\n\nThe light is off.")
+    handler = make_handler(tmp_path, source_input=source, _workspace_lock=RLock())
+    entered, release = Event(), Event()
+
+    def delayed_review(root, manuscript, settings, payload):
+        assert manuscript == str(source)
+        entered.set()
+        assert release.wait(5)
+        return {"links": [{"source_title": "The original selection"}]}
+
+    monkeypatch.setattr(edition_review, "review", delayed_review)
+    with LoopbackServer(handler) as server, ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(send, server.port, "/api/edition-review", payload={
+            "action": "list", "project_token": project_settings_token(tmp_path, str(source)),
+        })
+        try:
+            assert entered.wait(5)
+            assert handler._workspace_lock.acquire(timeout=2)
+            try:
+                handler.source_input = str(replacement)
+            finally:
+                handler._workspace_lock.release()
+        finally:
+            release.set()
+        response = future.result(timeout=5)
+        assert response.status == 409
+        assert b"The original selection" not in response.body
+
+
 def test_edition_review_keeps_each_baseline_and_rejects_stale_confirmation(tmp_path):
     import pytest
 

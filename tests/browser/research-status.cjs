@@ -57,6 +57,7 @@ function files(root) {
         const request = route.request(), url = new URL(request.url());
         if (request.method() !== 'GET') { writes.push(url.pathname); await route.abort(); return; }
         if (url.pathname === '/api/research/status') {
+          assert.equal(url.searchParams.get('view'), 'summary');
           if (exampleCounts) {
             const response = await route.fetch();
             const payload = await response.json();

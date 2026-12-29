@@ -171,13 +171,14 @@ def test_passage_context_uses_one_archive_snapshot(manuscript_archive, monkeypat
     original = Repository.snapshot
     reads = 0
 
-    def observed(repository):
+    def observed(repository, *, kinds=None):
         nonlocal reads
         reads += 1
-        return original(repository)
+        assert kinds == {"claim", "dossier", "manuscript_claim_link", "decision", "decision_acknowledgement"}
+        return original(repository, kinds=kinds)
 
     monkeypatch.setattr(Repository, "snapshot", observed)
-    result = api.review_manuscript_links(project, manuscript, include_context=True)
+    result = api.review_manuscript_links(project, manuscript, include_context=True, verify_entire_archive=False)
     assert reads == 1
     assert result["passage_context"]["paragraphs"][0]["groups"][0]["claims"][0]["versions"][0]["pinned"]["title"] == "Room"
 

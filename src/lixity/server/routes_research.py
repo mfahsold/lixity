@@ -602,6 +602,11 @@ class ResearchRoutesMixin(ResponseMixin):
         self._json({"ok": True, **connection_status()})
 
     def _handle_research_status(self) -> None:
+        views = parse_qs(urlparse(getattr(self, "path", "")).query, keep_blank_values=True).get("view")
+        if views is not None and views not in (["summary"], ["detail"]):
+            self._error("Choose one research status view", 400)
+            return
+        read = research_api.project_status if views == ["summary"] else research_api.project_overview
         root = self.get_research_root()
         ocr_diag = research_api.ocr_status()
         if not root or not (root / "research").is_dir():
@@ -620,7 +625,7 @@ class ResearchRoutesMixin(ResponseMixin):
                     "ok": True,
                     "initialized": True,
                     "project_root": str(root),
-                    **research_api.project_overview(root),
+                    **read(root),
                     "ocr": ocr_diag,
                 }
             )
