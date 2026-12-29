@@ -10,13 +10,14 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Mapping, Sequence
+from pathlib import PurePosixPath
 from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 
 from .pipeline import paragraph_identity
 from .project_metadata import validate_metadata_text
-from .research.models import Identifier
+from .research.models import Digest, Identifier
 from .style_profile import ParagraphProfile, ParagraphText
 
 TERMS_SCOPE = (
@@ -66,6 +67,26 @@ class ScopedTermAlternative(BaseModel):
         return cleaned or None
 
 
+class TermExclusion(BaseModel):
+    """Suppress one exact hit without retaining the manuscript quote."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    source_path: Annotated[str, Field(min_length=1, max_length=2000)]
+    paragraph_sha256: Digest
+    start_line: Annotated[int, Field(ge=1)]
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(gt=0)]
+
+    @model_validator(mode="after")
+    def valid_location(self) -> TermExclusion:
+        path = PurePosixPath(self.source_path)
+        if (not path.parts or path.is_absolute() or ".." in path.parts or "\\" in self.source_path
+                or path.as_posix() != self.source_path or any(ord(char) < 32 for char in self.source_path)
+                or self.end <= self.start):
+            raise ValueError("Term exclusion must identify a project-relative manuscript and a valid span")
+        return self
+
+
 class TermProfile(BaseModel):
     """Explicit author-chosen term or prop profile with aliases and chapter-scoped forms."""
 
@@ -79,6 +100,7 @@ class TermProfile(BaseModel):
         default_factory=list,
         description="Chapter-scoped alternative forms; hits outside their chapters are flagged for review.",
     )
+    exclusions: list[TermExclusion] = Field(default_factory=list, max_length=100)
     case_sensitive: bool = False
     # When true, hyphens (and other intra-word connectors) are treated as part
     # of a word for boundary checks, so a short term such as "RM" no longer
@@ -280,6 +302,7 @@ def derive_manuscript_term_occurrences(
     source_state: str = "available",
     selected_term: str | None = None,
     selected_dossier: str | None = None,
+    include_exclusions: bool = False,
 ) -> dict[str, Any]:
     """Derive source-bound candidate occurrences of configured terms across displayed paragraphs."""
     if selected_term is not None and selected_dossier is not None:
@@ -306,6 +329,9 @@ def derive_manuscript_term_occurrences(
         # The longest form wins over an enclosed match for the same term.
         variants_by_term[term_name] = sorted(variants, key=lambda item: (-len(item[0]), item[0]))
 
+    excluded = {name: {(item.paragraph_sha256, item.start_line, item.start, item.end)
+                        for item in profile.exclusions if item.source_path == source_path}
+                for name, profile in terms_config.items()}
     # Cross-term overlap detection uses every configured profile even for a scoped response.
     occurrences: list[dict[str, Any]] = []
     for p_idx, paragraph in enumerate(paragraphs):
@@ -329,6 +355,10 @@ def derive_manuscript_term_occurrences(
                     ),
                     match_compounds=profile.match_compounds,
                 ):
+                    if paragraph_hash is None:
+                        paragraph_hash = paragraph_identity(paragraph)["paragraph_sha256"]
+                    if (paragraph_hash, paragraph.start_line, start, end) in excluded[term_name]:
+                        continue
                     overlapping_same = [
                         existing_form for s, e, existing_form in term_spans if start < e and end > s
                     ]
@@ -356,8 +386,6 @@ def derive_manuscript_term_occurrences(
                     if overlapping_same:
                         flags.append("overlapping_term")
                     quote_text = text[start:end]
-                    if paragraph_hash is None:
-                        paragraph_hash = paragraph_identity(paragraph)["paragraph_sha256"]
                     p_hits.append(
                         {
                             "term": term_name,
@@ -436,6 +464,7 @@ def derive_manuscript_term_occurrences(
                 "scoped_alternatives": [
                     alt.model_dump(mode="json") for alt in profile.scoped_alternatives
                 ],
+                **({"exclusions": [item.model_dump() for item in profile.exclusions]} if include_exclusions and profile.exclusions else {}),
                 "case_sensitive": profile.case_sensitive,
                 "strict_boundaries": profile.strict_boundaries,
                 "match_compounds": profile.match_compounds,

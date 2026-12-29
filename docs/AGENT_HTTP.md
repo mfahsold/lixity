@@ -652,6 +652,11 @@ manuscript and does not run a successful dashboard refresh.
   including overlap evidence on their occurrences. Current dossier details
   expose `linked_terms_state` as `available`, `none` or `unavailable` where the
   active manuscript is in scope. `unavailable` means configuration failed to load.
+- `POST /api/research-term-profile-preview`: preview one unsaved term profile
+  with `research_token`, `project_token`, `term` and `profile`. The
+  `research-term-profile-preview/1` response reports added, removed and retained
+  matches and ambiguity counts on one manuscript snapshot. Each group shows up
+  to 100 matches and its full count. This action writes no settings or records.
 - `GET /api/research/claims`: the [`research-claims-local/2` list](AGENTS.md#51-research-api-lixityresearchapi)
   includes coherent `project_id` and `snapshot` regardless of token use.
   `?claim_id=...` returns linked evidence and citations.

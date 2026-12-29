@@ -24,12 +24,12 @@ sources = []
 for name, text in [('Alpha', 'The archive garden contains amber lanterns.'), ('Beta', 'The keeper walks beside the quiet river.')]:
     source = base / (name + '.txt'); source.write_text(text, encoding='utf-8')
     sources.append(api.ingest(project, source, title=name + ' source', allow_retention=True)['source_id'])
-claim = api.create_claim(project, title='Synthetic claim', statement='The garden contains lanterns.')['claim_id']
 manuscript = project / 'manuscript' / 'draft.md'; manuscript.parent.mkdir()
 paragraph = 'The archive keeper walks beside the garden and the quiet river.\\n'
 manuscript.write_text('## Synthetic chapter\\n\\n' + paragraph + '\\n## The bridge\\n\\nRain fell on the planks.\\n'
     '\\n## The landing\\n\\nThe boat waited.\\n\\n' + paragraph, encoding='utf-8')
-dossier = api.create_dossier(project, title='Synthetic term dossier', body='## Notes\\n\\nA note about the river.')['dossier_id']
+dossier = api.create_dossier(project, title='Synthetic term dossier', body='## Notes\\n\\nA note about the river.\\n\\n> The boat waited.')['dossier_id']
+claim = api.create_claim(project, title='Synthetic claim', statement='The garden contains lanterns.', dossier_id=dossier)['claim_id']
 (project / 'lixity.toml').write_text(
     '[terms."quiet river"]\\naliases = ["archive keeper"]\\ndossier_id = ' + json.dumps(dossier)
     + '\\nclaim_id = ' + json.dumps(claim)
@@ -57,7 +57,7 @@ server.serve_forever()
         if (request.method() !== 'POST') return;
         const endpoint = new URL(request.url()).pathname;
         if (endpoint === '/api/research-compare') comparisons.push(request.postDataJSON());
-        else if (!['/api/research-search'].includes(endpoint)) writes.push(endpoint);
+        else if (!['/api/research-search', '/api/research-term-profile-preview'].includes(endpoint)) writes.push(endpoint);
       });
       await page.goto(server.fixture.url);
       await page.locator('[data-view=research]').click();
@@ -375,6 +375,21 @@ print(json.dumps(api.ingest(project, source, source_id=sys.argv[2], allow_retent
         await page.setViewportSize({width, height:950});
         await dossierField.screenshot({path:path.join(artifacts, 'term-dossier-320.png')});
         await expect(page.locator('#r-term-chips').getByRole('button', {name:'quiet river', exact:true})).toBeVisible();
+        await page.locator('#r-term-name').fill('archive keeper');
+        const previewed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/research-term-profile-preview');
+        await page.locator('#r-term-preview-btn').click();
+        assert.equal((await previewed).status(), 200);
+        const preview = page.locator('#r-term-preview');
+        await expect(preview).toContainText('Added matches · 2');
+        await expect(preview).toContainText('archive keeper');
+        await preview.getByRole('button', {name:'Exclude match'}).first().click();
+        await expect(preview).toContainText('Added matches · 1');
+        await expect(page.locator('#r-term-exclusions').getByRole('button', {name:/Restore match/})).toBeVisible();
+        await page.locator('#r-term-exclusions').getByRole('button', {name:/Restore match/}).click();
+        await expect(preview).toBeHidden();
+        assert.deepEqual(writes, [], 'Preview must not persist a profile');
+        await page.locator('#r-term-name').fill('');
+        await expect(preview).toBeHidden();
         async function writeTerm() {
           const token = await page.locator('#settings-form').getAttribute('data-project-token');
           const manuscriptToken = await page.locator('body').getAttribute('data-manuscript-project-token');
@@ -470,6 +485,21 @@ print(json.dumps(api.ingest(project, source, source_id=sys.argv[2], allow_retent
         assert.equal(unlinked['walks beside'].dossier_id, null);
         assert.equal(unlinked['quiet river'].dossier_id, server.fixture.dossier);
         assert.deepEqual(writes, ['/api/settings', '/api/settings', '/api/settings', '/api/settings']);
+        const scan = page.locator('[data-scan-dossier-quotes]').first();
+        await scan.locator('..').getByText('Anchor existing dossier quotes', {exact:true}).click();
+        await scan.click();
+        const quotes = page.locator('[data-dossier-quote-results]').first();
+        await quotes.getByText('The boat waited.', {exact:true}).click();
+        await quotes.getByRole('button', {name:'Link this match'}).click();
+        const anchorDialog = page.locator('#manuscript-link-dialog');
+        await expect(anchorDialog.locator('blockquote')).toHaveText('The boat waited.');
+        await expect(anchorDialog.locator('select option')).toHaveCount(2);
+        await anchorDialog.locator('select').selectOption(server.fixture.claim);
+        await anchorDialog.locator('#manuscript-link-retain').check();
+        const linked = page.waitForResponse(response => new URL(response.url()).pathname === '/api/research-manuscript-link');
+        await anchorDialog.locator('#manuscript-link-save').click();
+        assert.equal((await linked).status(), 200);
+        await expect(anchorDialog).toBeHidden();
       }
       // A surface teardown can replace the document while its observer is queued.
       await page.evaluate(() => {

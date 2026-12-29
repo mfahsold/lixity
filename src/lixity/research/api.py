@@ -2001,9 +2001,8 @@ def create_claim(
 
 def list_claims(project: str | Path, *, dossier_id: str | None = None) -> dict[str, Any]:
     """Return claims and their selection context from one accepted snapshot."""
-    return _list_claims(
-        Repository(project).snapshot(kinds=frozenset({"claim"})), dossier_id=dossier_id
-    )
+    kinds = {"claim", "evidence_link"} if dossier_id else {"claim"}
+    return _list_claims(Repository(project).snapshot(kinds=frozenset(kinds)), dossier_id=dossier_id)
 
 
 def _list_claims(snapshot: Snapshot, *, dossier_id: str | None = None) -> dict[str, Any]:
@@ -2012,6 +2011,14 @@ def _list_claims(snapshot: Snapshot, *, dossier_id: str | None = None) -> dict[s
         for record in snapshot.records.values()
         if isinstance(record, Tombstone) and record.operation in ("withdraw", "purge")
     }
+
+    source_support: dict[tuple[str, int], int] = {}
+    if dossier_id:
+        for record in snapshot.records.values():
+            if (isinstance(record, EvidenceLink) and record.relation == "supports"
+                    and record.id not in withdrawn_or_purged and record.passage_ref.id not in withdrawn_or_purged):
+                key = (record.claim_ref.id, record.claim_ref.revision)
+                source_support[key] = source_support.get(key, 0) + 1
 
     claims_list: list[dict[str, Any]] = []
     for record in snapshot.records.values():
@@ -2033,6 +2040,7 @@ def _list_claims(snapshot: Snapshot, *, dossier_id: str | None = None) -> dict[s
                 },
                 "dossier_id": record.dossier_ref.id if record.dossier_ref else None,
                 "dossier_revision": record.dossier_ref.revision if record.dossier_ref else None,
+                **({"source_support_links": source_support.get((record.id, record.revision), 0)} if dossier_id else {}),
                 "tags": record.tags,
                 "created_at": record.created_at,
                 "created_by": record.created_by,

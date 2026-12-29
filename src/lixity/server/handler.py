@@ -202,6 +202,7 @@ class LixityServerHandler(
         "project-backup": "_handle_project_backup",
         "project-restore": "_handle_project_restore",
         "edition-review": "_handle_edition_review",
+        "research-term-profile-preview": "_handle_term_profile_preview",
         "research-init": "_handle_research_init",
         "research-ingest": "_handle_research_ingest",
         "research-image-ingest": "_handle_research_image_ingest",

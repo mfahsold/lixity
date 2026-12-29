@@ -1006,7 +1006,11 @@ class _ResearchPanel:
             f'<button type="button" class="ctl ctl-sm" id="r-term-add-variant">{L("manuscript_terms_variant_add")}</button>'
             '</div></section>'
         )
+        parts.append('<div id="r-term-exclusions" class="ctl-group" hidden></div>')
         parts.append('<div class="row">')
+        parts.append(
+            f'<button type="button" class="ctl" id="r-term-preview-btn">{L("manuscript_terms_preview")}</button>'
+        )
         parts.append(
             f'<button type="button" class="ctl primary" id="r-term-save-btn">{L("manuscript_terms_save")}</button>'
         )
@@ -1015,6 +1019,7 @@ class _ResearchPanel:
         )
         parts.append("</div>")
         parts.append(status_banner("r-term-status"))
+        parts.append('<div id="r-term-preview" class="ctl-group" hidden></div>')
         parts.append("</div></details>")
         parts.append(
             '<button type="button" class="ctl ctl-sm mb-2" id="r-terms-refresh" aria-controls="research-manuscript-terms" '

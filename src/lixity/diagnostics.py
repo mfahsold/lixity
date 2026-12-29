@@ -51,6 +51,8 @@ def doctor(*, port: int = DEFAULT_PORT, project: str | None = None) -> dict[str,
     installed_digest = package_sha256()
     if not observed["ok"]:
         issues.append({"code": "service-inspection-unavailable", "severity": "error"})
+    elif observed["state"] == "busy":
+        issues.append({"code": "service-port-busy", "severity": "warning"})
     elif observed.get("running") is True:
         if observed.get("running_version") is None:
             issues.append({"code": "service-version-unavailable", "severity": "warning"})

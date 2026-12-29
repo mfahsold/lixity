@@ -349,6 +349,8 @@ def save_term_profile(
             "strict_boundaries": strict_boundaries,
             "match_compounds": match_compounds,
         }
+        if term in terms_map and terms_map[term].get("exclusions"):
+            candidate_entry["exclusions"] = terms_map[term]["exclusions"]
         if dossier_id:
             candidate_entry["dossier_id"] = dossier_id
         if claim_id:

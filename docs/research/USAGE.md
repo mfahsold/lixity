@@ -869,6 +869,23 @@ the association. **Configured term occurrences** in that dossier shows
 matches from the current manuscript and links to verified paragraphs.
 The CLI uses `--dossier-id DOSSIER_ID` for the same project setting.
 
+Use **Anchor existing dossier quotes** in a dossier to compare its Markdown
+blockquotes and typographically quoted text with the open manuscript edition.
+The list shows exact single-paragraph candidates and their line context.
+Choose a match and an existing claim from the same dossier, then confirm
+retention in the manuscript-link dialog. The scan does not change dossier
+text or create links. Supporting source links are counted separately from
+manuscript links, against the displayed claim revision.
+
+In the term manager, use **Preview changes** before saving. The added, removed
+and retained lists compare the saved and draft profiles against the same
+manuscript snapshot. Use **Exclude match** to omit a single span. Save the
+profile to keep the exclusion, or choose **Restore match** to remove it. An
+exclusion applies only at the recorded manuscript path, line and span when the
+paragraph fingerprint matches. When changes move or edit that paragraph, review
+the match again. The profile stores the fingerprint and position without the
+quoted words.
+
 In the workspace, add chapter-specific variants one at a time. Each variant
 has its own wording, chapter list and note. Open the chapter picker to select
 existing chapters. You can also enter planned chapter numbers in the field.

@@ -213,13 +213,16 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
                     scopes[key + "_reviewed_end"] = anchor["end"]
                 scopes[key + "_reviewed_paragraph"] = anchor["number"]
             resolved.append(passage if anchor else chapter)
-        state = "unresolved"
-        if all(resolved):
-            state = "reviewed"
-            for key, item in zip(("source", "target"), resolved, strict=True):
-                if item and item["digest"] != row[key].get("passage", row[key])["digest"]:
-                    state = key + "_changed"
-                    break
+        changed = [
+            key for key, item in zip(("source", "target"), resolved, strict=True)
+            if item is not None and item["digest"] != row[key].get("passage", row[key])["digest"]
+        ]
+        if not all(resolved):
+            state = "unresolved"
+        elif len(changed) == 2:
+            state = "both_changed"
+        else:
+            state = changed[0] + "_changed" if changed else "reviewed"
         links.append({"id": index, "source": original and original["number"], "target": translation and translation["number"],
                       "source_title": row["source"]["title"], "target_title": row["target"]["title"], "state": state, **scopes})
         if request["action"] == "reader_passage_links" and state != "unresolved":
@@ -233,11 +236,11 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
                     and first <= paragraph <= last and source_passage and target_passage):
                 comparisons.append({"id": index, "state": state, "previous": row["body"],
                                     "original": source_passage["body"], "translation": target_passage["body"], **scopes})
-        if request["action"] == "reader_links" and state in ("source_changed", "target_changed"):
+        if request["action"] == "reader_links" and state not in ("reviewed", "unresolved"):
             side = request["side"]
             chapter = original if side == "source" else translation
             if chapter and (number := scopes.get(side + "_paragraph")):
-                if side == "source" and state == "source_changed":
+                if side == "source" and side in changed:
                     limit = scopes.get("source_end") or number
                     for old, current_passage in zip(row["body"].split("\n\n"), chapter["passages"][number - 1:limit], strict=False):
                         if old != current_passage["body"]:

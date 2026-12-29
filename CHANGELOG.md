@@ -5,6 +5,12 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Show when both editions changed since the last confirmed review.
+- Preview how an edited term profile adds, removes or retains manuscript matches before saving. Exclude individual matches and restore them from the term manager.
+- Find exact manuscript matches for existing dossier quotes and confirm a link to a claim.
+- Show supporting source links alongside manuscript quotations in dossier claims.
+- Flag an occupied port in `doctor` when no managed Lixity service could be verified.
+
 - Enable the optional Rust review pilot in Project Settings. Prepare a share for
   the selected chapters in the existing export dialog and open the configured
   review portal. Reviewers can submit proposals tied to the shared revision.

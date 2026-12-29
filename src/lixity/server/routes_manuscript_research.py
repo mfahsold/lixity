@@ -103,11 +103,30 @@ class ManuscriptResearchRoutesMixin(ResearchRoutesMixin):
                 root, source, settings = self._manuscript_context(query["project_token"])
                 result = research_api.review_manuscript_terms(
                     root, source, term=query.get("term"), dossier_id=query.get("dossier_id"),
-                    language=self.language, project_config=settings,
+                    language=self.language, project_config=settings, include_exclusions=True,
                 )
                 self._ok(result)
             except ResearchConflictError as exc:
                 self._error(str(exc), 409, error_code="stale-context")
+            except (ResearchError, OSError, ValueError, TypeError, UserWarning) as exc:
+                self._error(str(exc), 400)
+
+    def _handle_term_profile_preview(self, payload: dict[str, Any]) -> None:
+        term = payload.get("term")
+        draft = payload.get("profile")
+        if (set(payload) != {"research_token", "project_token", "term", "profile"}
+                or not isinstance(term, str) or not term.strip() or not isinstance(draft, dict)):
+            self._error("Choose one term and a draft profile", 400)
+            return
+        with self._workspace_lock:
+            context = self._claim_write_context(payload)
+            if context is None:
+                return
+            root, source, settings = context
+            try:
+                self._ok(research_api.review_manuscript_terms(
+                    root, source, term=term, draft_profile=draft, language=self.language, project_config=settings,
+                ))
             except (ResearchError, OSError, ValueError, TypeError, UserWarning) as exc:
                 self._error(str(exc), 400)
 

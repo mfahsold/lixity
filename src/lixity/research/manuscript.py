@@ -428,6 +428,7 @@ def manuscript_terms_data(
     source_state: str = "available",
     selected_term: str | None = None,
     selected_dossier: str | None = None,
+    include_exclusions: bool = False,
 ) -> dict[str, Any]:
     """Derive source-bound term and prop occurrences from displayed paragraphs (read-only)."""
     from ..terms import derive_manuscript_term_occurrences, parse_terms
@@ -444,6 +445,7 @@ def manuscript_terms_data(
             source_state=source_state,
             selected_term=selected_term,
             selected_dossier=selected_dossier,
+            include_exclusions=include_exclusions,
         )
     except (ValidationError, ValueError) as exc:
         raise ResearchError(f"Invalid term configuration: {exc}") from exc
@@ -466,6 +468,8 @@ def review_manuscript_terms(
     expected_project_id: str | None = None,
     language: str | None = None,
     project_config: Mapping[str, Any] | None = None,
+    draft_profile: dict[str, Any] | None = None,
+    include_exclusions: bool = False,
 ) -> dict[str, Any]:
     """Derive source-bound candidate occurrences of configured terms without writing."""
     from ..config import read_explicit_project_config
@@ -491,6 +495,11 @@ def review_manuscript_terms(
         state = "missing"
     except (OSError, UnicodeError):
         state, source_sha256 = "unreadable", None
+    if draft_profile is not None:
+        if state != "available" or term is None or dossier_id is not None:
+            raise ResearchError("Choose a term and an available manuscript")
+        return _preview_term_profile(snapshot, paragraphs, relative, source_sha256, effective_config.get("terms"),
+                                     term, draft_profile)
     return manuscript_terms_data(
         snapshot,
         source_path=relative,
@@ -500,7 +509,44 @@ def review_manuscript_terms(
         source_state=state,
         selected_term=term,
         selected_dossier=dossier_id,
+        include_exclusions=include_exclusions,
     )
+
+
+def _preview_term_profile(snapshot: Snapshot, paragraphs: Sequence[ParagraphProfile | ParagraphText],
+                          source_path: str, source_sha256: str | None, raw: Any,
+                          term: str, draft: dict[str, Any]) -> dict[str, Any]:
+    """Compare the saved and proposed profiles against one manuscript snapshot."""
+    from ..terms import parse_terms
+
+    saved = parse_terms(raw)
+    candidate = {name: profile.model_dump(mode="json") for name, profile in saved.items()}
+    candidate[term] = draft
+    options: dict[str, Any] = {
+        "source_path": source_path, "source_sha256": source_sha256, "paragraphs": paragraphs, "selected_term": term,
+    }
+    previous = manuscript_terms_data(snapshot, terms=raw, **options)["occurrences"] if term in saved else []
+    proposed = manuscript_terms_data(snapshot, terms=candidate, **options)["occurrences"]
+
+    def index(rows: list[dict[str, Any]]) -> dict[tuple[int, int, int], dict[str, Any]]:
+        return {(row["paragraph_index"], row["start"], row["end"]):
+                {key: row[key] for key in ("chapter", "chapter_title", "start_line", "quote", "ambiguous")} |
+                {"exclusion": {key: row[key] for key in ("source_path", "paragraph_sha256", "start_line", "start", "end")}}
+                for row in rows}
+
+    before, after = index(previous), index(proposed)
+    groups = {
+        "added": [after[key] for key in after if key not in before],
+        "removed": [before[key] for key in before if key not in after],
+        "retained": [after[key] for key in after if key in before],
+    }
+    return {
+        "schema_version": "research-term-profile-preview/1",
+        "source_sha256": source_sha256,
+        "groups": {name: {"count": len(rows), "hits": rows[:100]} for name, rows in groups.items()},
+        "ambiguous_before": sum(row["ambiguous"] for row in before.values()),
+        "ambiguous_after": sum(row["ambiguous"] for row in after.values()),
+    }
 
 
 def dossier_manuscript_evidence(

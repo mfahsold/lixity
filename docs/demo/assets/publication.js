@@ -7154,6 +7154,11 @@ function researchDossierDetailHtml(detail, readOnly, options) {
         escapeHtml(uiLabel("research_dossier_linked_terms_unavailable")) + '</p>';
     }
   }
+  var quoteReview = currentManuscript && !readOnly && window.LixityManuscriptLinks?.mountDossierQuotes ?
+    '<details class="research-details"><summary>' + escapeHtml(uiLabel("research_dossier_quote_review")) + '</summary>' +
+    '<p class="ctl-note">' + escapeHtml(uiLabel("research_dossier_quote_scope")) + '</p>' +
+    '<button type="button" class="ctl" data-scan-dossier-quotes>' + escapeHtml(uiLabel("research_dossier_quote_scan")) +
+    '</button><div class="ctl-group" data-dossier-quote-results aria-live="polite"></div></details>' : "";
   var markup = '<div class="research-dossier-folder"><p class="ctl-note">' +
     escapeHtml(researchDossierOriginLabel(detail.origin)) + '</p>' + reviewAlert +
     (dossierActions ? '<div class="ctl-group research-dossier-toolbar"><div class="row">' +
@@ -7162,7 +7167,7 @@ function researchDossierDetailHtml(detail, readOnly, options) {
     (currentManuscript && detail.character_analysis_available === true ? window.LixityDossierCharacter?.html() || "" : "") +
     termEvidence +
     '<section class="research-folder-notes"><h4>' + escapeHtml(uiLabel("research_dossier_saved_body")) + '</h4>' +
-    bodyHtml +
+    bodyHtml + quoteReview +
     (window.LixityDossierGeography ? window.LixityDossierGeography.html(detail.geography, detail.geography_summary) : "") + '</section>' +
     (!options.recordView && researchContextToken() ? '<section class="research-dossier-claims"><h4>' +
       escapeHtml(uiLabel("research_dossier_claims")) + '</h4><p class="ctl-note">' +
@@ -7279,6 +7284,7 @@ async function enhanceResearchDossierClaims(host, detail, stillCurrent, onTextAs
       context.projectId === researchSelectionProjectId && context.token === researchContextToken() &&
       detail.project_id === researchSelectionProjectId && (!stillCurrent || stillCurrent());
   };
+  window.LixityManuscriptLinks?.mountDossierQuotes?.(host, detail, reading.current);
   if (window.LixityDossierCharacter) window.LixityDossierCharacter.mount(host, detail, reading);
   if (window.LixityDossierTerms) window.LixityDossierTerms.mount(host, detail, reading);
   var slot = host.querySelector(".research-dossier-claims");
@@ -7327,6 +7333,9 @@ async function enhanceResearchDossierClaims(host, detail, stillCurrent, onTextAs
         '" data-manuscript-links-claim="' + escapeHtml(claim.id) + '" data-manuscript-links-dossier="' + escapeHtml(detail.id) + '">' + usageText + '</button>' :
         '<span data-manuscript-link-count="' + linked.length + '">' + usageText + '</span>') + '</p>' :
       '<p class="ctl-note">' + escapeHtml(uiLabel("research_manuscript_quote_unavailable")) + '</p>';
+    if (Number.isSafeInteger(claim.source_support_links) && claim.source_support_links >= 0)
+      usage += '<p class="ctl-note">' + escapeHtml(uiLabel("research_claim_source_support") + " · " +
+        claim.source_support_links) + '</p>';
     if (linked.some(function(link) { return link.claim_changed || link.claim_withdrawn; }))
       usage += '<p class="ctl-note" data-dossier-text-association>' + escapeHtml(uiLabel("research_manuscript_quote_review")) + '</p>';
     if (linked.some(function(link) { return link.dossier_revision !== detail.revision; }))

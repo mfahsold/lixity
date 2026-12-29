@@ -175,7 +175,10 @@
       var reason = stale ? label("manuscript_link_stale") : bridge.errorText(claims.message ? claims : report);
       clearReview(reason, stale); unavailable(reason, stale); return;
     }
-    draft.claims = claims.claims.filter(function(claim) { return claim.id && Number.isInteger(claim.revision) && claim.revision > 0; });
+    draft.claims = claims.claims.filter(function(claim) {
+      return claim.id && Number.isInteger(claim.revision) && claim.revision > 0 &&
+        (!draft.dossierId || claim.dossier_id === draft.dossierId);
+    });
     draft.projectId = claims.project_id; draft.snapshot = claims.snapshot;
     if (filterInput) filterInput.hidden = draft.claims.length <= 6;
     fillPicker();
@@ -186,6 +189,64 @@
     }
     ++reviewSerial; applyReview(report, value.context); updateSave();
   }
+  bridge.mountDossierQuotes = function(host, detail, current) {
+    var scan = host.querySelector("[data-scan-dossier-quotes]");
+    if (!canWrite || !scan || typeof detail.body !== "string") return;
+    var results = host.querySelector("[data-dossier-quote-results]");
+    scan.onclick = function() {
+      if (!current()) return;
+      var value = context();
+      var quotes = new Set();
+      for (var match of detail.body.matchAll(/^> +(.+)$/gm)) quotes.add(match[1].trim());
+      for (var match of detail.body.matchAll(/„([^“\n]+)“|“([^”\n]+)”|«([^»\n]+)»/g)) {
+        quotes.add((match[1] || match[2] || match[3]).trim());
+      }
+      var texts = Array.from(quotes).filter(function(quote) {return quote.length >= 8 && quote.length <= 1000;});
+      var groups = texts.slice(0, 40).map(function(quote) { return {quote:quote, hits:[]}; });
+      getPanelIndex().forEach(function(panels) {
+        if (panels.length !== 1) return;
+        var panel = panels[0], text = bridge.text(panel);
+        if (!text || !/^[a-f0-9]{64}$/.test(panel.dataset.paragraphSha256 || "")) return;
+        groups.forEach(function(group) {
+          for (var found = text.indexOf(group.quote); found !== -1 && group.hits.length < 6;
+               found = text.indexOf(group.quote, found + group.quote.length)) {
+            var start = Array.from(text.slice(0, found)).length;
+            group.hits.push({panel:panel, anchor: {
+              start_line:Number(panel.dataset.start), end_line:Number(panel.dataset.end),
+              paragraph_sha256:panel.dataset.paragraphSha256, start:start,
+              end:start + Array.from(group.quote).length, quote:group.quote
+            }, contextText:text.slice(Math.max(0, found - 35), found + group.quote.length + 35)});
+          }
+        });
+      });
+      var nodes = groups.map(function(group) {
+        var row = element("details", "", "research-details");
+        row.append(element("summary", group.quote));
+        if (!group.hits.length) row.append(element("p", label("research_dossier_quote_no_match"), "ctl-note"));
+        group.hits.slice(0, 5).forEach(function(hit) {
+          var line = element("p", hit.anchor.start_line + " · " + hit.contextText, "ctl-note");
+          var button = element("button", label("research_dossier_quote_link"), "ctl ctl-sm");
+          var feedback = element("span", "", "ctl-note");
+          feedback.setAttribute("role", "status");
+          button.type = "button";
+          button.addEventListener("click", function() {
+            if (!current() || !live(value) || !hit.panel.isConnected ||
+                !matchesExactPanel(hit.panel, hit.anchor, hit.anchor.start_line, hit.anchor.end_line)) {
+              feedback.textContent = label("manuscript_link_stale");
+              return;
+            }
+            open({...hit, context:value, dossierId:detail.id, feedback:feedback});
+          });
+          row.append(line, button, feedback);
+        });
+        if (group.hits.length > 5) row.append(element("p", label("research_dossier_quote_limit"), "ctl-note"));
+        return row;
+      });
+      if (!nodes.length) nodes.push(element("p", label("research_dossier_quote_none"), "ctl-note"));
+      if (texts.length > 40) nodes.push(element("p", label("research_dossier_quote_limit"), "ctl-note"));
+      results.replaceChildren(...nodes);
+    };
+  };
   async function saveDraft() {
     updateSave(); if (save.disabled) return;
     var submitted = draft, request = serial;
@@ -222,7 +283,7 @@
       unavailable(bridge.errorText(response)); return;
     }
     dialog.close();
-    var feedback = submitted.panel.querySelector(".manuscript-link-feedback");
+    var feedback = submitted.feedback || submitted.panel.querySelector(".manuscript-link-feedback");
     if (feedback) feedback.textContent = label("manuscript_link_saved");
     loadReview();
   }
@@ -1205,6 +1266,7 @@
         var selected = termChapterNumbers(scope.value);
         if (!selected) { scope.reportValidity(); return; }
         selected = selected.includes(number) ? selected.filter(function(value) { return value !== number; }) : selected.concat(number);
+        clearTermPreview();
         scope.value = selected.sort(function(a, b) { return a - b; }).join(", ");
         syncChapters();
       });
@@ -1220,6 +1282,7 @@
     var actions = element("div", "", "row"), remove = element("button", label("manuscript_terms_variant_remove"), "ctl ctl-sm");
     remove.type = "button";
     remove.addEventListener("click", function() {
+      clearTermPreview();
       var neighbor = row.nextElementSibling || row.previousElementSibling;
       row.remove();
       removedTermVariants = true;
@@ -1252,6 +1315,7 @@
     return variants.length || removedTermVariants ? variants : undefined;
   }
   if (canWrite && addTermVariant) addTermVariant.addEventListener("click", function() {
+    clearTermPreview();
     var form = appendTermVariant();
     labelTermVariants();
     form.focus();
@@ -1278,6 +1342,7 @@
       var newBtn = element("button", "+ " + label("manuscript_terms_new"), "ctl");
       newBtn.type = "button";
       newBtn.addEventListener("click", function() {
+        clearTermPreview();
         var n = document.getElementById("r-term-name"); if (n) n.value = "";
         var a = document.getElementById("r-term-aliases"); if (a) a.value = "";
         var c = document.getElementById("r-term-case"); if (c) c.checked = false;
@@ -1285,6 +1350,7 @@
         var cp = document.getElementById("r-term-compounds"); if (cp) cp.checked = false;
         selectTermDossier("");
         setTermVariants();
+        setTermExclusions();
       });
       chipsContainer.appendChild(newBtn);
       ((termsReport && termsReport.terms) || []).forEach(function(item) {
@@ -1292,6 +1358,7 @@
         chip.type = "button";
         chip.title = (item.aliases || []).join(", ");
         chip.addEventListener("click", function() {
+          clearTermPreview();
           var n = document.getElementById("r-term-name"); if (n) n.value = item.term;
           var a = document.getElementById("r-term-aliases"); if (a) a.value = (item.aliases || []).join(", ");
           var c = document.getElementById("r-term-case"); if (c) c.checked = Boolean(item.case_sensitive);
@@ -1301,6 +1368,7 @@
           if (cp) cp.checked = Boolean(item.match_compounds);
           selectTermDossier(item.dossier_id);
           setTermVariants(item.scoped_alternatives);
+          setTermExclusions(item.exclusions);
         });
         chipsContainer.appendChild(chip);
       });
@@ -1319,11 +1387,78 @@
     return Object.assign({}, previous, {
       aliases: change.aliases === aliases.join(", ") ? aliases : change.aliases.split(",").map(function(alias) { return alias.trim(); }).filter(Boolean),
       scoped_alternatives: change.scopedAlternatives ?? previous.scoped_alternatives ?? [],
+      exclusions: change.exclusions,
       case_sensitive: change.caseSensitive,
       strict_boundaries: previous.strict_boundaries != null || change.strict !== change.caseSensitive ? change.strict : null,
       match_compounds: change.matchCompounds,
       ...(change.dossierId === undefined ? {} : {dossier_id: change.dossierId})
     });
+  }
+  var termExclusions = [];
+  var exclusionHost = document.getElementById("r-term-exclusions");
+  function setTermExclusions(values) {
+    termExclusions = [...(values || [])];
+    if (!exclusionHost) return;
+    exclusionHost.hidden = !termExclusions.length;
+    var heading = element("p", label("manuscript_terms_exclusions"), "form-label");
+    var chips = termExclusions.map(function(item) {
+      var restore = element("button", label("manuscript_terms_restore_match") + " · " +
+        item.source_path + " · " + item.start_line + " · " + (item.start + 1), "ctl");
+      restore.type = "button";
+      restore.addEventListener("click", function() {
+        clearTermPreview();
+        setTermExclusions(termExclusions.filter(function(entry) { return entry !== item; }));
+        (exclusionHost.querySelector("button") || document.getElementById("r-term-preview-btn")).focus();
+      });
+      return restore;
+    });
+    exclusionHost.replaceChildren(heading, ...chips);
+  }
+  document.getElementById("r-term-name")?.addEventListener("input", function(event) {
+    var saved = termsReport?.terms.find(function(item) { return item.term === event.target.value.trim(); });
+    setTermExclusions(saved?.exclusions);
+  });
+  var termPreview = document.getElementById("r-term-preview");
+  var termPreviewSerial = 0;
+  function clearTermPreview() {
+    termPreviewSerial++;
+    if (termPreview) {
+      termPreview.hidden = true;
+      termPreview.replaceChildren();
+    }
+  }
+  termsManager?.addEventListener("input", clearTermPreview);
+  termsManager?.addEventListener("change", clearTermPreview);
+  function showTermPreview(report) {
+    var nodes = [element("p", label("manuscript_terms_ambiguous") + " · " +
+      report.ambiguous_before + " → " + report.ambiguous_after, "ctl-note")];
+    var labels = {added:label("manuscript_terms_preview_added"), removed:label("manuscript_terms_preview_removed"),
+      retained:label("manuscript_terms_preview_retained")};
+    Object.keys(labels).forEach(function(kind) {
+      var group = report.groups[kind];
+      var panel = element("details", "", "settings-advanced");
+      panel.open = kind !== "retained" && group.count > 0;
+      panel.append(element("summary", labels[kind] + " · " + group.count));
+      var hits = element("ul", "");
+      group.hits.forEach(function(hit) {
+        var row = element("li", [hit.chapter_title, hit.start_line, hit.quote].filter(Boolean).join(" · "));
+        if (kind !== "removed" && hit.exclusion && termExclusions.length < 100) {
+          var exclude = element("button", label("manuscript_terms_exclude_match"), "ctl ctl-sm");
+          exclude.type = "button";
+          exclude.addEventListener("click", function() {
+            setTermExclusions([...termExclusions, hit.exclusion]);
+            document.getElementById("r-term-preview-btn").click();
+          });
+          row.append(" ", exclude);
+        }
+        hits.append(row);
+      });
+      if (group.hits.length) panel.append(hits);
+      if (group.count > group.hits.length) panel.append(element("p", label("manuscript_terms_preview_limited"), "ctl-note"));
+      nodes.push(panel);
+    });
+    termPreview.replaceChildren(...nodes);
+    termPreview.hidden = false;
   }
   async function writeTermSettings(action) {
     var settings = document.getElementById("settings-form");
@@ -1332,11 +1467,15 @@
     if (!termName || termsWritePending) return;
     var value = context();
     var deleting = action.id === "r-term-delete-btn";
+    var previewing = action.id === "r-term-preview-btn";
+    clearTermPreview();
+    var previewSerial = termPreviewSerial;
     var scopedAlternatives = deleting ? [] : readTermVariants();
     if (scopedAlternatives === null) return;
     // A failed catalogue read still permits other term edits and preserves the saved dossier link.
     var change = deleting ? null : {
       aliases: document.getElementById("r-term-aliases").value,
+      exclusions: [...termExclusions],
       scopedAlternatives: scopedAlternatives,
       caseSensitive: document.getElementById("r-term-case").checked,
       strict: document.getElementById("r-term-strict").checked,
@@ -1365,6 +1504,7 @@
         nextTerms[item.term] = {
           aliases: item.aliases || [],
           scoped_alternatives: item.scoped_alternatives || [],
+          ...(item.exclusions?.length ? {exclusions: item.exclusions} : {}),
           case_sensitive: item.case_sensitive,
           strict_boundaries: item.strict_boundaries,
           match_compounds: item.match_compounds,
@@ -1374,6 +1514,20 @@
       });
       if (change) nextTerms[termName] = updatedTerm(nextTerms[termName] || {}, change);
       else delete nextTerms[termName];
+      if (previewing) {
+        var preview = await bridge.post("research-term-profile-preview", {
+          research_token: value.research, project_token: value.project,
+          term: termName, profile: nextTerms[termName]
+        });
+        if (!current() || previewSerial !== termPreviewSerial) return;
+        if (!preview?.ok || preview.source_sha256 !== value.source) {
+          setStatus(status, preview?.ok ? label("settings_stale_context") : bridge.errorText(preview), false);
+          return;
+        }
+        showTermPreview(preview);
+        setStatus(status, "", true);
+        return;
+      }
       var components = window.LixityComponents;
       var response = await bridge.post("settings", {terms: nextTerms, project_token: settingsToken});
       if (!current()) return;
@@ -1401,7 +1555,7 @@
       return;
     }
     if (!canWrite) return;
-    var termAction = event.target.closest("#r-term-save-btn, #r-term-delete-btn");
+    var termAction = event.target.closest("#r-term-save-btn, #r-term-delete-btn, #r-term-preview-btn");
     if (termAction) await writeTermSettings(termAction);
   });
   document.addEventListener("lixity:research-review", function(event) {

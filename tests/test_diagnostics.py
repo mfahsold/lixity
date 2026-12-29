@@ -38,6 +38,16 @@ def test_consistent_installation_and_stopped_service_are_healthy(installed):
     assert report['schemas']['reading_website'] == 'lixity-read-only-site/1'
 
 
+def test_busy_port_is_not_a_healthy_doctor_result(installed, monkeypatch):
+    previous = installed.service_status
+    monkeypatch.setattr(installed, "service_status", lambda port, **_options: {
+        **previous(port), "state": "busy", "url": None,
+    })
+    report = installed.doctor()
+    assert report["ok"] is False
+    assert report["issues"] == [{"code": "service-port-busy", "severity": "warning"}]
+
+
 def test_explicit_project_inspection(installed, tmp_path):
     report = installed.doctor(project=str(tmp_path))
     assert report["project"]["root"] == str(tmp_path.resolve())

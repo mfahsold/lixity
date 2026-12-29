@@ -39,6 +39,35 @@ class ManuscriptTermsTests(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
+    def test_profile_preview_compares_matches_without_saving(self) -> None:
+        api.save_term_profile(self.root, "brass compass", aliases=["mariner's dial"])
+        saved_config = read_explicit_project_config(self.root)
+        digest = Repository(self.root).snapshot().digest
+        result = api.review_manuscript_terms(self.root, self.manuscript, term="brass compass",
+                                             draft_profile={"aliases": ["pocket-watch"]})
+        groups = result["groups"]
+        self.assertEqual({name: row["count"] for name, row in groups.items()},
+                         {"added": 2, "removed": 1, "retained": 1})
+        self.assertEqual(groups["removed"]["hits"][0]["quote"], "mariner's dial")
+        self.assertEqual(read_explicit_project_config(self.root), saved_config)
+        self.assertEqual(Repository(self.root).snapshot().digest, digest)
+
+    def test_exact_exclusion_filters_one_hit_and_survives_profile_edits(self) -> None:
+        from lixity.config import prepare_project_settings
+
+        name = "old pocket-watch"
+        preview = api.review_manuscript_terms(self.root, self.manuscript, term=name, draft_profile={})
+        exclusion = preview["groups"]["added"]["hits"][0]["exclusion"]
+        self.assertNotIn("quote", exclusion)
+        prepare_project_settings(self.root, {"terms": {name: {"exclusions": [exclusion]}}}).commit()
+        api.save_term_profile(self.root, name, case_sensitive=True)
+        report = api.review_manuscript_terms(self.root, self.manuscript, term=name)
+        self.assertEqual([hit["chapter"] for hit in report["occurrences"]], [2])
+        self.assertNotIn("exclusions", report["terms"][0])
+        self.manuscript.write_text(self.manuscript.read_text().replace("brass compass", "compass"))
+        report = api.review_manuscript_terms(self.root, self.manuscript, term=name)
+        self.assertEqual([hit["chapter"] for hit in report["occurrences"]], [1, 2])
+
     def test_term_profiles_persist_in_config_without_revising_archive(self) -> None:
         before_snapshot = Repository(self.root).snapshot()
         saved = api.save_term_profile(

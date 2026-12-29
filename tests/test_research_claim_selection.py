@@ -23,6 +23,7 @@ def test_claim_selection_context_matches_one_snapshot_and_dossier_filter(tmp_pat
     assert selected["snapshot"] == accepted.digest
     assert len(selected["claims"]) == 1
     assert selected["claims"][0]["id"] == claim
+    assert selected["claims"][0]["source_support_links"] == 0
 
 
 def test_selection_context_does_not_upgrade_or_change_empty_archive(tmp_path):

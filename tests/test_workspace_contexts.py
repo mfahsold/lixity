@@ -377,6 +377,10 @@ def test_edition_review_keeps_each_baseline_and_rejects_stale_confirmation(tmp_p
     call("confirm", target_chapter=2, token=second["token"])
     source.write_text(source.read_text().replace("Der Beginn.", "Ein neuer Beginn."))
     assert [row["state"] for row in call("list")["links"]] == ["source_changed", "source_changed"]
+    original_target = target.read_text()
+    target.write_text(original_target.replace("The beginning.", "A new beginning."))
+    assert [row["state"] for row in call("list")["links"]] == ["both_changed", "source_changed"]
+    target.write_text(original_target)
     newer = call("compare")
     assert "Der Beginn." in newer["previous"] and "Ein neuer Beginn." in newer["original"]
     with pytest.raises(ResearchConflictError):
