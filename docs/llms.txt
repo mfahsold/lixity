@@ -65,6 +65,7 @@ carry the worked examples. Each article uses the fictional Warehouse 4 project.
 
 - Write and reopen a two-chapter draft. [English](https://lixity.de/blog/start-a-manuscript.html) ([Markdown](https://lixity.de/blog/start-a-manuscript.html.md)) · [Deutsch](https://lixity.de/blog/manuskript-beginnen-de.html) ([Markdown](https://lixity.de/blog/manuskript-beginnen-de.html.md)).
 - Compare two versions of a dialogue against a saved source. [English](https://lixity.de/blog/lixity-095-corrected-customs-record.html) ([Markdown](https://lixity.de/blog/lixity-095-corrected-customs-record.html.md)) · [Deutsch](https://lixity.de/blog/lixity-095-corrected-customs-record-de.html) ([Markdown](https://lixity.de/blog/lixity-095-corrected-customs-record-de.html.md)).
+- Preview live editing with an editor in two Desktop workspaces. This development feature needs a separate collaboration service. [English](https://lixity.de/blog/edit-with-your-editor.html) ([Markdown](https://lixity.de/blog/edit-with-your-editor.html.md)) · [Deutsch](https://lixity.de/blog/gemeinsam-lektorieren-de.html) ([Markdown](https://lixity.de/blog/gemeinsam-lektorieren-de.html.md)).
 - Export and check a one-chapter copy for a first reader. [English](https://lixity.de/blog/manuscript-to-reader.html) ([Markdown](https://lixity.de/blog/manuscript-to-reader.html.md)) · [Deutsch](https://lixity.de/blog/lesefassung-teilen-de.html) ([Markdown](https://lixity.de/blog/lesefassung-teilen-de.html.md)).
 
 ## Browse the published material

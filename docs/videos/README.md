@@ -129,6 +129,30 @@ Raw takes, editable FilmCraft sequences and review frames for this series are
 local under `.artifacts/filmcraft/writing-series/`. Publish reviewed MP4s using
 the [media asset delivery workflow](#release-asset-storage).
 
+### Editing a chapter together
+
+`live-editing-en` and `live-editing-de` show the author and an editor deciding
+whether to keep a full stop in chapter two of Warehouse 4. Each development
+preview uses two independent browser workspaces and a disposable collaboration
+service. The film cuts between captured UI states. Elapsed screen time includes
+reading holds and cannot be used to measure sync latency.
+
+| Time | What to check in both languages |
+| --- | --- |
+| 0–7 s | The author selects only chapter two and checks the scope. |
+| 7–13 s | Nora Lang has permission to edit. Keep the invitation code out of the recording. |
+| 13–21 s | Nora joins the two sentences in the shared chapter. Verify revision 2 in both workspaces. |
+| 21–29 s | The author restores the full stop and changes the verb to “creaked” or “knarrte” in revision 3. |
+| 29–36 s | The comparison still shows “moved” or “gab nach” in the local manuscript. |
+| 36–44 s | The author adopts the change as a draft, then saves. Verify the file changes only on save. |
+
+Use the matching silent MP4, WebP poster at 2.6 s and WebVTT track for each
+language. Check both cues per scene against the action with captions enabled.
+Keep the written walkthrough available in the article. Keep raw takes, editable
+FilmCraft projects and receipts under `.artifacts/lektorat/`. Run `make media-check`
+to verify the two 1920 × 1080 exports through frame 1,099 at 25 fps. Only the
+two MP4 masters belong in the [media release](#release-asset-storage).
+
 ## Localized homepage films
 
 The German, French, Spanish, Italian, Dutch and Portuguese homepages play a

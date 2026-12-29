@@ -206,7 +206,39 @@
   </url>
   <url>
     <loc>https://lixity.de/blog/index.html</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://lixity.de/blog/edit-with-your-editor.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <image:image>
+      <image:loc>https://lixity.de/assets/writing/warehouse-4-live-cover-en.png</image:loc>
+      <image:title>The editor joins the first two sentences in The Loose Board.</image:title>
+    </image:image>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/live-editing-en.webp</video:thumbnail_loc>
+      <video:title>Keep the full stop? Revising a chapter with your editor</video:title>
+      <video:description>In this Lixity Desktop preview, the author shares one chapter with an editor, tries a change of rhythm and compares the result before saving it locally.</video:description>
+      <video:content_loc>https://lixity.de/videos/live-editing-en.mp4</video:content_loc>
+      <video:duration>44</video:duration>
+      <video:publication_date>2026-12-29</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://lixity.de/blog/gemeinsam-lektorieren-de.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <image:image>
+      <image:loc>https://lixity.de/assets/writing/warehouse-4-live-cover-de.png</image:loc>
+      <image:title>Die Lektorin verbindet die beiden ersten Sätze im Kapitel „Das lose Brett“.</image:title>
+    </image:image>
+    <video:video>
+      <video:thumbnail_loc>https://lixity.de/videos/live-editing-de.webp</video:thumbnail_loc>
+      <video:title>Bleibt der Punkt? Ein Romankapitel gemeinsam lektorieren</video:title>
+      <video:description>In der Vorschau auf Lixity Desktop teilt der Autor ein Kapitel mit seiner Lektorin. Sie ändern den Satzrhythmus. Der Autor vergleicht beide Fassungen, bevor er lokal speichert.</video:description>
+      <video:content_loc>https://lixity.de/videos/live-editing-de.mp4</video:content_loc>
+      <video:duration>44</video:duration>
+      <video:publication_date>2026-12-29</video:publication_date>
+    </video:video>
   </url>
   <url>
     <loc>https://lixity.de/blog/third-plate.html</loc>

@@ -95,6 +95,7 @@ WALKTHROUGHS: tuple[tuple[str, str, int, int | None], ...] = (
     ("editorial-loop", "13.4", 2_000_000, None),
 )
 LOCALIZED_TOUR_LANGUAGES = tuple(language for language in DEMOS if language != "en")
+LIVE_EDITING_FILM_STEMS = ("live-editing-en", "live-editing-de")
 MANUSCRIPT_FILM_STEMS = tuple(
     f"manuscript-{stage}-{language}"
     for stage in ("start", "revise", "finish")
@@ -106,7 +107,8 @@ PUBLIC_VIDEO_FILES = {
     PORTRAIT_MASTER, PORTRAIT_POSTER, LANDSCAPE_SOCIAL,
     *(f"literary-review-{language}.{suffix}"
       for language in ("en", "de") for suffix in ("mp4", "webp", "vtt")),
-    *(f"{stem}.{suffix}" for stem in MANUSCRIPT_FILM_STEMS for suffix in ("mp4", "webp", "vtt")),
+    *(f"{stem}.{suffix}" for stem in MANUSCRIPT_FILM_STEMS + LIVE_EDITING_FILM_STEMS
+      for suffix in ("mp4", "webp", "vtt")),
     *(f"{name}.{suffix}" for name, _, _, max_gif in WALKTHROUGHS
       for suffix in (("mp4", "gif", "png") if max_gif is not None else ("mp4", "png"))),
     *(f"{DEMOS[language].tour_asset_stem}.{suffix}"
@@ -657,7 +659,7 @@ def convert_product_tour(
 
 
 def verify_published_tours() -> None:
-    """Check the timed English masters and social cuts used by Pages."""
+    """Check the English tour, social cuts and both live editing previews used by Pages."""
     plan = _tour_plan()
     fps = plan["fps"]
     for name, width, height, duration, audio in (
@@ -669,6 +671,9 @@ def verify_published_tours() -> None:
     ):
         _verify_export(OUT_DIR / name, fps=fps, frames=duration * fps,
                        width=width, height=height, audio_mode=audio)
+    for stem in LIVE_EDITING_FILM_STEMS:
+        _verify_export(OUT_DIR / f"{stem}.mp4", fps=25, frames=44 * 25,
+                       width=1920, height=1080, audio_mode="silent")
 
 
 def main() -> int:
@@ -680,7 +685,8 @@ def main() -> int:
     localized.add_argument("--localized-social", action="store_true",
                            help="Build localized portrait shorts from the existing homepage tours.")
     parser.add_argument("--locale", choices=LOCALIZED_TOUR_LANGUAGES, help="Build only this localized video.")
-    parser.add_argument("--verify-published", action="store_true", help="Decode and verify the published English tours.")
+    parser.add_argument("--verify-published", action="store_true",
+                        help="Decode and verify the English tour, social cuts and live editing previews.")
     parser.add_argument(
         "--variant",
         choices=TOUR_VARIANTS,

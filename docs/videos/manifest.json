@@ -1,7 +1,7 @@
 {
   "schema_version": "lixity-video-assets/1",
   "repository": "mfahsold/lixity",
-  "release_tag": "media-assets-v11",
+  "release_tag": "media-assets-v12",
   "assets": {
     "analysis-review.mp4": {
       "sha256": "31284dc0d3f4633f664a5205cf084e66ac5515f519c4409f660ca911934a836d",
@@ -18,6 +18,14 @@
     "literary-review-en.mp4": {
       "sha256": "0c28d595dec18fd648e648aa37e63ed4a96e3ec7802484818b04f4629ad6e4f0",
       "byte_length": 2343250
+    },
+    "live-editing-de.mp4": {
+      "sha256": "2671509eaad210012411c3ec7e050ddf81515b570b6797f226b926b329417175",
+      "byte_length": 2399094
+    },
+    "live-editing-en.mp4": {
+      "sha256": "8d1654008f2d2552c9b0344c1bcc8cd1f6787801634160ae0ffc276461408740",
+      "byte_length": 2036106
     },
     "manuscript-finish-de.mp4": {
       "sha256": "2eab58b0bd48deab89d0d42f6fa25943a6676366976564ff3784367f82ad5ac9",

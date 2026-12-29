@@ -41,6 +41,14 @@ const template = `<!doctype html>
     box-shadow: 0 20px 50px #0a1025b3;
   }
   .subtitle { display: none; }
+  body:not(.illustrated) .subtitle:not(:empty) {
+    display: block;
+    margin: 22px 0 0;
+    color: #e6ca90;
+    font: 650 29px/1.26 system-ui, sans-serif;
+    text-wrap: balance;
+  }
+  body:not(.illustrated) .text:has(.subtitle:not(:empty)) h1 { text-wrap: balance; }
   .illustrated {
     color-scheme: light;
     color: var(--fg);

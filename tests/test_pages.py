@@ -471,6 +471,47 @@ class PageHead(HTMLParser):
             self.in_head = False
 
 
+class _EditingArticle(HTMLParser):
+    """Keep film sources, gallery links and reading choices attached to their controls."""
+
+    def __init__(self):
+        super().__init__()
+        self.videos = []
+        self.sources = []
+        self.tracks = []
+        self.images = []
+        self.enlarge = []
+        self.versions = []
+        self._video = False
+        self._link = None
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == "video":
+            self._video = True
+            self.videos.append(values)
+            if "src" in values:
+                self.sources.append(values["src"])
+        elif tag == "source" and self._video:
+            self.sources.append(values["src"])
+        elif tag == "track" and self._video:
+            self.tracks.append(values)
+        elif tag == "a" and "data-id" in values:
+            self._link = values
+        elif tag == "img" and self._link:
+            self.images.append((self._link, values))
+            self._link = None
+        elif tag == "button" and "data-quote" in values:
+            self.versions.append(values)
+
+    def handle_endtag(self, tag):
+        if tag == "video":
+            self._video = False
+        elif tag == "a" and self._link:
+            self.enlarge.append(self._link)
+            self._link = None
+
+
 class TestPagesStaging(unittest.TestCase):
     def test_research_video_has_a_timezone_qualified_upload_timestamp(self):
         guide = Path(__file__).resolve().parents[1] / "docs/guides/research-pdf.html"
@@ -514,6 +555,80 @@ class TestPagesStaging(unittest.TestCase):
                     exercise = article.split('<details class="reading-test">')[1].split("</details>")[0]
                     self.assertIn("<summary>", exercise)
                     self.assertIn("<a href=", exercise)
+
+    def test_live_editing_articles_keep_the_localized_exercise_film_and_gallery(self):
+        from scripts.build_public_site import image_dimensions
+
+        output = _staged_docs_site()
+        versions = {
+            "en": ("edit-with-your-editor.html", [
+                "A board moved. Mara turned.", "When a board moved, Mara turned.", "A board creaked. Mara turned.",
+            ]),
+            "de": ("gemeinsam-lektorieren-de.html", [
+                "Ein Brett gab nach. Mara fuhr herum.", "Als ein Brett nachgab, fuhr Mara herum.",
+                "Ein Brett knarrte. Mara fuhr herum.",
+            ]),
+        }
+        for language, (article, quotes) in versions.items():
+            with self.subTest(article=article):
+                page = _EditingArticle()
+                markup = (output / "blog" / article).read_text(encoding="utf-8")
+                page.feed(markup)
+                page.close()
+                for asset in ("story.js", "story.css"):
+                    self.assertIn(f'"../assets/live-editing/{asset}"', markup)
+                    self.assertTrue((output / "assets" / "live-editing" / asset).is_file())
+                self.assertEqual([button["data-quote"] for button in page.versions], quotes)
+                self.assertEqual([button["aria-pressed"] for button in page.versions], ["true", "false", "false"])
+                self.assertTrue(all(button["data-question"].strip() for button in page.versions))
+                self.assertIn(f'<mark>{quotes[0]}</mark>', markup)
+                self.assertIn(f'>{page.versions[0]["data-question"]}</p>', markup)
+
+                stem = f"live-editing-{language}"
+                video, = page.videos
+                self.assertIn("controls", video)
+                self.assertIn("playsinline", video)
+                self.assertNotIn("autoplay", video)
+                self.assertEqual(page.sources, [f"../videos/{stem}.mp4"])
+                self.assertEqual(video["poster"], f"../videos/{stem}.webp")
+                poster = output / "videos" / f"{stem}.webp"
+                self.assertEqual(image_dimensions(poster.read_bytes()[:30], poster.name), (1920, 1080))
+                self.assertEqual((video["width"], video["height"]), ("1920", "1080"))
+                track, = page.tracks
+                self.assertIn("default", track)
+                self.assertEqual((track["kind"], track["srclang"], track["src"]),
+                                 ("captions", language, f"../videos/{stem}.vtt"))
+                captions = (output / "videos" / f"{stem}.vtt").read_text(encoding="utf-8")
+                self.assertTrue(captions.startswith("WEBVTT\n\n"))
+                self.assertIn(quotes[1], captions)
+                self.assertIn("--> 00:00:44.000", captions)
+
+                gallery = []
+                figures = []
+                for anchor, image in page.images:
+                    name = anchor["data-id"]
+                    with self.subTest(image=name):
+                        filename = f"{name}-{language}.webp"
+                        self.assertEqual(anchor["href"], f"../assets/live-editing/{filename}")
+                        self.assertEqual(image["src"], anchor["href"])
+                        self.assertTrue(image["alt"].strip())
+                        if "thumbnail" in anchor.get("class", "").split():
+                            gallery.append(name)
+                            self.assertEqual(anchor["data-file"], filename)
+                        else:
+                            figures.append(name)
+                        path = output / "assets" / "live-editing" / filename
+                        with path.open("rb") as source:
+                            size = image_dimensions(source.read(30), filename)
+                        self.assertEqual((int(image["width"]), int(image["height"])), size)
+                self.assertEqual(gallery, [
+                    "share", "confirm", "invite", "access", "original", "edit", "author",
+                    "conflict", "analysis", "mobile", "compare", "draft", "saved",
+                ])
+                self.assertEqual(figures, ["share", "access", "edit", "conflict", "compare", "saved"])
+                self.assertEqual([link["data-id"] for link in page.enlarge], figures)
+                self.assertEqual([link["href"] for link in page.enlarge],
+                                 [f"../assets/live-editing/{name}-{language}.webp" for name in figures])
 
     def test_blog_articles_meet_editorial_media_chrome_and_substance_guards(self):
         root = Path(__file__).resolve().parents[1]

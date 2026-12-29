@@ -452,6 +452,7 @@ footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line
 .blog-grid .blog-featured > h3 { max-width: 26ch; font-size: clamp(1.55rem, 2.2vw, 2rem); }
 .blog-grid .blog-featured-story { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); padding: 0; overflow: hidden; }
 .blog-featured-media { position: relative; display: block; aspect-ratio: 1200 / 630; background: var(--surface-alt); overflow: hidden; }
+.blog-film-poster { aspect-ratio: 16 / 9; }
 .blog-featured-media img { object-position: center; }
 .blog-featured-media:hover img { transform: scale(1.015); }
 .blog-featured-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 58%, rgb(4 12 24 / .28)); pointer-events: none; }
