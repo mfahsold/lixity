@@ -376,8 +376,20 @@ print(json.dumps(api.ingest(project, source, source_id=sys.argv[2], allow_retent
         await dossierField.screenshot({path:path.join(artifacts, 'term-dossier-320.png')});
         await expect(page.locator('#r-term-chips').getByRole('button', {name:'quiet river', exact:true})).toBeVisible();
         await page.locator('#r-term-name').fill('archive keeper');
+        let releasePreview;
+        const heldPreview = new Promise(resolve => { releasePreview = resolve; });
+        await page.route('**/api/research-term-profile-preview', async route => {
+          const response = await route.fetch();
+          await heldPreview;
+          await route.fulfill({response});
+        }, {times:1});
+        const previewRequest = page.waitForRequest(request => new URL(request.url()).pathname === '/api/research-term-profile-preview');
         const previewed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/research-term-profile-preview');
         await page.locator('#r-term-preview-btn').click();
+        await previewRequest;
+        // WebKit can deliver the text control's deferred change while the preview is in flight.
+        await page.locator('#r-term-name').dispatchEvent('change');
+        releasePreview();
         assert.equal((await previewed).status(), 200);
         const preview = page.locator('#r-term-preview');
         await expect(preview).toContainText('Added matches · 2');

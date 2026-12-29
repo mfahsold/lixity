@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Keep an in-flight term preview when a delayed field event leaves the draft unchanged.
+
 - Update the Desktop Linux dependency lock for the D-Bus fix and the supported field-offset release.
 
 - Load research workspace counts without preparing full archive listings.

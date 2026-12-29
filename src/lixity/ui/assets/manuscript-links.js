@@ -1420,15 +1420,26 @@
   });
   var termPreview = document.getElementById("r-term-preview");
   var termPreviewSerial = 0;
+  var previewFields = null;
+  function termFieldValues() {
+    return JSON.stringify(Array.from(termsManager?.querySelectorAll("input, textarea, select") || [], function(field) {
+      return field.type === "checkbox" ? field.checked : field.value;
+    }));
+  }
   function clearTermPreview() {
-    termPreviewSerial++;
+    ++termPreviewSerial;
+    previewFields = termFieldValues();
     if (termPreview) {
       termPreview.hidden = true;
       termPreview.replaceChildren();
     }
   }
-  termsManager?.addEventListener("input", clearTermPreview);
-  termsManager?.addEventListener("change", clearTermPreview);
+  function clearEditedTermPreview() {
+    // WebKit can deliver a deferred change when a text field loses focus.
+    if (previewFields !== termFieldValues()) clearTermPreview();
+  }
+  termsManager?.addEventListener("input", clearEditedTermPreview);
+  termsManager?.addEventListener("change", clearEditedTermPreview);
   function showTermPreview(report) {
     var nodes = [element("p", label("manuscript_terms_ambiguous") + " · " +
       report.ambiguous_before + " → " + report.ambiguous_after, "ctl-note")];
@@ -1459,6 +1470,19 @@
     });
     termPreview.replaceChildren(...nodes);
     termPreview.hidden = false;
+  }
+  function finishTermPreview(preview, serial, source, status) {
+    var setStatus = window.LixityComponents.setStatus;
+    if (serial !== termPreviewSerial) {
+      setStatus(status, "", true);
+      return;
+    }
+    if (!preview?.ok || preview.source_sha256 !== source) {
+      setStatus(status, preview?.ok ? label("settings_stale_context") : bridge.errorText(preview), false);
+      return;
+    }
+    showTermPreview(preview);
+    setStatus(status, "", true);
   }
   async function writeTermSettings(action) {
     var settings = document.getElementById("settings-form");
@@ -1519,13 +1543,7 @@
           research_token: value.research, project_token: value.project,
           term: termName, profile: nextTerms[termName]
         });
-        if (!current() || previewSerial !== termPreviewSerial) return;
-        if (!preview?.ok || preview.source_sha256 !== value.source) {
-          setStatus(status, preview?.ok ? label("settings_stale_context") : bridge.errorText(preview), false);
-          return;
-        }
-        showTermPreview(preview);
-        setStatus(status, "", true);
+        if (current()) finishTermPreview(preview, previewSerial, value.source, status);
         return;
       }
       var components = window.LixityComponents;
