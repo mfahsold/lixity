@@ -104,6 +104,16 @@ Homepage templates and locale dictionaries are the source for all seven
 entry pages. For guides and blog articles, edit the HTML body and let
 `make docs-sync` generate its Markdown alternate.
 
+The homepage's first exercise (`#recover`) uses the two drafts from the
+localized [three plates scene](guides/revise-a-manuscript.html#plates).
+Keep the final sentence in its own paragraph in each guide. The same
+passage feeds the editable workshop. The homepage adds a fictional
+editorial note from `docs/locales/`. Opening and closing the native
+disclosure restores and removes the sentence in the example, including
+when JavaScript is disabled. Neither action reads or saves project files.
+The follow-up link opens a fresh pair of workshop drafts with JavaScript
+or the corresponding reading guide without it.
+
 For a new guide or article, load `assets/site.css` and `assets/site.js` using
 paths relative to the page. Place each shared marker pair at the matching
 position. `make docs-sync` renders these blocks from the templates and the

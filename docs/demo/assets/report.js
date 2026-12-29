@@ -17053,8 +17053,7 @@ window.LixityManuscriptLinks = {
           var review = node("button", "ctl", text("edition_review_compare"));
           review.type = "button";
           review.onclick = function () {
-            readerSelection = pair;
-            document.getElementById("tab-view-project").click();
+            openAssignment(pair);
           };
           entry.append(review); body.append(entry);
         });
@@ -17109,8 +17108,7 @@ window.LixityManuscriptLinks = {
           var reviewButton = node("button", "ctl", text("edition_review_compare"));
           reviewButton.type = "button";
           reviewButton.onclick = function () {
-            readerSelection = hint;
-            document.getElementById("tab-view-project").click();
+            openAssignment(hint);
           };
           if (hint.state === "unassigned") {
             var head = chapter.querySelector(".chapter-head");
@@ -17726,7 +17724,11 @@ window.LixityManuscriptLinks = {
       }
     }
   }
-  window.LixityEditionReview = {readerPassageDetails: readerPassageDetails};
+  function openAssignment(pair) {
+    readerSelection = pair;
+    document.getElementById("tab-view-project").click();
+  }
+  window.LixityEditionReview = {readerPassageDetails, openAssignment};
   enableReaderReviews();
   refresh.addEventListener("click", load);
   document.addEventListener("lixity:viewchange", function () { if (active()) load(); else invalidate(); });
@@ -22009,6 +22011,158 @@ window.LixityManuscriptLinks = {
     showTermPreview(preview);
     setStatus(status, "", true);
   }
+  function termProfiles(report) {
+    var nextTerms = Object.create(null);
+    report.terms.forEach(function(item) {
+      nextTerms[item.term] = {
+        aliases: item.aliases || [],
+        scoped_alternatives: item.scoped_alternatives || [],
+        ...(item.exclusions?.length ? {exclusions: item.exclusions} : {}),
+        case_sensitive: item.case_sensitive,
+        strict_boundaries: item.strict_boundaries,
+        match_compounds: item.match_compounds,
+        dossier_id: item.dossier_id,
+        claim_id: item.claim_id
+      };
+    });
+    return nextTerms;
+  }
+  async function saveTermProfiles(nextTerms, value, settings, settingsToken, current, status) {
+    var setStatus = window.LixityComponents.setStatus;
+    var components = window.LixityComponents;
+    var response = await bridge.post("settings", {terms: nextTerms, project_token: settingsToken, expected_source_sha256: value.source});
+    if (!current()) return;
+    if (!response?.ok || !components.isProjectToken(response.project_token) ||
+        !components.isProjectToken(response.manuscript_project_token)) {
+      setStatus(status, response?.code === "stale-context" ? label("settings_stale_context") : bridge.errorText(response), false);
+      return;
+    }
+    var tool = window.LixityResearchTools;
+    var previous = tool && tool.context();
+    components.syncProjectTokens(response, {settingsForm: settings, previousManuscriptToken: value.project});
+    tool?.acceptTermSettings?.(previous);
+    setStatus(status, label("settings_applied"), true);
+    await loadTerms();
+    return true;
+  }
+  function selectionDialog(opener) {
+    var dialog = element("dialog", "", "lixity-modal manuscript-link-dialog");
+    dialog.id = "manuscript-term-selection";
+    dialog.setAttribute("aria-label", label("manuscript_terms_exclude_match"));
+    var card = element("div", "", "modal-card"), header = element("div", "", "modal-header");
+    header.append(element("h3", label("manuscript_terms_exclude_match")));
+    var body = element("div", "", "modal-body"), choose = element("label", label("manuscript_terms_selection_choose"));
+    var list = element("select", "", "ctl"), quote = element("blockquote"), status = element("p", "", "ctl-status");
+    list.id = "manuscript-term-occurrence";
+    choose.htmlFor = list.id;
+    status.setAttribute("role", "status");
+    choose.hidden = list.hidden = quote.hidden = true;
+    body.append(choose, list, quote, status);
+    var footer = element("div", "", "modal-footer"), cancel = element("button", label("modal_cancel"), "ctl");
+    var save = element("button", label("manuscript_terms_selection_save"), "ctl");
+    save.disabled = true;
+    cancel.onclick = function() { dialog.close(); };
+    footer.append(cancel, save);
+    card.append(header, body, footer);
+    dialog.append(card);
+    document.body.append(dialog);
+    dialog.oncancel = function(event) { if (cancel.disabled) event.preventDefault(); };
+    dialog.onclose = function() {
+      dialog.remove();
+      opener?.focus({preventScroll:true});
+    };
+    dialog.showModal();
+    return {dialog, list, choose, quote, status, cancel, save};
+  }
+  function selectionMatches(report, anchor) {
+    return report.occurrences.filter(function(row) {
+      return row.exclusion && row.paragraph_sha256 === anchor.paragraph_sha256 &&
+        row.start_line === anchor.start_line && row.end_line === anchor.end_line &&
+        row.start >= anchor.start && row.end <= anchor.end;
+    });
+  }
+  function verifiedRemoval(preview, hit) {
+    var groups = preview?.groups, removed = groups?.removed?.hits?.[0];
+    return groups?.removed?.count === 1 && groups.added?.count === 0 && Number.isSafeInteger(groups.retained?.count) &&
+      groups.retained.count >= 0 && removed?.quote === hit.quote && removed.exclusion &&
+      Object.keys(hit.exclusion).every(function(key) { return removed.exclusion[key] === hit.exclusion[key]; });
+  }
+  async function excludeSelection(panel, opener) {
+    var selected = selection(), ui = selectionDialog(opener);
+    var setStatus = window.LixityComponents.setStatus, serial = 0;
+    if (termsWritePending || selected?.panel !== panel) return failure();
+    var settings = document.getElementById("settings-form"), settingsToken = settings?.dataset.projectToken;
+    var value = selected.context;
+    function current() {
+      return ui.dialog.open && settingsToken && settings.isConnected && settings.dataset.projectToken === settingsToken && live(value);
+    }
+    function failure(key = "settings_stale_context") {
+      ui.save.disabled = true;
+      setStatus(ui.status, label(key), false);
+    }
+    setStatus(ui.status, label("research_loading"), "loading");
+    try {
+      var report = await fetchTerms(value);
+      if (!current() || !validTerms(report, value)) return failure();
+      var matches = selectionMatches(report, selected.anchor);
+      if (!matches.length) return setStatus(ui.status, label("manuscript_terms_selection_none"), true);
+      matches.forEach(function(hit, index) {
+        ui.list.add(new Option([hit.term, hit.quote, hit.start + 1].join(" · "), String(index)));
+      });
+      ui.choose.hidden = ui.list.hidden = false;
+      ui.list.onchange = preview;
+      ui.list.focus();
+      await preview();
+    } catch (_) {
+      setStatus(ui.status, label("settings_connection_failed"), false);
+    }
+    async function preview() {
+      var stamp = ++serial, hit = matches[ui.list.selectedIndex];
+      ui.quote.hidden = ui.save.disabled = true;
+      if (!current() || !hit) return failure();
+      var nextTerms = termProfiles(report), profile = nextTerms[hit.term];
+      if ((profile.exclusions || []).length >= 100) return setStatus(ui.status, label("manuscript_terms_selection_full"), false);
+      profile.exclusions = [...(profile.exclusions || []), hit.exclusion];
+      setStatus(ui.status, label("research_loading"), "loading");
+      try {
+        var result = await bridge.post("research-term-profile-preview", {
+          research_token:value.research, project_token:value.project, term:hit.term, profile
+        });
+        if (stamp !== serial) return;
+        if (!current() || !result?.ok || result.source_sha256 !== value.source) return failure();
+        if (!verifiedRemoval(result, hit)) {
+          return failure(result.groups?.added?.count > 0 ? "manuscript_terms_flag_overlapping_term" : "settings_stale_context");
+        }
+        var passage = result.groups.removed.hits[0];
+        ui.quote.replaceChildren(passage.context_before, element("mark", passage.quote), passage.context_after);
+        ui.quote.hidden = ui.save.disabled = false;
+        setStatus(ui.status, label("manuscript_terms_preview_removed") + " · 1 · " +
+          label("manuscript_terms_preview_retained") + " · " + result.groups.retained.count, true);
+        ui.save.onclick = function() { commit(hit, nextTerms); };
+      } catch (_) {
+        if (stamp === serial) setStatus(ui.status, label("settings_connection_failed"), false);
+      }
+    }
+    async function commit(hit, nextTerms) {
+      if (termsWritePending || ui.save.disabled || !current() || matches[ui.list.selectedIndex] !== hit) return failure();
+      termsWritePending = ui.save.disabled = ui.cancel.disabled = ui.list.disabled = true;
+      setStatus(ui.status, label("settings_applying"), "loading");
+      try {
+        if (await saveTermProfiles(nextTerms, value, settings, settingsToken, current, ui.status)) {
+          if (document.getElementById("r-term-name")?.value.trim() === hit.term) {
+            clearTermPreview();
+            setTermExclusions([...termExclusions, hit.exclusion]);
+          }
+          ui.dialog.close();
+        }
+      } catch (_) {
+        setStatus(ui.status, label("settings_connection_failed"), false);
+      } finally {
+        termsWritePending = ui.cancel.disabled = ui.list.disabled = false;
+      }
+    }
+  }
+  if (canWrite && termsManager) window.LixityTermSelection = {open:excludeSelection};
   async function writeTermSettings(action) {
     var settings = document.getElementById("settings-form");
     var settingsToken = settings && settings.dataset.projectToken;
@@ -22048,19 +22202,7 @@ window.LixityManuscriptLinks = {
         setStatus(status, label("settings_stale_context"), false);
         return;
       }
-      var nextTerms = Object.create(null);
-      termsReport.terms.forEach(function(item) {
-        nextTerms[item.term] = {
-          aliases: item.aliases || [],
-          scoped_alternatives: item.scoped_alternatives || [],
-          ...(item.exclusions?.length ? {exclusions: item.exclusions} : {}),
-          case_sensitive: item.case_sensitive,
-          strict_boundaries: item.strict_boundaries,
-          match_compounds: item.match_compounds,
-          dossier_id: item.dossier_id,
-          claim_id: item.claim_id
-        };
-      });
+      var nextTerms = termProfiles(termsReport);
       if (change) nextTerms[termName] = updatedTerm(nextTerms[termName] || {}, change);
       else delete nextTerms[termName];
       if (previewing) {
@@ -22071,20 +22213,7 @@ window.LixityManuscriptLinks = {
         if (current()) finishTermPreview(preview, previewSerial, value.source, status);
         return;
       }
-      var components = window.LixityComponents;
-      var response = await bridge.post("settings", {terms: nextTerms, project_token: settingsToken});
-      if (!current()) return;
-      if (!response?.ok || !components.isProjectToken(response.project_token) ||
-          !components.isProjectToken(response.manuscript_project_token)) {
-        setStatus(status, response?.code === "stale-context" ? label("settings_stale_context") : bridge.errorText(response), false);
-        return;
-      }
-      var tool = window.LixityResearchTools;
-      var previous = tool && tool.context();
-      components.syncProjectTokens(response, {settingsForm: settings, previousManuscriptToken: value.project});
-      tool?.acceptTermSettings?.(previous);
-      setStatus(status, label("settings_applied"), true);
-      await loadTerms();
+      await saveTermProfiles(nextTerms, value, settings, settingsToken, current, status);
     } catch (_) {
       if (current()) setStatus(status, label("settings_connection_failed"), false);
     } finally {
@@ -23732,8 +23861,15 @@ window.LixityManuscriptLinks = {
       linkBtn.title = uiLabel("manuscript_link_hint");
       fragment.appendChild(linkBtn);
     }
-    if (window.LixityAuthorApproval && savedRange && Array.from(savedRange.toString()).length <= 10000) {
-      fragment.appendChild(actionButton("approve", "trace_approval", !compact));
+    if (savedRange && Array.from(savedRange.toString()).length <= 10000) {
+      if (window.LixityAuthorApproval) fragment.appendChild(actionButton("approve", "trace_approval", !compact));
+      if (window.LixityManuscriptEditor?.openPassageHistory && panel.dataset.paragraphSha256) {
+        fragment.appendChild(actionButton("history", "editor_passage_history", !compact));
+      }
+      if (document.body.dataset.editionPosition && window.LixityEditionReview) {
+        fragment.appendChild(actionButton("edition", "edition_review_compare_passage", !compact));
+      }
+      if (window.LixityTermSelection) fragment.appendChild(actionButton("exclude", "manuscript_terms_exclude_match", !compact));
     }
     if (panel.dataset.markers === "1") {
       (compact ? ["pruefen"] : ["pruefen", "sachcheck", "todo", "achtung"]).forEach(function(kind) {
@@ -23746,6 +23882,8 @@ window.LixityManuscriptLinks = {
     return fragment;
   }
   function openMenu(panel, x, y, trigger, point) {
+    // Keyboard and native context-menu requests can arrive without a pointer.
+    interruptPassageArrival();
     closeMenu(false); selectionTools.hidden = true;
     current = panel; savedRange = rangeFor(panel); evidencePoint = point || null;
     returnTarget = trigger || panel.querySelector(".reader-paragraph-actions") || panel;
@@ -23781,6 +23919,17 @@ window.LixityManuscriptLinks = {
     var link = panel.querySelector("[data-manuscript-link-selection]");
     if (link) link.click();
   }
+  function selectedPassageAction(action, panel, range) {
+    if (action === "history") {
+      window.LixityManuscriptEditor.openPassageHistory(panel, returnTarget);
+    } else if (action === "edition") {
+      if (document.body.classList.contains("reader-focus")) setFocus(false);
+      window.LixityReader.inspectPassage(panel, null, returnTarget, {keepVisible:true, editionReview:true});
+    } else if (range) {
+      selectPassageRange(range);
+      (action === "approve" ? window.LixityAuthorApproval : window.LixityTermSelection).open(panel, returnTarget);
+    }
+  }
   function run(action) {
     if (!current || !current.isConnected) return;
     var panel = current, range = rangeFor(current) || savedRange, point = evidencePoint;
@@ -23802,9 +23951,8 @@ window.LixityManuscriptLinks = {
       }));
     } else if (action === "link") {
       linkPassage(panel, range);
-    } else if (action === "approve" && range) {
-      selectPassageRange(range);
-      window.LixityAuthorApproval.open(panel, returnTarget);
+    } else if (["history", "edition", "approve", "exclude"].includes(action)) {
+      selectedPassageAction(action, panel, range);
     } else if (action === "companion") {
       requestTool("dossier", panel, returnTarget);
       var close = document.getElementById("workspace-reader-close");
@@ -24010,6 +24158,8 @@ window.LixityManuscriptLinks = {
   // in the current paragraph or interacting inside the dock keeps its owner.
   chapters.addEventListener("pointerdown", function(event) {
     var panel = event.target.closest(".ptext");
+    // A previous chapter jump must not realign the viewport mid-selection.
+    if (panel) interruptPassageArrival();
     if (panel && !event.target.closest("button, a, input, textarea, select")) {
       var anchor = {panel: panel, top: panel.getBoundingClientRect().top};
       leavePassage(panel); restore(anchor);
@@ -24052,10 +24202,17 @@ window.LixityManuscriptLinks = {
     var panel = element && element.closest("#chapters .ptext");
     var range = panel && rangeFor(panel);
     if (!range) { selectionTools.hidden = true; return; }
+    interruptPassageArrival();
     current = panel; savedRange = range;
+    returnTarget = panel.querySelector(".reader-paragraph-actions") || panel;
     selectionTools.replaceChildren(actions(panel, true));
     if (!selectionTools.childElementCount) return;
-    var rect = range.getBoundingClientRect(); place(selectionTools, rect.left, rect.bottom + 6);
+    var rect = range.getBoundingClientRect();
+    selectionTools.style.maxHeight = "";
+    // Keep the passage readable when space permits. A viewport-sized
+    // selection still needs a usable overlay, even if neither side is free.
+    var space = Math.max(rect.top, innerHeight - rect.bottom);
+    place(selectionTools, rect.left, rect.bottom + 6, space > 80 ? range : null);
   }
   document.addEventListener("pointerup", function() { if (selecting) { selecting = false; requestAnimationFrame(showSelection); } });
   document.addEventListener("keyup", function(event) { if (event.shiftKey || event.key === "Shift") showSelection(); });
@@ -25320,11 +25477,15 @@ window.LixityManuscriptLinks = {
     show();
   }
 
-  function rhythmTotals(chapters) {
+  function rhythmTotals(chapters, cue) {
     // Pool the original counts so a chapter with one sentence gets one sentence's weight.
     const sum = key => chapters.reduce((total, chapter) => total + chapter[key], 0);
-    const sentences = sum("sentences");
+    const sentences = sum(cue ? "mapped_sentences" : "sentences");
     if (!sentences) return null;
+    if (cue) {
+      const count = chapters.reduce((total, chapter) => total + chapter.cue_counts[cue], 0);
+      return {sentences, count, percentage:100 * count / sentences, total:sum("sentences")};
+    }
     const words = sum("sentence_words"), short = sum("short_sentences");
     return {sentences, words, short, asl:words / sentences, percentage:100 * short / sentences};
   }
@@ -25344,8 +25505,17 @@ window.LixityManuscriptLinks = {
       const chapter = data.positions[hit[0]];
       add(card, "strong", uiFormat("publication_chapter", {number:chapter}) + " · " +
         number(examples[index][3]) + " " + label("tokens"));
-      const quote = Array.from(evidence.quote);
-      add(card, "blockquote", quote.slice(0, 210).join("") + (quote.length > 210 ? "…" : ""));
+      const [,start,end,,a,b] = examples[index];
+      const quote = add(card, "blockquote");
+      if (start <= a && a < b && b <= end) {
+        const left = Math.max(start, a - 90), right = Math.min(end, b + 100);
+        quote.append((left > start ? "…" : "") + evidence.chars.slice(left,a).join(""));
+        add(quote,"mark",evidence.chars.slice(a,b).join(""));
+        quote.append(evidence.chars.slice(b,right).join("") + (right < end ? "…" : ""));
+      } else {
+        quote.textContent = evidence.chars.slice(start, Math.min(end,start + 210)).join("") +
+          (end - start > 210 ? "…" : "");
+      }
       read(status, card, hits, hit, title);
     }
   }
@@ -25373,24 +25543,40 @@ window.LixityManuscriptLinks = {
       if (!left.length || !right.length || left[0].n <= right.at(-1).n && right[0].n <= left.at(-1).n) {
         return add(result, "p", label("range_invalid"));
       }
-      const a = rhythmTotals(left), b = rhythmTotals(right);
+      const forms = data.range_cues?.[metric.value];
+      const cue = forms && metric.value;
+      if (cue) {
+        const rule = cue === "fragment" ? "trace_fragment_rule" : "trace_cue_rule";
+        add(result, "p", uiFormat(rule,{forms:forms.join(" · ")}), "ctl-note");
+      }
+      const a = rhythmTotals(left, cue), b = rhythmTotals(right, cue);
       if (!a || !b) return add(result, "p", uiLabel("evidence_unavailable"));
-      const average = add(result, "div", null, "lt-metric");
-      add(average, "span", label("asl"));
-      add(average, "strong", number(a.asl, 2) + " → " + number(b.asl, 2));
-      add(average, "span", difference(b.asl - a.asl, 1));
-      const short = add(result, "div", null, "lt-metric");
-      add(short, "span", label("staccato_pct") + " · ≤ " + data.short_sentence_max + " " + label("tokens"));
-      add(short, "strong", number(a.percentage, 2) + " → " + number(b.percentage, 2));
-      add(short, "span", uiFormat("measurement_percentage_point_change", {value:difference(b.percentage - a.percentage, 1)}));
+      if (!cue) {
+        const average = add(result, "div", null, "lt-metric");
+        add(average, "span", label("asl"));
+        add(average, "strong", number(a.asl, 2) + " → " + number(b.asl, 2));
+        add(average, "span", difference(b.asl - a.asl, 1));
+      }
+      const share = add(result, "div", null, "lt-metric");
+      add(share, "span", cue ? label(cue) + " (%)" :
+        label("staccato_pct") + " · ≤ " + data.short_sentence_max + " " + label("tokens"));
+      add(share, "strong", number(a.percentage, 2) + " → " + number(b.percentage, 2));
+      add(share, "span", uiFormat("measurement_percentage_point_change", {value:difference(b.percentage - a.percentage, 1)}));
       const pair = add(result, "div", null, "lt-pair");
       function side(chapters, totals, title) {
         const group = add(pair, "div");
         const span = chapters.length === 1 ? chapters[0].n : chapters[0].n + "–" + chapters.at(-1).n;
         add(group, "strong", title + " · " + span);
-        const counted = metric.value === "short" ? label("short_count") + " " + number(totals.short) :
-          label("tokens") + " " + number(totals.words);
-        add(group, "p", counted + " · " + uiLabel("evidence_sentence_unit") + " " + number(totals.sentences), "ctl-note");
+        if (cue) {
+          add(group, "p", number(totals.count) + " / " + number(totals.sentences) + " " +
+            uiLabel(totals.sentences === 1 ? "evidence_sentence_unit_one" : "evidence_sentence_unit"), "ctl-note");
+          if (totals.sentences !== totals.total) add(group, "p", uiFormat("trace_range_partial",
+            {mapped:number(totals.sentences),total:number(totals.total)}), "ctl-note");
+        } else {
+          const counted = metric.value === "short" ? label("short_count") + " " + number(totals.short) :
+            label("tokens") + " " + number(totals.words);
+          add(group, "p", counted + " · " + uiLabel("evidence_sentence_unit") + " " + number(totals.sentences), "ctl-note");
+        }
         rhythmExamples(group, status, chapters, metric.value, title);
       }
       side(left, a, label("reference_range"));
@@ -25405,6 +25591,7 @@ window.LixityManuscriptLinks = {
     if (data.chapters.length > 1) scopes.push("ranges");
     const scope = select(options, label("scope"), scopes.map(k => [k,label(k)]), draw);
     const metric = select(options, label("metric"), [["asl",label("asl")],["short",label("staccato_pct")]], draw);
+    const cues = Object.keys(data.range_cues || {}).map(key => new Option(label(key),key));
     const host = add(body, "div");
     const ranges = add(body, "div", null, "lt-ranges");
     let updateRanges;
@@ -25412,10 +25599,16 @@ window.LixityManuscriptLinks = {
       host.replaceChildren();
       ranges.hidden = scope.value !== "ranges";
       if (!ranges.hidden) {
+        if (metric.options.length === 2) metric.append(...cues);
         updateRanges ??= rhythmRanges(ranges, status, metric);
-        status.textContent = label("range_examples");
+        status.textContent = label(data.range_cues?.[metric.value] ? "cue_examples" : "range_examples");
         return updateRanges();
       }
+      if (metric.selectedIndex >= 2) {
+        metric.value = "asl";
+        metric.dataset.help = label("metric") + " · " + label("asl");
+      }
+      for (const cue of cues) cue.remove();
       status.textContent = label("rhythm_hint");
       const scenes = scope.value === "scenes";
       const items = data[scope.value];
@@ -27328,6 +27521,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     var sticky = span && span.sticky;
     var quoteCtx = span && (span.quotation_context || "unknown");
     var echo = key === "echo" && span && Number.isSafeInteger(layer.value.count);
+    var authorKinds = echo ? card.review?.item?.author_decisions : undefined;
+    var authorLabels = Array.isArray(authorKinds) ? authorKinds
+      .filter(kind => kind === "repetition" || kind === "dismissed")
+      .map(kind => message("trace_approval_" + kind)) : [];
     var sameWordSpans = echo && span.echoGroup !== null
       ? spans.filter(function(item) { return item.echoGroup === span.echoGroup; }) : [];
     var canEditPassage = Boolean(!stale && window.LixityManuscriptEditor && typeof window.LixityManuscriptEditor.openPassage === "function" &&
@@ -27368,7 +27565,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           <mark class="analysis-evidence-contribution">${message("evidence_sticky_key")}</mark>
         </p>` : null}
         ${span && key === "sticky" && (!sticky || sticky.ranges.length < sticky.count) ? html`<p class="analysis-evidence-warning">${message("evidence_sticky_unmapped")}</p>` : null}
-        ${span ? html`<p class="ctl-guidance analysis-evidence-review"><strong>${message("evidence_review_heading")}</strong>
+        ${authorKinds === null ? html`<p role="status">${message("trace_approval")} · ${message("triage_unavailable")}</p>` : null}
+        ${authorLabels.length ? html`<p class="ctl-guidance analysis-evidence-review" role="status">
+          <strong>${message("trace_approval")}</strong> ${authorLabels.join(" · ")}</p>` :
+          span ? html`<p class="ctl-guidance analysis-evidence-review"><strong>${message("evidence_review_heading")}</strong>
           ${message("evidence_review_" + key)}</p>` : null}
       </section>` : null}
       ${section}

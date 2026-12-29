@@ -1772,6 +1772,24 @@ display paragraph. See [CLI choices](USAGE.md#review-quotations-from-the-command
 Local `quotation-reviews/` files hold digest keys and decisions including
 one undo step. Keep them private with the project.
 
+## Read one chapter for an editing session
+
+`lixity analysis-review --project PATH --chapter N --json` returns
+`lixity-chapter-brief/1` for one existing chapter of the saved manuscript.
+Pass `--manuscript FILE` to select an edition. The operation reads local
+records without saving a review, authorizing changes or advancing a baseline.
+
+Check `source_sha256`, then the independent `available` flags for
+`decisions`, `research` and `translations`. An unavailable section means
+unknown. Check each edition pair separately too. Treat a null `hit` as
+unplaced. Verified hits use a zero-based reader paragraph and half-open
+Unicode offsets. Unplaced totals cover the edition or pair. A unique
+chapter title may retain a historical association even without a hit.
+Claims compare the pinned revision with the latest revision. No last-visit
+time is inferred. Keep authored relations separate from `neighbours`.
+The chapter output can contain private quotations, claim text and reasons.
+Store and disclose it only within the project's authorized scope.
+
 ## Literary traces
 
 For a selected local manuscript, POST `project_token` and
@@ -1798,6 +1816,12 @@ Current chapter rows include `sentences`, `sentence_words`, `short_sentences`
 and up to three `examples` per measure (`asl`, `short`). Each example gives
 paragraph index, start, end and word count. The report's `short_sentence_max`
 is the limit for that edition.
+The optional `range_cues` object lists literal forms for `fragment`,
+`correction` and `explanation`. It is empty for the generic profile. Pool
+chapter `cue_counts` by key and divide by the sum of `mapped_sentences`
+for these three measures. A zero denominator means unavailable. Their
+`examples` append the cue's start and end within the displayed paragraph
+to the four sentence fields. See [chapter ranges](METHODS.md#comparing-two-chapter-ranges).
 The current report also includes `reviews` with anchors, items, the
 analysis and review revision digests, and an `evidence` array of projected
 paragraph SHA-256 digests and physical starting lines in reader order.

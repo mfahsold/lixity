@@ -11,6 +11,7 @@ from ..analysis_review import (
     PassageReviewScope,
     ReviewStatus,
     historical_review,
+    passage_history,
     record_analysis_review,
     review_analysis,
 )
@@ -151,11 +152,17 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
     def _handle_analysis_review_history(self) -> None:
         if not self._require_same_origin("Cross-origin review forbidden"):
             return
-        query = self._parse_query(required=("project_token", "observation_id", "source_sha256", "review_sha256"),
+        query = self._parse_query(required=("project_token", "source_sha256"),
+                                  optional=("observation_id", "review_sha256", "paragraph_sha256", "start_line", "base"),
                                   error_message="Exact selected source and decision identities are required")
         if query is None:
             return
         try:
+            if "paragraph_sha256" in query:
+                self._passage_history(query)
+                return
+            if set(query) != {"project_token", "source_sha256", "observation_id", "review_sha256"}:
+                raise ValueError("Both decision identities are required")
             for value in query.values():
                 TypeAdapter(Digest).validate_python(value)
             with self._workspace_lock:
@@ -171,6 +178,31 @@ class AnalysisReviewRoutesMixin(ResponseMixin):
                     self._ok({"schema_version": "lixity-analysis-review-history/1", **result})
         except (OSError, ValueError, RuntimeError) as error:
             self._research_error(error)
+
+    def _passage_history(self, query: dict[str, str]) -> None:
+        start = query.get("start_line", "")
+        if ("observation_id" in query or "review_sha256" in query or not start.isascii()
+                or not start.isdecimal() or int(start) < 1):
+            raise ValueError("Select one current paragraph")
+        for key, value in query.items():
+            if key != "start_line":
+                TypeAdapter(Digest).validate_python(value)
+        with self._workspace_lock:
+            ctx = self._capture_manuscript_context(query["project_token"])
+            if ctx is None:
+                return
+            store = self._editor_store()
+        try:
+            result = passage_history(store, start_line=int(start), paragraph_sha256=query["paragraph_sha256"],
+                                     source_sha256=query["source_sha256"], base=query.get("base"))
+        except DatabaseError:
+            self._error("Retained versions unavailable", 400)
+            return
+        with self._workspace_lock:
+            if self._manuscript_context_still_current(ctx, stale_message="Refresh the selected manuscript"):
+                if FileUtils.read_source_snapshot(str(store.source))[1] != query["source_sha256"]:
+                    raise ResearchConflictError("Manuscript changed")
+                self._ok(result)
 
     def _handle_analysis_review_save(self, payload: dict[str, Any]) -> None:
         if "literary_traces" in payload:

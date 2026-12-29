@@ -46,7 +46,25 @@ async function verifyRhythmRanges(p, rhythm, dir) {
   assert.equal((await p.locator("mark.motif-hit-current").allTextContents()).join(""), sentence);
   await p.locator("#motif-selection-bar button").last().click();
   assert(await witness.locator("button").evaluate(button=>button === document.activeElement));
-  await rhythm.locator("select").nth(1).selectOption("asl");
+  await pickers.nth(3).selectOption("22");
+  const metric = rhythm.locator("select").nth(1);
+  for (const [key, cue] of [["fragment","Ohne"],["correction","Besser gesagt"],["explanation","weil"]]) {
+    await metric.selectOption(key);
+    const example = view.locator("article").filter({hasText:cue}).last();
+    assert.equal(await example.locator("mark").textContent(),cue);
+    if (process.env.LIXITY_TRACE_LONG !== "1") assert.match(await view.innerText(),/1 \/ 24 Sätze/);
+    await p.setViewportSize({width:320,height:820});
+    assert(await view.evaluate(node=>node.scrollWidth <= node.clientWidth+1));
+    const sentence = await example.locator("blockquote").textContent();
+    await example.locator("button").click();
+    await p.locator("mark.motif-hit-current").first().waitFor();
+    assert.equal((await p.locator("mark.motif-hit-current").allTextContents()).join(""), sentence);
+    await p.locator("#motif-selection-bar button").last().click();
+    await p.setViewportSize(original);
+  }
+  await rhythm.locator("select").first().selectOption("chapters");
+  assert.equal(await metric.inputValue(),"asl");
+  assert.equal(await metric.locator("option").count(),2);
 }
 
 (async () => {
@@ -69,6 +87,7 @@ with (root / "lixity.toml").open("a") as out:
 from lixity.manuscript_editing import ManuscriptStore
 source = root / "book.md"
 stages = "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24))
+stages = stages.replace("Station 20.", "Station 20. Ohne Licht. Besser gesagt, im Dunkeln. Ich blieb, weil es regnete.")
 stages = stages.replace("Station 23.\n\n", "Station 23.\n\nDamals.\n\nDie Boje glänzt.\n\n")
 stages = stages.replace("Station 11.\n\n", "Station 11.\n\nDer Kutter legt an.\n\nEin Ruderboot treibt vorbei.\n\n"
                         "Die Truhe steht neben dem Kasten. Die Kiste kippt.\n\n")
@@ -827,6 +846,40 @@ with LoopbackServer(handler) as server:
     await approvedRow.getByRole("button",{name:"Entscheidung zurücknehmen"}).click();
     await p.locator('#action-confirmation [value="confirm"]').click();
     await approvedRow.waitFor({state:"detached"});
+    // The pinned echo card uses the same approval as the recurrence catalogue, even after reload.
+    const wind = p.locator("#chapters .ptext").filter({hasText:"Der Wind weht."}).first();
+    const windIndex = Number((await wind.getAttribute("id")).slice(2));
+    const windText = await wind.evaluate(panel => paragraphContent[panel.id][0]);
+    const windStart = Array.from(windText.slice(0,windText.indexOf("Wind"))).length;
+    for (const kind of ["repetition","dismissed"]) {
+      const current = await (await postReview({literary_traces:"read"})).json();
+      const response = await postReview({literary_traces:"save",choice:{
+        schema_version:"lixity-author-approval/1",source:current.source_sha256,analysis:current.reviews.analysis,
+        revision:current.reviews.revision,paragraph:current.reviews.evidence[windIndex][0],
+        index:windIndex,start:windStart,end:windStart + (kind === "repetition" ? 9 : 4),
+        kind,reason:"Persönliche Randnotiz",retain:true
+      }});
+      assert.equal(response.status(),200);
+    }
+    await p.reload();
+    if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+    const nextMotifs = await openTraces("motifs");
+    await nextMotifs.locator('input[type="search"]').fill("Wind");
+    const fold = nextMotifs.locator("details[data-dismissed]").first();
+    await fold.waitFor();
+    assert.equal(await fold.evaluate(node => node.open), false);
+    await fold.locator(":scope > summary").click();
+    assert.match(await fold.innerText(), /Wiederholung bewusst beibehalten/);
+    await p.reload();
+    if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+    await wind.scrollIntoViewIfNeeded();
+    assert(await wind.evaluate(panel => window.LixityAnalysisEvidence.inspectSpan(panel, "echo", 0)));
+    const echo = p.locator("#analysis-evidence-card");
+    await echo.getByRole("button",{name:"Prüfentscheidung öffnen"}).click();
+    await echo.getByRole("combobox",{name:"Status"}).waitFor();
+    assert.match(await echo.innerText(), /Wiederholung bewusst beibehalten.*Diesen Wiederholungsfund zurückstellen/);
+    assert.doesNotMatch(await echo.innerText(), /Persönliche Randnotiz/);
+    assert(await echo.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
     assert.equal(fs.readFileSync(file,"utf8"),revised);
     assert.deepEqual(fs.readFileSync(researchHead),beforeResearch);
     assert.deepEqual(errors,[]);

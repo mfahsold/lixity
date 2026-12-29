@@ -630,16 +630,22 @@ def _demo_quick_start(text: str, project: Path) -> str:
         matches = [idx for idx, paragraph in enumerate(paragraphs) if paragraph.text.startswith(opening)]
         if len(matches) != 1:
             raise ValueError(f"The demo must have one paragraph starting with {opening!r}")
-        target = f"#p-{matches[0]}"
-        # An empty layer enables analysis with the tense flags visible.
-        return f'<a href="{target}" data-jump="{target}" data-layer="{layer}">{html.escape(title)}</a>'
+        index = matches[0]
+        target = f"p-{index}"
+        if layer == "tense":
+            # Use the reader's tense-review action. An empty metric opens plain reading.
+            action = (f'data-review-passage="1" data-review-tense="1" '
+                      f'data-line="{paragraphs[index].start_line}" data-target="{target}"')
+        else:
+            action = f'data-jump="#{target}" data-layer="{layer}"'
+        return f'<a href="#{target}" {action}>{html.escape(title)}</a>'
 
     checks = (
         (passage_link("It was only when she looked at it again", "Check a sticky sentence", "sticky"),
          "Which words delay Mara’s discovery?"),
         ('<a href="#motifs" data-jump="#motifs">Follow “For the time being”</a>',
          "Compare how three characters use the same phrase."),
-        (passage_link("The foreman had brought the book", "Find the tense slip", ""),
+        (passage_link("The foreman had brought the book", "Find the tense slip", "tense"),
          "Where does the narration shift to the present?"),
         (passage_link("Hansen said that he might", "Inspect reported speech", "indirect_speech"),
          "Compare “said that” with the dialogue in quotes."),

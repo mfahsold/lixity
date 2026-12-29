@@ -8,12 +8,13 @@ from typing import Any
 import pytest
 
 from lixity import _json
-from lixity.analysis_review import _hash
+from lixity.analysis_review import PassageReviewScope, review_analysis
 from lixity.io import FileUtils
 from lixity.literary_traces import discard_trace_choice, literary_traces, record_trace_choice
 from lixity.manuscript_editing import ManuscriptStore
 from lixity.pipeline import profile_document, resolve_document_config
 from lixity.research.repository import ResearchConflictError
+from lixity.review_identity import review_digest as _hash
 from lixity.style_fingerprint import FingerprintThresholds
 from lixity.style_profile import ParagraphProfile
 from lixity.trace_reviews import (
@@ -69,6 +70,43 @@ def test_saved_passage_remains_findable_after_moving(tmp_path: Path) -> None:
     discard = Discard(source=digest, analysis=report["analysis"], revision=report["revision"], entry=0)
     with pytest.raises(ValueError, match="Only outdated literary decisions"):
         discard_trace_choice(store, digest, discard)
+
+
+def test_echo_review_shows_verified_author_choices_without_changing_counts(tmp_path: Path) -> None:
+    prose = "🌊 Signal am Hafen. Signal am Kai. Signal im Nebel."
+    text = f"## Hafen\n\n{prose}\n"
+    store = _store(tmp_path, text)
+    digest, paragraphs = _projection(store, text)
+    positions = [prose.index("Signal"), prose.index("Signal am Kai"), prose.rindex("Signal")]
+
+    def echoes(current: str, index: int = 0) -> list[dict[str, Any]]:
+        _, projection = _projection(store, current)
+        paragraph = projection[index]
+        scope = PassageReviewScope(layer="echo", start_line=paragraph.start_line,
+                                   paragraph_sha256=sha256(paragraph.text.encode()).hexdigest())
+        report = review_analysis(tmp_path, manuscript="book.md", language="de", scope=scope)
+        assert report["completed"] == 0 and "Private reason" not in str(report)
+        return [item for item in report["observations"] if item["start"] in positions]
+
+    before = echoes(text)
+    assert len(before) == 3
+    for kind, a, b in (("repetition", 0, positions[2]), ("dismissed", positions[1], positions[1] + 6)):
+        reviews = review_data(store, paragraphs, digest)
+        choice = ApprovalChoice(schema_version="lixity-author-approval/1", source=digest,
+                                analysis=reviews["analysis"], paragraph=reviews["evidence"][0][0],
+                                revision=reviews["revision"], index=0, start=a, end=b, kind=kind,
+                                reason="Private reason", retain=True)
+        record_trace_choice(store, digest, choice)
+    for current, index in ((text, 0), (text.replace(prose, "Neue Zeile.\n\n" + prose), 1)):
+        after = echoes(current, index)
+        assert [item.get("author_decisions", []) for item in after] == [
+            ["repetition"], ["repetition", "dismissed"], [],
+        ]
+        assert all(item["status"] == "unreviewed" for item in after)
+    for changed in (text.replace("Nebel", "Sturm"), text + f"\n{prose}\n"):
+        assert all("author_decisions" not in row for row in echoes(changed))
+    (store.root / review_path("book.md")).write_text("broken")
+    assert all(item["author_decisions"] is None for item in echoes(text))
 
 
 def test_author_approvals_share_the_existing_queue_and_guard_wording_and_context(tmp_path: Path) -> None:

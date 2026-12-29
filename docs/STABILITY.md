@@ -1414,6 +1414,23 @@ Quoted text can include titles and thoughts. A marker can also be a homograph.
 Literal variant searches may match inside longer words. Automatic lists and
 sample excerpts are bounded. Open the full passage to check context.
 
+The chapter range cues are reading prompts with no validated accuracy
+estimate. “Wait.” can be a complete imperative. “After we left.” and
+“After we left, she called.” illustrate how the length cut changes which
+forms appear. A speaker saying “I mean” can be insisting on a claim.
+“Because” can introduce a quoted excuse. Dialogue and narration both
+count. Missing spans, spelling variants, punctuation within a phrase and
+implicit explanations can all change the results. Lists differ by language.
+Use ranges within the same edition and inspect the counts, especially when
+one range is short or coverage differs. A larger share alone cannot
+establish a change of voice. The first, middle and last examples describe
+locations in reading order and have no statistical rank.
+
+An author’s decision to keep a repetition can cover several word matches.
+Setting a recurrence aside applies only to its exact span. Both decisions
+are local to an edition and require verified text. They leave the measured
+counts and the separate passage review status intact.
+
 Revision details list current chapters. Removed chapters affect full totals.
 Matching scene positions do not establish narrative identity. Moves and splits
 can appear as insertions and deletions. A paragraph block is a reported change

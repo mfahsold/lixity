@@ -140,8 +140,8 @@ if (installerCheck && window.crypto?.subtle) {
   });
 }
 
-// Keep the reading edition available when scripts are disabled.
-for (const link of document.querySelectorAll('#exercise-cta, #echo-cta')) {
+// Keep the reading editions available when scripts are disabled.
+for (const link of document.querySelectorAll('[data-workshop-link]')) {
   const example = document.getElementById('example-cta');
-  if (example) link.setAttribute('href', example.getAttribute('href') + '#workshop');
+  if (example) link.setAttribute('href', example.getAttribute('href') + link.dataset.workshopLink);
 }

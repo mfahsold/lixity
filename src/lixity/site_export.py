@@ -652,12 +652,25 @@ def _reader_analysis(text: str, config: CorpusConfig, language: str, cap: int, t
     return _publication_html(page, envelope), {"language": resolved.key, "thresholds": asdict(thresholds)}
 
 
+def _research_status(reads: _Reads, overview: dict[str, Any]) -> None:
+    # Both views must describe the same frozen revision. The reader requests
+    # the summary before loading manuscript links, including in an offline site.
+    status = {"ok": True, "initialized": True, **overview}
+    reads.add("status", status)
+    reads.add("status", status, view="detail")
+    summary = {key: status[key] for key in (
+        "ok", "initialized", "project_id", "project_title", "project_language",
+        "sources_count", "dossiers_count", "claims_count", "decisions_count",
+    )}
+    reads.add("status", summary, view="summary")
+
+
 def _research(repository: Repository, snapshot: Snapshot, text: str, source: Path,
               source_hash: str, analysis: Any, token: str, include_files: bool,
               files: dict[str, bytes], *, settings: dict[str, Any] | None = None) -> tuple[_Reads, dict[str, str]]:
     reads = _Reads(token)
     overview = api._project_overview(snapshot, root=repository.root)
-    reads.add("status", {"ok": True, "initialized": True, **overview})
+    _research_status(reads, overview)
     for route, value in (("sources", api._list_sources(snapshot)), ("dossiers", api._list_dossiers(snapshot, root=repository.root)),
                          ("claims", api._list_claims(snapshot)), ("decisions", api._list_decisions(snapshot))):
         reads.add(route, {"ok": True, **value}, companion=route == "dossiers")

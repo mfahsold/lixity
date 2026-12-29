@@ -62,6 +62,81 @@ def test_read_is_nonmutating_and_decision_does_not_edit_manuscript(project):
     assert review_analysis(project) == saved
 
 
+def test_selected_paragraph_history_is_read_only_scoped_and_source_bound(project):
+    from lixity.pipeline import (
+        document_paragraph_texts,
+        paragraph_identity,
+        resolve_document_config,
+    )
+    from lixity.server.pdf_context import manuscript_pdf_token
+
+    source = project / "manuscript.md"
+    initial = review_analysis(project)["source_sha256"]
+    store = ManuscriptStore(project, source)
+    edited = TEXT.replace("She waits.", "She pauses.", 1)
+    store.save(store.document, initial, uuid4().hex, edited)
+    current = review_analysis(project)["source_sha256"]
+    paragraphs = document_paragraph_texts(edited, resolve_document_config(edited, "en")[0])
+    handler = make_handler(project, source_input=source)
+    handler.refresh()
+    token = manuscript_pdf_token(str(source), project_root=project, language=handler.language,
+                                 title=handler.title, thresholds=handler.thresholds)
+    positions = store.review_positions()
+    with LoopbackServer(handler) as server:
+        def read(index=0, **changes):
+            paragraph = paragraphs[index]
+            query = {"project_token": token, "start_line": paragraph.start_line, "source_sha256": current,
+                     "paragraph_sha256": paragraph_identity(paragraph)["paragraph_sha256"], **changes}
+            return server.request("/api/analysis-review-history?" + urlencode(query))
+
+        result = read()
+        assert result.status == 200 and result.json["schema_version"] == "lixity-passage-history/1"
+        assert result.json["match"] == "position"
+        assert result.json["reviewed_text"] == "She walks. She waits. She watches."
+        assert result.json["current_text"] == "She walks. She pauses. She watches."
+        assert "He walked" not in result.body.decode()
+        assert [row["revision"] for row in result.json["revisions"]] == [initial]
+        assert read(1, base=initial).json["match"] == "exact"
+        assert read(start_line=0).status == 400
+        assert read(observation_id=initial).status == 400
+        assert read(base="f" * 64).status == 409
+        assert read(source_sha256=initial).status == 409
+        assert read(paragraph_sha256=initial).status == 409
+        assert store.review_positions() == positions and source.read_text() == edited
+        source.write_text(TEXT)
+        assert read().status == 409
+
+
+@pytest.mark.parametrize(("earlier", "later"), [
+    ("Old.\n\nOld.", "New."),
+    ("Old.", "New.\n\nNew."),
+    ("Old.\n\nAlso changed.", "New.\n\nNow different."),
+])
+def test_selected_paragraph_history_never_assigns_an_ambiguous_neighbour(project, earlier, later):
+    from lixity.analysis_review import passage_history
+    from lixity.pipeline import (
+        document_paragraph_texts,
+        paragraph_identity,
+        resolve_document_config,
+    )
+
+    source = project / "manuscript.md"
+    source.write_text("## A\n\n" + earlier)
+    store = ManuscriptStore(project, source)
+
+    def read():
+        opened = store.open()
+        paragraph = document_paragraph_texts(opened["text"], resolve_document_config(opened["text"], "en")[0])[0]
+        return passage_history(store, source_sha256=opened["revision"], start_line=paragraph.start_line,
+                               paragraph_sha256=paragraph_identity(paragraph)["paragraph_sha256"])
+
+    empty = read()
+    assert empty["state"] == "revision-unavailable" and not empty["revisions"]
+    store.save(store.document, empty["current_revision"], uuid4().hex, "## A\n\n" + later)
+    result = read()
+    assert result["state"] == "anchor-unavailable" and "reviewed_text" not in result
+
+
 def test_historical_review_verifies_retained_revision_and_lists_unmatched_decisions(project):
     original = review_analysis(project)
     saved = save(project, original)

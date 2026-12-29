@@ -119,7 +119,8 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
             "--expected-*-sha256 values from the inspection. changed is the author's assertion, not a "
             'verified manuscript edit.'
         ),
-        ('lixity analysis-review --project ./novel --json',),
+        ('lixity analysis-review --project ./novel --json',
+         'lixity analysis-review --project ./novel --chapter 2 --json'),
     ),
     'dialogue': (
         'USAGE.md#lixity-dialogue',

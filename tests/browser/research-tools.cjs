@@ -552,6 +552,7 @@ print(json.dumps(api.ingest(project, source, source_id=sys.argv[2], allow_retent
       await page.close();
     }
     assert.deepEqual(sourceReturns, expectedSourceReturns, 'Source return restores the actual clicked reader instead of the previous utility origin');
+    await require('./support/selected-passage.cjs')(browser);
     console.log('Research tools: retained drafts/query/scope, Escape return, explicit source comparison and late-response isolation passed at1440/320. '+artifacts);
   } finally {
     releases.forEach(release => release());

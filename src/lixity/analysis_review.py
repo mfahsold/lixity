@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from dataclasses import asdict
-from datetime import date, datetime, time, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -15,6 +14,7 @@ from .config import read_explicit_project_config, resolve_thresholds
 from .io import FileUtils
 from .manuscript_editing import ManuscriptStore
 from .manuscript_editions import edition_settings
+from .models import CorpusConfig
 from .pipeline import (
     document_paragraph_texts,
     document_passage_evidence,
@@ -24,8 +24,10 @@ from .pipeline import (
 )
 from .research.models import Digest, StrictModel
 from .research.repository import Repository, ResearchConflictError
+from .review_identity import review_digest as _hash
 from .style_fingerprint import FingerprintThresholds
-from .style_profile import flagged_paragraphs
+from .style_profile import ParagraphText, flagged_paragraphs
+from .trace_reviews import author_approvals, review_path
 from .workspace import resolve_manuscript_target
 
 ReviewStatus = Literal["kept", "changed", "later"]
@@ -77,16 +79,6 @@ class ReviewState(StrictModel):
     decisions: Annotated[list[ReviewDecision], Field(max_length=10000)] = Field(default_factory=list)
 
 
-def _hash(value: Any) -> str:
-    def encode(item: Any) -> str:
-        if isinstance(item, (date, datetime, time)):
-            return item.isoformat()
-        raise TypeError(f"Unsupported analysis context type: {type(item).__name__}")
-
-    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=True,
-                                     separators=(",", ":"), default=encode).encode()).hexdigest()
-
-
 def _read(repository: Repository) -> tuple[ReviewState, str]:
     path = repository.safe(repository.root / ".lixity" / "analysis-review.json")
     try:
@@ -98,6 +90,61 @@ def _read(repository: Repository) -> tuple[ReviewState, str]:
     if len(keys) != len(set(keys)):
         raise ValueError("Analysis review state repeats an observation identity")
     return state, hashlib.sha256(raw).hexdigest()
+
+
+def _echo_approvals(repository: Repository, relative: str, text: str, config: CorpusConfig,
+                    source_hash: str, passage: ParagraphText, observations: list[dict[str, Any]]) -> None:
+    """Annotate mapped occurrences without transferring retained prose or changing review status."""
+    try:
+        if not repository.safe(repository.root / review_path(relative)).exists():
+            return
+        paragraphs = document_paragraph_texts(text, config)
+        index = paragraphs.index(passage)
+        store = ManuscriptStore(repository.root, repository.root / relative, language=config.language)
+        decisions = author_approvals(store, paragraphs, source_hash)
+    except (OSError, ValueError):
+        for observation in observations:
+            observation["author_decisions"] = None
+        return
+    kept, dismissed = [], set()
+    for row in decisions:
+        hit = row["hit"]
+        if not hit or hit[0] != index or row["state"] not in ("current", "moved"):
+            continue
+        kind = row["item"]["approval"]["kind"]
+        if kind == "repetition":
+            kept.append((hit[1], hit[2]))
+        elif kind == "dismissed":
+            dismissed.add((hit[1], hit[2]))
+    # Echo spans are ordered by start. A containing selection can cover several words.
+    kept.sort(reverse=True)
+    end = 0
+    for observation in observations:
+        while kept and kept[-1][0] <= observation["start"]:
+            end = max(end, kept.pop()[1])
+        kinds = ["repetition"] if end >= observation["end"] else []
+        if (observation["start"], observation["end"]) in dismissed:
+            kinds.append("dismissed")
+        if kinds:
+            observation["author_decisions"] = kinds
+
+
+def _passage_observations(repository: Repository, relative: str, text: str, config: CorpusConfig,
+                          source_hash: str, scope: PassageReviewScope) -> list[dict[str, Any]]:
+    observations: list[dict[str, Any]] = []
+    matches = [(paragraph, envelope) for paragraph, envelope in document_passage_evidence(text, config, scope.start_line)
+               if envelope["paragraph_sha256"] == scope.paragraph_sha256]
+    if len(matches) != 1:
+        raise ResearchConflictError("Passage differs from the displayed analysis")
+    passage, envelope = matches[0]
+    identity = paragraph_identity(passage)
+    for span in envelope["layers"][scope.layer]["spans"]:
+        anchor = {"layer": scope.layer, **identity, "start": span["start"], "end": span["end"]}
+        observations.append({"id": _hash({"source_path": relative, **anchor}), **anchor,
+                             "chapter": passage.chapter_num, "chapter_title": passage.chapter_title})
+    if scope.layer == "echo" and observations:
+        _echo_approvals(repository, relative, text, config, source_hash, passage, observations)
+    return observations
 
 
 def review_analysis(project: str | Path, *, manuscript: str | Path | None = None,
@@ -162,16 +209,7 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
                 "severity": paragraph.severity, "present_hits": paragraph.present_hits,
                 "past_hits": paragraph.past_hits, "switch": paragraph.switch, "mixed": paragraph.mixed})
     else:
-        matches = [(paragraph, envelope) for paragraph, envelope in document_passage_evidence(text, config, scope.start_line)
-                   if envelope["paragraph_sha256"] == scope.paragraph_sha256]
-        if len(matches) != 1:
-            raise ResearchConflictError("Passage differs from the displayed analysis")
-        passage, envelope = matches[0]
-        identity = paragraph_identity(passage)
-        for span in envelope["layers"][scope.layer]["spans"]:
-            anchor = {"layer": scope.layer, **identity, "start": span["start"], "end": span["end"]}
-            observations.append({"id": _hash({"source_path": relative, **anchor}), **anchor,
-                                 "chapter": passage.chapter_num, "chapter_title": passage.chapter_title})
+        observations = _passage_observations(repository, relative, text, config, source_hash, scope)
     for observation in observations:
         previous = saved.get(observation["id"])
         context = previous.context(source_hash, analysis_hash) if previous else None
@@ -196,6 +234,69 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
             "unmatched_decisions": len(unmatched), "unmatched": unmatched,
             "completed": sum(row["status"] in ("kept", "changed") for row in observations),
             "total": len(observations)}
+
+
+def _chapter_slot(old: list[ParagraphText], new: list[ParagraphText], current: ParagraphText) -> str | None:
+    """Return one old slot bounded by the same neighbours or chapter edges."""
+    index = new.index(current)
+    start, end = 0, len(old)
+    for offset in (-1, 1):
+        if not 0 <= index + offset < len(new):
+            continue
+        neighbour = new[index + offset].text
+        matches = [i for i, p in enumerate(old) if p.text == neighbour]
+        if len(matches) != 1 or sum(p.text == neighbour for p in new) != 1:
+            return None
+        if offset == -1:
+            start = matches[0] + 1
+        else:
+            end = matches[0]
+    return old[start].text if end == start + 1 else None
+
+
+def _earlier_paragraph(
+    before: list[ParagraphText], after: list[ParagraphText], current: ParagraphText,
+) -> tuple[str, str] | None:
+    """Prefer unique unchanged text. Otherwise show only a single slot between stable neighbours."""
+    earlier = [p for p in before if p.text == current.text]
+    if sum(p.text == current.text for p in after) != 1:
+        return None
+    if earlier:
+        return ("exact", earlier[0].text) if len(earlier) == 1 else None
+    old, new = ([p for p in paragraphs if p.chapter_title == current.chapter_title]
+                for paragraphs in (before, after))
+    if any(len({p.chapter_num for p in group}) != 1 for group in (old, new)):
+        return None
+    candidate = _chapter_slot(old, new, current)
+    if candidate is None or any(p.text == candidate for p in after) or sum(p.text == candidate for p in before) != 1:
+        return None
+    return "position", candidate
+
+
+def passage_history(store: ManuscriptStore, *, source_sha256: str, start_line: int,
+                    paragraph_sha256: str, base: str | None = None) -> dict[str, Any]:
+    """Compare one displayed paragraph with a retained version using today's reading rules."""
+    positions = [row for row in reversed(store.review_positions()) if row["revision"] != source_sha256]
+    if base and not any(row["revision"] == base for row in positions):
+        raise ResearchConflictError("Refresh the selected revision")
+    selected = base or (positions[0]["revision"] if positions else None)
+    revision, text, prior = store.read_review_texts(selected or source_sha256)
+    if revision != source_sha256:
+        raise ResearchConflictError("Manuscript changed")
+    config, _ = resolve_document_config(text, store.language, project_config=store.project_config)
+    paragraphs = document_paragraph_texts(text, config)
+    current = next((p for p in paragraphs if p.start_line == start_line
+                    and paragraph_identity(p)["paragraph_sha256"] == paragraph_sha256), None)
+    if current is None:
+        raise ResearchConflictError("Selected paragraph changed")
+    result = {"schema_version": "lixity-passage-history/1", "current_revision": revision,
+              "reviewed_revision": selected, "revisions": positions, "current_text": current.text}
+    if not selected or prior is None:
+        return {**result, "state": "revision-unavailable"}
+    match = _earlier_paragraph(document_paragraph_texts(prior, config), paragraphs, current)
+    if match is None:
+        return {**result, "state": "anchor-unavailable"}
+    return {**result, "state": "ready", "match": match[0], "reviewed_text": match[1]}
 
 
 def historical_review(store: ManuscriptStore, observation_id: str, *,

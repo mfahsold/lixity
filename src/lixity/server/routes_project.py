@@ -21,6 +21,7 @@ from ..config import (
     PERSISTED_SETTINGS_KEYS,
     PROJECT_CONFIG_FILENAME,
     PROJECT_CONFIG_FILENAMES,
+    PreparedProjectSettings,
     apply_config_to_thresholds,
     apply_starter_preset,
     prepare_project_settings,
@@ -187,6 +188,38 @@ class ProjectRoutesMixin(ResponseMixin):
             result["edition"] = None
         self._json(result)
 
+    def _handle_chapter_brief(self) -> None:
+        """Review one saved chapter outside the workspace lock and reject stale tabs."""
+        from ..chapter_brief import chapter_brief
+
+        if not self._require_same_origin():
+            return
+        query = self._parse_query(required=("project_token", "research_token", "chapter"))
+        if query is None:
+            return
+        if not re.fullmatch(r"[1-9][0-9]{0,8}", query["chapter"]):
+            self._error("Choose one chapter number")
+            return
+        try:
+            with self._workspace_lock:
+                context = self._capture_manuscript_context(query["project_token"])
+                if context is None or not self._research_context_matches(query["research_token"]):
+                    return
+                store = self._editor_store()
+                expected = context.info.get("manuscript_source_sha256") or ""
+                selected = self.get_research_root()
+            report = chapter_brief(store, int(query["chapter"]), expected=expected,
+                                   include_research=selected is None or selected.resolve() == store.root.resolve())
+            with self._workspace_lock:
+                if not self._manuscript_context_still_current(context) or not self._research_context_matches(query["research_token"]):
+                    return
+                if self._editor_store().project_config != store.project_config:
+                    self._error("Project settings changed", 409)
+                    return
+                self._ok(report)
+        except (OSError, RuntimeError, ValueError) as error:
+            self._research_error(error, message="Cannot review the selected chapter")
+
     def _handle_project_structure(self) -> None:
         """Observe the explicitly selected root only, guarded against stale tabs."""
         query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
@@ -310,6 +343,27 @@ class ProjectRoutesMixin(ResponseMixin):
                     error_code="stale-context")
         return False
 
+    def _commit_settings(
+        self, prepared: PreparedProjectSettings, root: Path | None, changes: dict[str, Any], *,
+        audio_profile_removal: bool, payload: dict[str, Any], source_sha256: str | None,
+    ) -> bool:
+        """Check source-bound previews and retained speech references before committing."""
+        if "terms" in changes and "expected_source_sha256" in payload and (
+                not source_sha256 or source_sha256 != payload["expected_source_sha256"]
+                or not self.source_input or FileUtils.read_source_snapshot(self.source_input)[1] != source_sha256):
+            self._error("The manuscript changed. Preview the term again.", 409, error_code="stale-context")
+            return False
+        if root is not None and (audio_profile_removal or "manuscript_editions" in changes):
+            # Direction writes use this same project lock. Validate all
+            # retained references while it is held through commit.
+            with Repository(root).locked():
+                if audio_profile_removal:
+                    check_profile_removals(root, changes["audio"])
+                prepared.commit()
+        else:
+            prepared.commit()
+        return True
+
     def _handle_settings(self, payload: dict[str, Any]) -> None:
         publication_save = "site_publications" in payload
         if publication_save:
@@ -386,16 +440,11 @@ class ProjectRoutesMixin(ResponseMixin):
                     strict_source=True,
                     encode_html=True,
                 )
-            if prepared:
-                if root is not None and (audio_profile_removal or "manuscript_editions" in changes):
-                    # Direction writes use this same project lock. Validate all
-                    # retained references while it is held through commit.
-                    with Repository(root).locked():
-                        if audio_profile_removal:
-                            check_profile_removals(root, changes["audio"])
-                        prepared.commit()
-                else:
-                    prepared.commit()
+            if prepared and not self._commit_settings(
+                prepared, root, changes, audio_profile_removal=audio_profile_removal, payload=payload,
+                source_sha256=info.get("manuscript_source_sha256"),
+            ):
+                return
         except FileSizeLimitError as exc:
             self._error(str(exc), 413)
             return

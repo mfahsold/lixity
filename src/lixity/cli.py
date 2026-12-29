@@ -144,7 +144,7 @@ _COMMANDS: tuple[tuple[str, str], ...] = (
     ("analyze", "Corpus metrics (text/JSON, self-describing meta block)"),
     ("profile", "Paragraph tense/style estimates (JSON; --layer text/JSON)"),
     ("excerpt", "Exact manuscript excerpts with spans, context and marks (text/JSON)"),
-    ("analysis-review", "Review tense observations or quotations and save project-local author decisions"),
+    ("analysis-review", "Review a chapter, tense observations or quotations and save project-local author decisions"),
     ("dialogue", "Recognized quoted passages and word shares (text/JSON)"),
     ("characters", "Curated name mentions and declared POV across chapters (text/JSON)"),
     ("pacing", "Scene structure, pacing and chapter hooks (text/JSON)"),
@@ -1966,6 +1966,7 @@ def _add_workspace_options(p: argparse.ArgumentParser, name: str) -> bool:
     if name == "analysis-review":
         from .quotation_review import CATEGORIES
 
+        p.add_argument("--chapter", type=int, help="Read one saved chapter’s approvals, claims and translation assignments")
         p.add_argument("--quotes", action="store_true", help="Review individual marked passages and title suggestions")
         p.add_argument("--quote-id", action="append", help="Selected passage ID (repeat for explicit batch selection)")
         p.add_argument("--classify", choices=(*CATEGORIES, "reset", "undo"), help="Author classification for the selected IDs")
@@ -2619,20 +2620,41 @@ def _run_quote_review(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _check_review_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Keep chapter reads, quotation decisions and tense reviews mutually exclusive."""
+    fields = (args.observation, args.status, args.expected_source_sha256,
+              args.expected_analysis_sha256, args.expected_review_sha256)
+    if args.chapter is not None:
+        if args.quotes or any(v is not None for v in (
+            *fields, args.tense_model, args.tense_scope, args.quote_id, args.classify, args.revision,
+        )):
+            parser.error("--chapter is read-only and cannot be combined with other review modes")
+    elif args.quotes:
+        if any(value is not None for value in (*fields, args.tense_model, args.tense_scope)):
+            parser.error("Use quote review options separately from tense review")
+    elif any((args.quote_id, args.classify, args.revision)):
+        parser.error("Quotation options require --quotes")
+    if any(value is not None for value in fields) and not all(value is not None for value in fields):
+        parser.error("Saving requires --observation, --status and all three --expected-*-sha256 values")
+
+
 def _run_analysis_review(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     from .analysis_review import record_analysis_review, review_analysis
     from .format import safe_text
 
-    fields = (args.observation, args.status, args.expected_source_sha256,
-              args.expected_analysis_sha256, args.expected_review_sha256)
+    _check_review_options(args, parser)
     if args.quotes:
-        if any(value is not None for value in (*fields, args.tense_model, args.tense_scope)):
-            parser.error("Use quote review options separately from tense review")
         return _run_quote_review(args)
-    if any((args.quote_id, args.classify, args.revision)):
-        parser.error("Quotation options require --quotes")
-    if any(value is not None for value in fields) and not all(value is not None for value in fields):
-        parser.error("Saving requires --observation, --status and all three --expected-*-sha256 values")
+    if args.chapter is not None:
+        from .chapter_brief import project_chapter_brief
+
+        try:
+            brief = project_chapter_brief(args.project, args.manuscript, args.chapter, args.language)
+        except (OSError, ValueError, RuntimeError) as error:
+            print(f"{_m('err_prefix')} {safe_text(str(error))}", file=sys.stderr)
+            return EXIT_ERROR
+        print(dumps_bytes(brief, indent=True).decode())
+        return EXIT_OK
     try:
         if args.status:
             triage_report = record_analysis_review(args.project, args.observation, args.status,

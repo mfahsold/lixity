@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -130,6 +131,44 @@ def _locate(chapters: list[dict[str, Any]], anchor: dict[str, Any]) -> dict[str,
     return None
 
 
+def _reader_pairs(root: Path, editions: dict[str, dict[str, str]], current: str) -> Iterator[tuple[str, str, Path]]:
+    for other in editions:
+        if other != current:
+            for source, target in ((current, other), (other, current)):
+                path = _pair_path(root, source, target)
+                if path.exists():
+                    yield source, target, path
+
+
+def chapter_assignments(
+    root: Path, manuscript: Path, settings: dict[str, Any], chapter: int, snapshot: tuple[str, CorpusConfig],
+) -> dict[str, Any]:
+    """Summarize existing pairs in both directions without exporting counterpart prose."""
+    editions = parse_editions(settings.get("manuscript_editions", {}))
+    current = next((key for key, entry in editions.items() if root / entry["path"] == manuscript), None)
+    pairs: list[dict[str, Any]] = []
+    if current is None:
+        return {"available": True, "pairs": pairs}
+    for source, target, path in _reader_pairs(root, editions, current):
+        side = "source" if current == source else "target"
+        other = target if current == source else source
+        summary: dict[str, Any] = {"source": source, "target": target, "side": side, "edition": editions[other]["title"]}
+        try:
+            result = _review(root, path, editions[source], editions[target], settings, {"action": "list"},
+                             source_snapshot=snapshot if side == "source" else None,
+                             target_snapshot=snapshot if side == "target" else None)
+        except (OSError, ValueError, KeyError, TypeError):
+            summary["available"] = False
+        else:
+            local = [row for row in result["links"] if row[side] == chapter]
+            summary.update(available=True, links=local,
+                           unplaced=sum(row[side] is None for row in result["links"]),
+                           unassigned=sum(gap["side"] == side and gap["chapter"] == chapter and gap["state"] == "unassigned"
+                                          for gap in result["coverage"]))
+        pairs.append(summary)
+    return {"available": True, "pairs": pairs}
+
+
 def review(root: Path, manuscript: str, settings: dict[str, Any], request: dict[str, Any]) -> dict[str, Any]:
     editions = parse_editions(settings.get("manuscript_editions", {}))
     action = request.get("action")
@@ -147,12 +186,7 @@ def review(root: Path, manuscript: str, settings: dict[str, Any], request: dict[
             if position is None:
                 return {key: rows}
         size = 0
-        pairs = ((source, target) for other in editions if other != current
-                 for source, target in ((current, other), (other, current)))
-        for source_key, target_key in pairs:
-            path = _pair_path(root, source_key, target_key)
-            if not path.exists():
-                continue
+        for source_key, target_key, path in _reader_pairs(root, editions, current):
             side = "source" if current == source_key else "target"
             other_key = target_key if side == "source" else source_key
             result = _review(root, path, editions[source_key], editions[target_key], settings,

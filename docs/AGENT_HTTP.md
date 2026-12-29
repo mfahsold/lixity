@@ -113,6 +113,12 @@ jobs. Use service status for routine listener checks. `POST <prefix>/workspace-c
 
 ### Analysis review and passage evidence
 
+Read `GET /api/chapter-brief?project_token=...&research_token=...&chapter=N`
+in the current workspace for the [saved chapter overview](AGENTS.md#read-one-chapter-for-an-editing-session).
+Use the manuscript project token and selected research context token.
+A stale source or context requires a refresh (409). A separate research
+root makes the research section unavailable. The route records no decision.
+
 `GET /api/analysis-review?project_token=...`
 reads the selected displayed analysis's review state. `POST /api/analysis-review`
 accepts `project_token`, `observation_id`, `status`,
@@ -122,6 +128,11 @@ GET query parameters `layer` (`echo` or `passive`), `start_line` and
 `paragraph_sha256` together. The `lixity-passage-review/1` response uses the
 same guards and reports one observation per mapped match with half-open
 Unicode code-point offsets `start` and `end` in the displayed paragraph.
+Echo observations can also include `author_decisions`. A `repetition`
+selection contains this match and a `dismissed` selection matches its exact
+bounds. Omission means there is no verified matching decision. A null value
+marks unreadable author decisions. These hints carry neither quotation nor
+reason and leave the separate passage review status unchanged.
 Pass those three scope fields as a `scope` object on POST and use the exact
 observation ID returned by GET. Scoped and tense saves share a state digest.
 The unscoped response includes `deferred_passages` for passage decisions
@@ -148,6 +159,16 @@ with the verified earlier paragraph anchor. The comparison dialog requires the
 expected current revision, the saved decision's reviewed revision and an
 anchor within the reviewed text. This read never retains text or creates a
 decision.
+
+For a selected paragraph, the same history route accepts `project_token`,
+`source_sha256`, `start_line` and `paragraph_sha256` in place of the two
+decision identifiers. The optional `base` selects a different saved revision.
+`lixity-passage-history/1` lists up to 200 snapshot identities and timestamps.
+It returns the displayed paragraph and, when available, the previous text
+as read under current settings. An `exact` match requires unique wording.
+A `position` match identifies one slot in a uniquely titled chapter, bounded
+by unchanged neighbours or chapter edges. Review the association yourself.
+Missing text or ambiguous matches have no `reviewed_text`.
 
 `POST /api/research-passage-suggestions` previews model suggestions for a
 selected manuscript. Send `project_token`, `research_token`, `source_sha256`,
@@ -612,6 +633,8 @@ token to read a prior entry even when the stored token differs.
   active contexts. The server validates and renders before committing settings
   and publishing session/cache state. Failures return HTTP 400 without that
   publication. Success returns `{ok, message, reload, project_token}`.
+  A `terms` save can supply `expected_source_sha256` to reject a manuscript
+  that changed since the occurrence preview (409).
   The metric reference at `/w/<id>/guides/metrics/<language>.html` explains the
   corpus limits shown in that workspace's dashboard. The unscoped public
   reference uses defaults.
@@ -688,7 +711,9 @@ manuscript and does not run a successful dashboard refresh.
   read. It validates the records needed by the review. The archive audit
   remains the full integrity check.
 - `GET /api/research/manuscript-terms`: configured occurrences in the open
-  project. Supply at most one of `?term=...` and `?dossier_id=...`. The dossier
+  project. Each occurrence includes an `exclusion` anchor for a profile preview.
+  A repeated paragraph also binds the anchor to this exact manuscript version.
+  Supply at most one of `?term=...` and `?dossier_id=...`. The dossier
   response echoes `dossier_id` and returns that dossier's linked term profiles,
   including overlap evidence on their occurrences. Current dossier details
   expose `linked_terms_state` as `available`, `none` or `unavailable` where the

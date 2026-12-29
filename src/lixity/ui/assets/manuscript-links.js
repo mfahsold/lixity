@@ -1576,6 +1576,158 @@
     showTermPreview(preview);
     setStatus(status, "", true);
   }
+  function termProfiles(report) {
+    var nextTerms = Object.create(null);
+    report.terms.forEach(function(item) {
+      nextTerms[item.term] = {
+        aliases: item.aliases || [],
+        scoped_alternatives: item.scoped_alternatives || [],
+        ...(item.exclusions?.length ? {exclusions: item.exclusions} : {}),
+        case_sensitive: item.case_sensitive,
+        strict_boundaries: item.strict_boundaries,
+        match_compounds: item.match_compounds,
+        dossier_id: item.dossier_id,
+        claim_id: item.claim_id
+      };
+    });
+    return nextTerms;
+  }
+  async function saveTermProfiles(nextTerms, value, settings, settingsToken, current, status) {
+    var setStatus = window.LixityComponents.setStatus;
+    var components = window.LixityComponents;
+    var response = await bridge.post("settings", {terms: nextTerms, project_token: settingsToken, expected_source_sha256: value.source});
+    if (!current()) return;
+    if (!response?.ok || !components.isProjectToken(response.project_token) ||
+        !components.isProjectToken(response.manuscript_project_token)) {
+      setStatus(status, response?.code === "stale-context" ? label("settings_stale_context") : bridge.errorText(response), false);
+      return;
+    }
+    var tool = window.LixityResearchTools;
+    var previous = tool && tool.context();
+    components.syncProjectTokens(response, {settingsForm: settings, previousManuscriptToken: value.project});
+    tool?.acceptTermSettings?.(previous);
+    setStatus(status, label("settings_applied"), true);
+    await loadTerms();
+    return true;
+  }
+  function selectionDialog(opener) {
+    var dialog = element("dialog", "", "lixity-modal manuscript-link-dialog");
+    dialog.id = "manuscript-term-selection";
+    dialog.setAttribute("aria-label", label("manuscript_terms_exclude_match"));
+    var card = element("div", "", "modal-card"), header = element("div", "", "modal-header");
+    header.append(element("h3", label("manuscript_terms_exclude_match")));
+    var body = element("div", "", "modal-body"), choose = element("label", label("manuscript_terms_selection_choose"));
+    var list = element("select", "", "ctl"), quote = element("blockquote"), status = element("p", "", "ctl-status");
+    list.id = "manuscript-term-occurrence";
+    choose.htmlFor = list.id;
+    status.setAttribute("role", "status");
+    choose.hidden = list.hidden = quote.hidden = true;
+    body.append(choose, list, quote, status);
+    var footer = element("div", "", "modal-footer"), cancel = element("button", label("modal_cancel"), "ctl");
+    var save = element("button", label("manuscript_terms_selection_save"), "ctl");
+    save.disabled = true;
+    cancel.onclick = function() { dialog.close(); };
+    footer.append(cancel, save);
+    card.append(header, body, footer);
+    dialog.append(card);
+    document.body.append(dialog);
+    dialog.oncancel = function(event) { if (cancel.disabled) event.preventDefault(); };
+    dialog.onclose = function() {
+      dialog.remove();
+      opener?.focus({preventScroll:true});
+    };
+    dialog.showModal();
+    return {dialog, list, choose, quote, status, cancel, save};
+  }
+  function selectionMatches(report, anchor) {
+    return report.occurrences.filter(function(row) {
+      return row.exclusion && row.paragraph_sha256 === anchor.paragraph_sha256 &&
+        row.start_line === anchor.start_line && row.end_line === anchor.end_line &&
+        row.start >= anchor.start && row.end <= anchor.end;
+    });
+  }
+  function verifiedRemoval(preview, hit) {
+    var groups = preview?.groups, removed = groups?.removed?.hits?.[0];
+    return groups?.removed?.count === 1 && groups.added?.count === 0 && Number.isSafeInteger(groups.retained?.count) &&
+      groups.retained.count >= 0 && removed?.quote === hit.quote && removed.exclusion &&
+      Object.keys(hit.exclusion).every(function(key) { return removed.exclusion[key] === hit.exclusion[key]; });
+  }
+  async function excludeSelection(panel, opener) {
+    var selected = selection(), ui = selectionDialog(opener);
+    var setStatus = window.LixityComponents.setStatus, serial = 0;
+    if (termsWritePending || selected?.panel !== panel) return failure();
+    var settings = document.getElementById("settings-form"), settingsToken = settings?.dataset.projectToken;
+    var value = selected.context;
+    function current() {
+      return ui.dialog.open && settingsToken && settings.isConnected && settings.dataset.projectToken === settingsToken && live(value);
+    }
+    function failure(key = "settings_stale_context") {
+      ui.save.disabled = true;
+      setStatus(ui.status, label(key), false);
+    }
+    setStatus(ui.status, label("research_loading"), "loading");
+    try {
+      var report = await fetchTerms(value);
+      if (!current() || !validTerms(report, value)) return failure();
+      var matches = selectionMatches(report, selected.anchor);
+      if (!matches.length) return setStatus(ui.status, label("manuscript_terms_selection_none"), true);
+      matches.forEach(function(hit, index) {
+        ui.list.add(new Option([hit.term, hit.quote, hit.start + 1].join(" · "), String(index)));
+      });
+      ui.choose.hidden = ui.list.hidden = false;
+      ui.list.onchange = preview;
+      ui.list.focus();
+      await preview();
+    } catch (_) {
+      setStatus(ui.status, label("settings_connection_failed"), false);
+    }
+    async function preview() {
+      var stamp = ++serial, hit = matches[ui.list.selectedIndex];
+      ui.quote.hidden = ui.save.disabled = true;
+      if (!current() || !hit) return failure();
+      var nextTerms = termProfiles(report), profile = nextTerms[hit.term];
+      if ((profile.exclusions || []).length >= 100) return setStatus(ui.status, label("manuscript_terms_selection_full"), false);
+      profile.exclusions = [...(profile.exclusions || []), hit.exclusion];
+      setStatus(ui.status, label("research_loading"), "loading");
+      try {
+        var result = await bridge.post("research-term-profile-preview", {
+          research_token:value.research, project_token:value.project, term:hit.term, profile
+        });
+        if (stamp !== serial) return;
+        if (!current() || !result?.ok || result.source_sha256 !== value.source) return failure();
+        if (!verifiedRemoval(result, hit)) {
+          return failure(result.groups?.added?.count > 0 ? "manuscript_terms_flag_overlapping_term" : "settings_stale_context");
+        }
+        var passage = result.groups.removed.hits[0];
+        ui.quote.replaceChildren(passage.context_before, element("mark", passage.quote), passage.context_after);
+        ui.quote.hidden = ui.save.disabled = false;
+        setStatus(ui.status, label("manuscript_terms_preview_removed") + " · 1 · " +
+          label("manuscript_terms_preview_retained") + " · " + result.groups.retained.count, true);
+        ui.save.onclick = function() { commit(hit, nextTerms); };
+      } catch (_) {
+        if (stamp === serial) setStatus(ui.status, label("settings_connection_failed"), false);
+      }
+    }
+    async function commit(hit, nextTerms) {
+      if (termsWritePending || ui.save.disabled || !current() || matches[ui.list.selectedIndex] !== hit) return failure();
+      termsWritePending = ui.save.disabled = ui.cancel.disabled = ui.list.disabled = true;
+      setStatus(ui.status, label("settings_applying"), "loading");
+      try {
+        if (await saveTermProfiles(nextTerms, value, settings, settingsToken, current, ui.status)) {
+          if (document.getElementById("r-term-name")?.value.trim() === hit.term) {
+            clearTermPreview();
+            setTermExclusions([...termExclusions, hit.exclusion]);
+          }
+          ui.dialog.close();
+        }
+      } catch (_) {
+        setStatus(ui.status, label("settings_connection_failed"), false);
+      } finally {
+        termsWritePending = ui.cancel.disabled = ui.list.disabled = false;
+      }
+    }
+  }
+  if (canWrite && termsManager) window.LixityTermSelection = {open:excludeSelection};
   async function writeTermSettings(action) {
     var settings = document.getElementById("settings-form");
     var settingsToken = settings && settings.dataset.projectToken;
@@ -1615,19 +1767,7 @@
         setStatus(status, label("settings_stale_context"), false);
         return;
       }
-      var nextTerms = Object.create(null);
-      termsReport.terms.forEach(function(item) {
-        nextTerms[item.term] = {
-          aliases: item.aliases || [],
-          scoped_alternatives: item.scoped_alternatives || [],
-          ...(item.exclusions?.length ? {exclusions: item.exclusions} : {}),
-          case_sensitive: item.case_sensitive,
-          strict_boundaries: item.strict_boundaries,
-          match_compounds: item.match_compounds,
-          dossier_id: item.dossier_id,
-          claim_id: item.claim_id
-        };
-      });
+      var nextTerms = termProfiles(termsReport);
       if (change) nextTerms[termName] = updatedTerm(nextTerms[termName] || {}, change);
       else delete nextTerms[termName];
       if (previewing) {
@@ -1638,20 +1778,7 @@
         if (current()) finishTermPreview(preview, previewSerial, value.source, status);
         return;
       }
-      var components = window.LixityComponents;
-      var response = await bridge.post("settings", {terms: nextTerms, project_token: settingsToken});
-      if (!current()) return;
-      if (!response?.ok || !components.isProjectToken(response.project_token) ||
-          !components.isProjectToken(response.manuscript_project_token)) {
-        setStatus(status, response?.code === "stale-context" ? label("settings_stale_context") : bridge.errorText(response), false);
-        return;
-      }
-      var tool = window.LixityResearchTools;
-      var previous = tool && tool.context();
-      components.syncProjectTokens(response, {settingsForm: settings, previousManuscriptToken: value.project});
-      tool?.acceptTermSettings?.(previous);
-      setStatus(status, label("settings_applied"), true);
-      await loadTerms();
+      await saveTermProfiles(nextTerms, value, settings, settingsToken, current, status);
     } catch (_) {
       if (current()) setStatus(status, label("settings_connection_failed"), false);
     } finally {

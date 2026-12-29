@@ -495,15 +495,31 @@ async function checkHeroImage(page, theme, language = 'en') {
           const exercise = page.locator('.hero-cta .primary');
           const guidedAnchor = language === 'de' ? 'quittung' : 'receipt';
           const guidedPath = `${firstLook}#${guidedAnchor}`;
-          await expect(exercise).toHaveAttribute('href', await page.locator('#echo-cta').getAttribute('href'));
+          await expect(exercise).toHaveAttribute('href', '#recover');
+          await expect(page.locator('#echo-cta')).toHaveAttribute('href', demoReports[language] + '#workshop');
           if (language === 'de' && width === 320) await expect(exercise).toBeInViewport({ratio: 1});
           await expect(page.locator('#example-cta')).toHaveAttribute('href', demoReports[language]);
           await expect(page.locator('#example-cta')).toHaveAttribute('hreflang', language);
           await expect(heroActions.nth(1)).toHaveAttribute('href', language === 'de' ? 'guides/installation-de.html#desktop' : 'guides/installation.html#desktop');
+          await exercise.click();
+          const scene = page.locator('#recover:target');
+          await expect(scene.locator('h2')).toBeInViewport();
+          const restore = scene.locator('summary');
+          const reason = scene.locator('.recovery-reason');
+          await expect(reason).toBeHidden();
+          const before = await scene.locator('mark').innerText();
+          await restore.click();
+          await expect(scene.locator('ins')).toHaveText(before);
+          await expect(reason).toBeVisible();
+          assert.deepEqual(await scene.locator('h2, h3, p, a, summary').evaluateAll(nodes =>
+            nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.innerText)),
+          [], 'The restored sentence and note fit ' + description);
+          await restore.press('Enter');
+          await expect(scene.locator('ins')).toBeHidden();
+          await expect(reason).toBeHidden();
+          await expect(scene.locator('a')).toHaveAttribute('href', demoReports[language] + '#workshop-plates');
+          await page.goBack();
           if (reviewLocale && width === 390) {
-            await exercise.click();
-            await expect(page.locator('#writing-workshop')).toBeVisible();
-            await page.goBack();
             await page.locator('#scene-cta').click();
             await expect(page).toHaveURL(`${origin}/lixity/${guidedPath}`);
             await expect(page.locator('h1#' + guidedAnchor)).toBeVisible();
@@ -612,9 +628,7 @@ async function checkHeroImage(page, theme, language = 'en') {
     }));
     state = await open({route: 'blog/index.html', width: 768, height: 1024});
     await state.page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-    const workflowCards = state.page.locator('.blog-grid > article').filter({
-      has: state.page.locator('#start, #sources, #finish'),
-    });
+    const workflowCards = state.page.locator('.blog-grid > article:is(#start, #sources, #finish)');
     await expect(workflowCards).toHaveCount(3);
     for (const article of await workflowCards.all()) {
       await expect(article).toBeVisible();

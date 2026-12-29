@@ -69,6 +69,43 @@ async function checkSentenceOmission(browser) {
   }
 }
 
+async function checkChapterOverview(browser) {
+  const original = '## Tuesday\n\nA quiet morning beside the river.\n\n## Wednesday\n\nShe returned.';
+  const project = await startEditorProject(original, {prefix:'lixity-chapter-', language:'de'});
+  const page = await browser.newPage();
+  try {
+    await page.goto(project.base);
+    const trigger = page.locator('[data-chapter-brief="1"]').first();
+    const modal = page.locator('.chapter-brief[open]');
+    for (const width of [1280,320]) {
+      await page.setViewportSize({width,height:800});
+      await trigger.click();
+      await modal.getByText('River observation').waitFor();
+      assert.ok(await modal.evaluate(d => [d, ...d.querySelectorAll('.modal-card, .modal-body')]
+        .every(box => box.scrollWidth <= box.clientWidth + 1)), 'The overview must fit the dialog');
+      await modal.locator('select').selectOption('2');
+      await modal.locator('section').first().waitFor();
+      assert.doesNotMatch(await modal.innerText(), /River observation/);
+      await modal.locator('select').selectOption('1');
+      await modal.locator('.brief-entry button').first().click();
+      await modal.waitFor({state:'detached'});
+      await page.locator('mark.motif-hit-current').first().waitFor();
+    }
+    await trigger.click();
+    await modal.getByText('River observation').waitFor();
+    fs.writeFileSync(project.source, original + '\n\nAn external edit.');
+    await Promise.all([
+      page.waitForResponse(r => r.url().includes('/chapter-brief?') && r.status() === 409),
+      modal.locator('.brief-nav button').first().click(),
+    ]);
+    await modal.locator('[role=status]').filter({hasText:/neu/}).waitFor();
+    assert.equal(await modal.locator('.brief-entry').count(), 0);
+  } finally {
+    await page.close();
+    await project.close();
+  }
+}
+
 async function checkSaveConflict(browser) {
   const unchanged = ('Am Kai liegt ein Schiff. '.repeat(30) + '\n\n').repeat(86);
   const original = '# Kapitel\n\nA quiet morning beside the river.\n\n' + unchanged + 'Mara wartete.\n\n' + unchanged + 'Am Ende.';
@@ -374,6 +411,7 @@ async function holdRead(page, urlPattern) {
   try {
     browser = await (process.argv.includes('--firefox') ? launchFirefox() : launchChromium());
     await checkSentenceOmission(browser);
+    await checkChapterOverview(browser);
     await checkSaveConflict(browser);
     await checkSharedComparison(browser);
     await checkWorkshopProposal(browser);

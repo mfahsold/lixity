@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Annotated, Any, Literal, TypedDict
 
 from pydantic import Field, model_validator
 
-from .analysis_review import _hash
 from .config import read_explicit_project_config
 from .io import FileUtils
 from .manuscript_editing import ManuscriptStore
 from .pipeline import paragraph_identity
 from .research.models import Digest, StrictModel
 from .research.repository import Repository, ResearchConflictError
-from .style_profile import ParagraphProfile
+from .review_identity import review_digest as _hash
+from .style_profile import ParagraphProfile, ParagraphText
 
 LIMIT = 8 * 1024 * 1024
 Offset = Annotated[int, Field(ge=0)]
@@ -119,7 +119,7 @@ def read_reviews(repo: Repository, relative: str) -> Reviews:
     return Reviews.model_validate_json(raw)
 
 
-def _anchors(paragraphs: list[ParagraphProfile]) -> list[tuple[str, str]]:
+def _anchors(paragraphs: Sequence[ParagraphProfile | ParagraphText]) -> list[tuple[str, str]]:
     counts: Counter[int] = Counter()
     anchors = []
     for p in paragraphs:
@@ -155,7 +155,7 @@ def _resolve_saved(item: Decision, source_digest: str, anchors: list[tuple[str, 
 
 
 def _review_payload(state: Reviews, source_digest: str, anchors: list[tuple[str, str]],
-                    paragraphs: list[ParagraphProfile], *,
+                    paragraphs: Sequence[ParagraphProfile | ParagraphText], *,
                     matches_scope: SavedScopeMatcher | None = None) -> dict[str, Any]:
     serialized = state.model_dump(exclude_none=True)
     items = serialized["items"]
@@ -179,6 +179,19 @@ def _review_payload(state: Reviews, source_digest: str, anchors: list[tuple[str,
             status, candidate, hit = "changed", hit[0], None
         queue.append({"item": payload, "state": status, "hit": hit, "candidate": candidate})
     return {"available": True, "items": items, "queue": queue, "revision": _hash(serialized)}
+
+
+def author_approvals(
+    store: ManuscriptStore, paragraphs: Sequence[ParagraphProfile | ParagraphText], source_digest: str,
+) -> list[QueueEntry]:
+    """Resolve explicit approvals against the same reader projection as the review queue."""
+    state = read_reviews(Repository(store.root), store.source.relative_to(store.root).as_posix())
+    approvals = [item for item in state.items if item.approval is not None]
+    if not approvals:
+        return []
+    selected = state.model_copy(update={"items": approvals})
+    resolved: list[QueueEntry] = _review_payload(selected, source_digest, _anchors(paragraphs), paragraphs)["queue"]
+    return resolved
 
 
 def review_data(store: ManuscriptStore, paragraphs: list[ParagraphProfile], source_digest: str, *,

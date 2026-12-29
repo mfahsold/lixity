@@ -126,6 +126,7 @@ class LixityServerHandler(
         "/api/audio-edition-take": "_handle_edition_take",
         "/api/speech-audio-artifacts": "_handle_speech_audio_artifacts",
         "/api/audio-microphone": "_handle_audio_microphone",
+        "/api/chapter-brief": "_handle_chapter_brief",
         "/api/project-structure": "_handle_project_structure",
         "/api/project-paths": "_handle_project_paths",
         "/api/analysis-intents": "_handle_analysis_intents",

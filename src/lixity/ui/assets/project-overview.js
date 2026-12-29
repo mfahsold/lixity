@@ -244,8 +244,7 @@
           var review = node("button", "ctl", text("edition_review_compare"));
           review.type = "button";
           review.onclick = function () {
-            readerSelection = pair;
-            document.getElementById("tab-view-project").click();
+            openAssignment(pair);
           };
           entry.append(review); body.append(entry);
         });
@@ -300,8 +299,7 @@
           var reviewButton = node("button", "ctl", text("edition_review_compare"));
           reviewButton.type = "button";
           reviewButton.onclick = function () {
-            readerSelection = hint;
-            document.getElementById("tab-view-project").click();
+            openAssignment(hint);
           };
           if (hint.state === "unassigned") {
             var head = chapter.querySelector(".chapter-head");
@@ -917,7 +915,11 @@
       }
     }
   }
-  window.LixityEditionReview = {readerPassageDetails: readerPassageDetails};
+  function openAssignment(pair) {
+    readerSelection = pair;
+    document.getElementById("tab-view-project").click();
+  }
+  window.LixityEditionReview = {readerPassageDetails, openAssignment};
   enableReaderReviews();
   refresh.addEventListener("click", load);
   document.addEventListener("lixity:viewchange", function () { if (active()) load(); else invalidate(); });

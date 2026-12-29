@@ -524,6 +524,13 @@ remains zero. See [the evidence contract](AGENTS.md#311-opt-in-paragraph-layers)
 
 ### `lixity analysis-review`
 
+To prepare a chapter review, run
+`lixity analysis-review --project ./novel --chapter 2 --json`.
+For a specific edition, also pass `--manuscript ./novel/translations/en.md`.
+This mode returns [the chapter overview](WORKSPACE.md#start-with-one-saved-chapter)
+for the saved file. It accepts no decision, classification or write options.
+The result includes private quotations and reasons. Keep it with the project.
+
 Read the current tense observations and saved decisions for an explicit project.
 Reading creates no files. To save, choose an observation and copy all three exact
 identity values from that read into the write command below; `ID`, `SOURCE`,

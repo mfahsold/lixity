@@ -555,6 +555,10 @@
     var sticky = span && span.sticky;
     var quoteCtx = span && (span.quotation_context || "unknown");
     var echo = key === "echo" && span && Number.isSafeInteger(layer.value.count);
+    var authorKinds = echo ? card.review?.item?.author_decisions : undefined;
+    var authorLabels = Array.isArray(authorKinds) ? authorKinds
+      .filter(kind => kind === "repetition" || kind === "dismissed")
+      .map(kind => message("trace_approval_" + kind)) : [];
     var sameWordSpans = echo && span.echoGroup !== null
       ? spans.filter(function(item) { return item.echoGroup === span.echoGroup; }) : [];
     var canEditPassage = Boolean(!stale && window.LixityManuscriptEditor && typeof window.LixityManuscriptEditor.openPassage === "function" &&
@@ -595,7 +599,10 @@
           <mark class="analysis-evidence-contribution">${message("evidence_sticky_key")}</mark>
         </p>` : null}
         ${span && key === "sticky" && (!sticky || sticky.ranges.length < sticky.count) ? html`<p class="analysis-evidence-warning">${message("evidence_sticky_unmapped")}</p>` : null}
-        ${span ? html`<p class="ctl-guidance analysis-evidence-review"><strong>${message("evidence_review_heading")}</strong>
+        ${authorKinds === null ? html`<p role="status">${message("trace_approval")} · ${message("triage_unavailable")}</p>` : null}
+        ${authorLabels.length ? html`<p class="ctl-guidance analysis-evidence-review" role="status">
+          <strong>${message("trace_approval")}</strong> ${authorLabels.join(" · ")}</p>` :
+          span ? html`<p class="ctl-guidance analysis-evidence-review"><strong>${message("evidence_review_heading")}</strong>
           ${message("evidence_review_" + key)}</p>` : null}
       </section>` : null}
       ${section}

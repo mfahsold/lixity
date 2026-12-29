@@ -194,5 +194,13 @@
   "workshop_hint": "Kopieer je tekst voordat je de pagina verlaat of opnieuw laadt.",
   "workshop_words": "Woorden · A {a} · B {b}",
   "workshop_sentences": "Zinnen · A {a} · B {b}",
-  "workshop_action": "Oefen in je browser"
+  "recover_action": "Zoek de geschrapte zin",
+  "recover_scope": "Verzonnen scène. Je bestanden blijven ongewijzigd.",
+  "recover_before": "Drie weken geleden",
+  "recover_today": "Vandaag",
+  "recover_insert": "Zet de zin terug",
+  "recover_undo": "Ongedaan maken",
+  "recover_more": "Werk verder aan deze scène",
+  "recover_note": "Eerdere notitie",
+  "recover_reason": "Laten staan voor de voorleesavond. Het publiek weet nog niet dat papa dood is."
 }

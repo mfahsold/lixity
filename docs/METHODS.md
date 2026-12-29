@@ -2171,6 +2171,38 @@ divided by the sum of reader sentence counts. Scene bars use the scene report.
 Zero denominators leave gaps. Mean length bars use the highest displayed mean
 as their scale. Short shares use 100 percent.
 
+### Comparing two chapter ranges
+
+Choose two non-overlapping, inclusive ranges in either order. For each
+range pool the underlying reader counts before dividing. Mean sentence
+length is total sentence words divided by total sentences. The short share
+uses the project word limit and includes every counted sentence. Changes
+are comparison minus reference, in words per sentence or percentage points.
+
+Three additional cues use sentences that map back to reader text. For each
+cue, divide the number of matching sentences by the number of mapped
+sentences in the range and multiply by 100. Show coverage when some
+sentences could not be located. A missing denominator leaves the comparison
+unavailable. The same sentence can contribute once to each separate cue.
+
+| Cue | Rule applied within a mapped sentence |
+| --- | --- |
+| Possible fragment | A single alphabetic word ending with a full stop, or two to four counted words starting with a listed form such as “without” or “ohne”. Leading punctuation is allowed. |
+| Self-correction | At least one listed phrase such as “or rather” or “besser gesagt”. |
+| Explanation | At least one listed connective or phrase such as “because” or “mit anderen Worten”. |
+
+The manuscript profile selects the literal lists for German, English,
+French, Spanish, Italian, Portuguese or Dutch. The generic profile supplies
+no lists. The interface displays the active list. Match case-insensitively
+at Unicode word boundaries in NFC text with whitespace between phrase
+words. Highlight the first matching expression and link the original
+sentence using its displayed code-point offsets. Keep up to three examples
+per chapter at evenly spaced positions including the ends. For each range
+show up to three from that ordered sample, taking the first, middle and
+last when there are more. Sampling never changes the calculation.
+
+### Recurring language
+
 Automatic traces use the language word pattern and lowercase forms. Words
 outside stop and function lists are motif candidates. Adjacent pairs need
 at least one such word. A frame needs two such endpoints and at least two

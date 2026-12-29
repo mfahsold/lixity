@@ -574,6 +574,18 @@ def _render_homepages(base: Path, dictionaries: dict[str, dict[str, str]]) -> di
         fields['research_harbour_height'] = str(harbour['height'])
         fields['research_harbour_source'] = html.escape(harbour['source_url'], quote=True)
         fields['echo_path'] = demo.echo_path
+        # Reuse the workshop's two drafts, including the precise location of the cut.
+        recovery = next(((slug, lesson) for slug, lesson in _guide_exercises(base, lang)
+                         if lesson['id'] == 'plates'), None)
+        if not recovery:
+            raise ValueError(f'Missing plates exercise for {lang}')
+        slug, lesson = recovery
+        if not lesson['a'].startswith(lesson['b'] + '\n\n'):
+            raise ValueError(f'Missing final paragraph in the plates exercise for {lang}')
+        fields['recover_guide'] = f'guides/{slug}.html#plates'
+        fields['recover_title'] = html.escape(lesson['prompt'])
+        fields['recover_passage'] = html.escape(lesson['b'])
+        fields['recover_sentence'] = html.escape(lesson['a'].removeprefix(lesson['b'] + '\n\n'))
         fields['sandbox_title'] = fields[practice['title']]
         paragraphs = content['echo_draft'].split('\n\n')
         for side in ('first', 'second'):
@@ -808,7 +820,7 @@ def _guide_exercises(base: Path, lang: str):
         else:
             a = first + '\n\n' + second
             b = first if mode == 'cut' else second + '\n\n' + first
-        yield {'id': key, 'title': title, 'a': a, 'b': b, 'prompt': prompt}
+        yield slug, {'id': key, 'title': title, 'a': a, 'b': b, 'prompt': prompt}
 
 
 def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
@@ -899,7 +911,7 @@ def _echo_pages(base: Path, locales: dict[str, dict[str, str]], *,
                 exercises.append(lesson)
             exercises.insert(1, {"id": "own", "title": content["workshop_own"], "a": "", "b": "",
                                  "prompt": content["workshop_paste"]})
-            exercises.extend(_guide_exercises(base, lang))
+            exercises.extend(lesson for _, lesson in _guide_exercises(base, lang))
             if len({item['id'] for item in exercises}) != len(exercises):
                 raise ValueError(f'Duplicate workshop exercise in {lang}')
             workspace[lang] = {

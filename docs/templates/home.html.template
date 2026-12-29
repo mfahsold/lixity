@@ -59,7 +59,7 @@ $site_header
 <h1 id="intro-title">$headline</h1>
 <div class="home-intro-copy"><p class="home-lead">$intro</p>
 <div class="hero-cta">
-<a class="ctl primary" href="$echo_path" hreflang="$lang" id="exercise-cta">$workshop_action</a>
+<a class="ctl primary" href="#recover" id="exercise-cta">$recover_action</a>
 <a class="home-preview-link" href="$install_path#desktop" hreflang="$install_language" id="download-cta">$hero_preview_cta</a>
 </div></div>
 </div>
@@ -72,11 +72,28 @@ $hero_sources
 <figcaption><a id="examples" href="#$tour_anchor">$discover</a></figcaption>
 </figure>
 </section>
+<section class="home-recovery site-panel ui-surface-frame" id="recover" tabindex="-1" aria-labelledby="recover-title">
+<h2 id="recover-title">$recover_title</h2>
+<p class="section-note">$recover_scope</p>
+<div class="recovery-drafts site-grid-2">
+<div><h3>$recover_before</h3>
+<p>$recover_passage</p>
+<p><mark>$recover_sentence</mark></p></div>
+<div><h3>$recover_today</h3>
+<p>$recover_passage</p>
+<details>
+<summary class="ctl primary"><span>$recover_insert</span><span>$recover_undo</span></summary>
+<p><ins>$recover_sentence</ins></p>
+<p class="recovery-reason"><strong>$recover_note</strong> $recover_reason</p>
+</details></div>
+</div>
+<div class="site-actions"><a href="$recover_guide" hreflang="$lang" data-workshop-link="#workshop-plates">$recover_more <span aria-hidden="true">→</span></a></div>
+</section>
 <section class="home-editorial site-split site-panel ui-surface-frame" id="scene" aria-labelledby="scene-title">
 <div>
 <h2 id="scene-title">$scene_title</h2>
 <p>$scene_text</p>
-<div class="site-actions"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a><a href="$echo_path" hreflang="$lang" id="echo-cta">$echo_link</a></div>
+<div class="site-actions"><a href="$scene_path" hreflang="$lang" id="scene-cta">$scene_cta</a><a href="$echo_path" hreflang="$lang" id="echo-cta" data-workshop-link="#workshop">$echo_link</a></div>
 <p class="section-note">$scene_note</p>
 </div>
 <a class="site-media-link" href="$scene_image">

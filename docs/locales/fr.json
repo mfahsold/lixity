@@ -194,5 +194,13 @@
   "workshop_hint": "Copie ton texte avant de quitter ou de recharger la page.",
   "workshop_words": "Mots · A {a} · B {b}",
   "workshop_sentences": "Phrases · A {a} · B {b}",
-  "workshop_action": "Essayer dans le navigateur"
+  "recover_action": "Retrouver la phrase coupée",
+  "recover_scope": "Scène fictive. Tes fichiers restent intacts.",
+  "recover_before": "Il y a trois semaines",
+  "recover_today": "Aujourd’hui",
+  "recover_insert": "Rétablir la phrase",
+  "recover_undo": "Annuler",
+  "recover_more": "Continuer à travailler cette scène",
+  "recover_note": "Note de l’époque",
+  "recover_reason": "À garder pour la lecture publique. Le public ignore encore que papa est mort."
 }

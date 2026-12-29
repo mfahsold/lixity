@@ -1604,8 +1604,15 @@
       linkBtn.title = uiLabel("manuscript_link_hint");
       fragment.appendChild(linkBtn);
     }
-    if (window.LixityAuthorApproval && savedRange && Array.from(savedRange.toString()).length <= 10000) {
-      fragment.appendChild(actionButton("approve", "trace_approval", !compact));
+    if (savedRange && Array.from(savedRange.toString()).length <= 10000) {
+      if (window.LixityAuthorApproval) fragment.appendChild(actionButton("approve", "trace_approval", !compact));
+      if (window.LixityManuscriptEditor?.openPassageHistory && panel.dataset.paragraphSha256) {
+        fragment.appendChild(actionButton("history", "editor_passage_history", !compact));
+      }
+      if (document.body.dataset.editionPosition && window.LixityEditionReview) {
+        fragment.appendChild(actionButton("edition", "edition_review_compare_passage", !compact));
+      }
+      if (window.LixityTermSelection) fragment.appendChild(actionButton("exclude", "manuscript_terms_exclude_match", !compact));
     }
     if (panel.dataset.markers === "1") {
       (compact ? ["pruefen"] : ["pruefen", "sachcheck", "todo", "achtung"]).forEach(function(kind) {
@@ -1618,6 +1625,8 @@
     return fragment;
   }
   function openMenu(panel, x, y, trigger, point) {
+    // Keyboard and native context-menu requests can arrive without a pointer.
+    interruptPassageArrival();
     closeMenu(false); selectionTools.hidden = true;
     current = panel; savedRange = rangeFor(panel); evidencePoint = point || null;
     returnTarget = trigger || panel.querySelector(".reader-paragraph-actions") || panel;
@@ -1653,6 +1662,17 @@
     var link = panel.querySelector("[data-manuscript-link-selection]");
     if (link) link.click();
   }
+  function selectedPassageAction(action, panel, range) {
+    if (action === "history") {
+      window.LixityManuscriptEditor.openPassageHistory(panel, returnTarget);
+    } else if (action === "edition") {
+      if (document.body.classList.contains("reader-focus")) setFocus(false);
+      window.LixityReader.inspectPassage(panel, null, returnTarget, {keepVisible:true, editionReview:true});
+    } else if (range) {
+      selectPassageRange(range);
+      (action === "approve" ? window.LixityAuthorApproval : window.LixityTermSelection).open(panel, returnTarget);
+    }
+  }
   function run(action) {
     if (!current || !current.isConnected) return;
     var panel = current, range = rangeFor(current) || savedRange, point = evidencePoint;
@@ -1674,9 +1694,8 @@
       }));
     } else if (action === "link") {
       linkPassage(panel, range);
-    } else if (action === "approve" && range) {
-      selectPassageRange(range);
-      window.LixityAuthorApproval.open(panel, returnTarget);
+    } else if (["history", "edition", "approve", "exclude"].includes(action)) {
+      selectedPassageAction(action, panel, range);
     } else if (action === "companion") {
       requestTool("dossier", panel, returnTarget);
       var close = document.getElementById("workspace-reader-close");
@@ -1882,6 +1901,8 @@
   // in the current paragraph or interacting inside the dock keeps its owner.
   chapters.addEventListener("pointerdown", function(event) {
     var panel = event.target.closest(".ptext");
+    // A previous chapter jump must not realign the viewport mid-selection.
+    if (panel) interruptPassageArrival();
     if (panel && !event.target.closest("button, a, input, textarea, select")) {
       var anchor = {panel: panel, top: panel.getBoundingClientRect().top};
       leavePassage(panel); restore(anchor);
@@ -1924,10 +1945,17 @@
     var panel = element && element.closest("#chapters .ptext");
     var range = panel && rangeFor(panel);
     if (!range) { selectionTools.hidden = true; return; }
+    interruptPassageArrival();
     current = panel; savedRange = range;
+    returnTarget = panel.querySelector(".reader-paragraph-actions") || panel;
     selectionTools.replaceChildren(actions(panel, true));
     if (!selectionTools.childElementCount) return;
-    var rect = range.getBoundingClientRect(); place(selectionTools, rect.left, rect.bottom + 6);
+    var rect = range.getBoundingClientRect();
+    selectionTools.style.maxHeight = "";
+    // Keep the passage readable when space permits. A viewport-sized
+    // selection still needs a usable overlay, even if neither side is free.
+    var space = Math.max(rect.top, innerHeight - rect.bottom);
+    place(selectionTools, rect.left, rect.bottom + 6, space > 80 ? range : null);
   }
   document.addEventListener("pointerup", function() { if (selecting) { selecting = false; requestAnimationFrame(showSelection); } });
   document.addEventListener("keyup", function(event) { if (event.shiftKey || event.key === "Shift") showSelection(); });

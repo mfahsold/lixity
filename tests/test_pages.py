@@ -897,6 +897,12 @@ class TestPagesStaging(unittest.TestCase):
         document = (docs / "demo/report.html").read_text(encoding="utf-8")
         rail = document.split('<div class="workspace-shell">', 1)[1].split('<!--dashboard-freshness-->', 1)[0]
         self.assertIn('id="demo-quick-start"><summary>Try the draft examples</summary>', rail)
+        tense = re.search(
+            r'<a href="#(p-\d+)" data-review-passage="1" data-review-tense="1" '
+            r'data-line="(\d+)" data-target="\1">Find the tense slip</a>', rail,
+        )
+        self.assertIsNotNone(tense)
+        self.assertIn(f'id="{tense[1]}" data-start="{tense[2]}"', document)
         self.assertIn('class="site-read-only-notice"', rail)
         self.assertIn('<a href="../">About Lixity</a>', document)
         self.assertNotIn('<nav class="site-return"', document)
@@ -1777,6 +1783,7 @@ class TestPublicLanguages(unittest.TestCase):
 
         from scripts.build_public_site import (
             LANGUAGES,
+            REVISION_GUIDES,
             ROOT,
             TOUR_MEDIA,
             home_screenshot_paths,
@@ -1795,6 +1802,7 @@ class TestPublicLanguages(unittest.TestCase):
                              "docs/assets/research/sources.json",
                              "docs/screenshots/dashboard-dossier-receipt.webp",
                              "docs/screenshots/dashboard-dossier-receipt-mobile.webp",
+                             *(f"docs/guides/{slug}.html" for guides in REVISION_GUIDES.values() for slug, _ in guides),
                              *(f"docs/{item}" for item in dict.fromkeys(map(tour_timing_path, LANGUAGES))),
                              *(f"docs/locales/{language}.json" for language in LANGUAGES)):
                 target = root / relative
@@ -2136,7 +2144,18 @@ class TestPublicLanguages(unittest.TestCase):
                 entry = {"de": "guides/first-look-de.html#quittung",
                          "en": "guides/first-look.html#receipt"}.get(language, "#scene")
                 self.assertIn(f'href="{entry}" hreflang="{language}" id="nav-demo"', text)
-                self.assertIn(f'href="{DEMOS[language].echo_path}" hreflang="{language}" id="exercise-cta"', text)
+                self.assertIn('href="#recover" id="exercise-cta"', text)
+                self.assertIn(f'href="{DEMOS[language].echo_path}" hreflang="{language}" id="echo-cta"', text)
+                recovery = text.split('id="recover"', 1)[1].split('</section>', 1)[0]
+                guide = re.search(r'href="(guides/[^"]+\.html)#plates"', recovery)
+                self.assertIsNotNone(guide)
+                source = (ROOT / 'docs' / guide[1]).read_text(encoding="utf-8")
+                passage = re.search(r'<blockquote id="plates" data-drafts="cut"><p>([^<]+)</p><p>([^<]+)</p>', source)
+                self.assertIsNotNone(passage)
+                self.assertEqual(recovery.count(f'<p>{passage[1]}</p>'), 2)
+                self.assertIn(f'<mark>{passage[2]}</mark>', recovery)
+                self.assertIn(f'<ins>{passage[2]}</ins>', recovery)
+                self.assertIn('data-workshop-link="#workshop-plates"', recovery)
                 sandbox_language = WORKSHOP["editions"][language]["interface"]
                 url = f'sandbox/index.html?lang={sandbox_language}&amp;practice={language}-{WORKSHOP["homePractice"]}'
                 self.assertIn(f'href="{url}" hreflang="{sandbox_language}"', text)

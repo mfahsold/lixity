@@ -101,6 +101,46 @@ async function openFromPassage(page, action, waitForLayout = true, passageIndex 
   return origin;
 }
 
+async function assertPassageInterruptsChapterJump(page, chapterId, input) {
+  // Both actions share a task so the pending chapter correction cannot run
+  // between them, even on a busy machine.
+  const result = await page.evaluate(({chapterId, input}) => {
+    const picker = document.getElementById('reader-chapter');
+    picker.value = chapterId;
+    picker.dispatchEvent(new Event('change', {bubbles:true}));
+    const pending = passageArrival;
+    const scheduled = pending?.target.id === chapterId && Boolean(pending.frame);
+    const panel = document.querySelectorAll('#chapters .ptext')[27];
+    panel.scrollIntoView({block:'center', behavior:'instant'});
+    const trigger = panel.querySelector('.reader-paragraph-actions');
+    if (input === 'keyboard') {
+      trigger.focus({preventScroll:true});
+      trigger.dispatchEvent(new KeyboardEvent('keydown', {key:'F10', shiftKey:true, bubbles:true, cancelable:true}));
+    } else if (input === 'selection') {
+      const range = document.createRange();
+      range.selectNodeContents(panel.querySelector('.ptext-inner > p'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      panel.dispatchEvent(new KeyboardEvent('keyup', {key:'Shift', bubbles:true}));
+      getSelection().removeAllRanges();
+    } else {
+      trigger.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}));
+      const retired = passageArrival !== pending;
+      trigger.dispatchEvent(new PointerEvent('pointerup', {bubbles:true}));
+      trigger.click();
+      return {scheduled, retired};
+    }
+    return {scheduled, retired: passageArrival !== pending};
+  }, {chapterId, input});
+  assert.deepEqual(result, {scheduled:true, retired:true}, input + ': a newer paragraph request owns the destination');
+  await settle(page);
+  if (input === 'selection') return;
+  const menu = page.locator('#manuscript-context-menu');
+  assert.ok(await menu.isVisible(), 'The current menu remains visible after the chapter jump was superseded');
+  await page.keyboard.press('Escape');
+  assert.ok(await menu.isHidden());
+}
+
 async function assertToolDestination(page, heading, close, width, label) {
   const box = await heading.boundingBox();
   assert.ok(box && box.y >= 0 && box.y + box.height <= 900,
@@ -177,9 +217,12 @@ async function assertToolbarDossierReturn(page, paragraph, width) {
       const chapterId = await page.locator('#reader-chapter option').evaluateAll(options =>
         options.find(option => option.value)?.value);
       await page.locator('#reader-chapter').selectOption(chapterId);
-      await settle(page);
+      await page.waitForFunction(id => document.getElementById(id).classList.contains('flash'), chapterId);
       assert.equal(await page.locator('#workspace-context-panel').isVisible(), false,
         'Choosing another chapter closes the previous passage inspector');
+      await assertPassageInterruptsChapterJump(page, chapterId, 'keyboard');
+      await assertPassageInterruptsChapterJump(page, chapterId, 'pointer');
+      await assertPassageInterruptsChapterJump(page, chapterId, 'selection');
       await openFromPassage(page, 'values');
       const elsewhere = page.locator('#chapters .ptext').nth(28);
       await elsewhere.locator('.ptext-inner > p').click();

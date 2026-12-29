@@ -129,6 +129,12 @@ def test_research_export_reuses_responses_for_exact_token_variants(project, rese
     data = site_data(bundle)
     page = bundle.files['index.html'].decode()
     token = re.search(r'data-manuscript-project-token="([0-9a-f]{64})"', page)[1]
+    status = '/api/research/status'
+    summary = status + '?view=summary'
+    assert data['response_aliases'][status + '?research_token=' + token + '&view=summary'] == summary
+    assert data['responses'][summary] == {'ok': True, 'initialized': True, **api.project_status(project)}
+    assert data['response_aliases'][status + '?research_token=' + token + '&view=detail'] == status
+    assert data['responses'][status]['claims']
     dossier = '/api/research/dossiers?' + urlencode({'id': research['dossier']})
     source = '/api/research/sources?' + urlencode({'id': research['source']['source_id']})
     assert data['response_aliases'][dossier + '&research_token=' + token] == dossier

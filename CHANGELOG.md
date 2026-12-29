@@ -5,6 +5,15 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Open a saved chapter's author decisions, research links, story connections
+  and translation reviews in the reader or with `analysis-review --chapter`.
+- Compare earlier text, check linked translations and preview a single term
+  exclusion from a selection. Show an author's choice beside a repeated word.
+- Compare possible fragments, self-corrections and explanation cues in two
+  chapter ranges. Each count links to examples and names its matching rule.
+- Restore a cut sentence and discover the earlier note in the seven localized
+  homepage exercises. Include the research summary in exported reading demos.
+
 - Preserve ordered Word text and manual line breaks. Ask which revision to
   preview before importing tracked changes and stop on ambiguous content.
 - Keep the working text visible during a save conflict. Open the text differences

@@ -112,6 +112,33 @@ async function ensureImageDecoded(image) {
   }
 }
 
+async function checkEditingGallery(page) {
+  const viewer = page.locator('#photo .viewer img');
+  for (const id of ['mobile', 'compare']) {
+    const link = page.locator('.thumbnail[data-id="' + id + '"]');
+    const source = await link.evaluate(node => node.href);
+    if (id === 'mobile') await link.click();
+    else await page.keyboard.press('ArrowRight');
+    await expect(viewer).toBeVisible();
+    await expect(viewer).toHaveAttribute('src', source);
+    await expect(viewer).toHaveAttribute('alt', await link.locator('img').getAttribute('alt'));
+    await ensureImageDecoded(viewer);
+    const dimensions = await link.locator('img').evaluate(node => [Number(node.getAttribute('width')),
+      Number(node.getAttribute('height'))]);
+    assert.deepEqual(await viewer.evaluate(node => [node.naturalWidth, node.naturalHeight]), dimensions);
+    assert.ok(await viewer.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      const panel = node.parentElement.getBoundingClientRect();
+      return box.left >= panel.left - 1 && box.right <= panel.right + 1 &&
+        box.top >= panel.top - 1 && box.bottom <= panel.bottom + 1 &&
+        Math.abs(box.height - box.width * node.naturalHeight / node.naturalWidth) < 1;
+    }), source + ' fits the open viewer without cropping or stretching');
+  }
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+  await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+}
+
 async function checkHomepageTourPlayback(page, portrait) {
   await page.emulateMedia({reducedMotion: 'reduce'});
   try {
@@ -1637,8 +1664,13 @@ async function checkSandboxQuotationPairs(page) {
             if (index) assert.ok(level <= headings[index - 1] + 1, `${route} skips a heading level`);
           });
           assert.deepEqual(await page.locator('main img').evaluateAll(nodes => nodes
+            // A closed gallery has no image until a reader opens one of the source links.
+            .filter(node => !node.matches('dialog#photo:not([open]) .viewer img:not([src]):not([srcset])'))
             .filter(node => !(Number(node.getAttribute('width')) > 0 && Number(node.getAttribute('height')) > 0))
             .map(node => node.getAttribute('src'))), [], `${route} has images without dimensions`);
+          if (javaScriptEnabled && ['blog/edit-with-your-editor.html', 'blog/gemeinsam-lektorieren-de.html'].includes(route)) {
+            await checkEditingGallery(page);
+          }
           // Lazy images are measured after the user reaches them, not while
           // their intrinsic bytes are still unavailable below the viewport.
           for (const image of await page.locator('figure:is(.frame, .walkthrough, .article-media-card) img').all()) {
@@ -1874,8 +1906,7 @@ async function checkSandboxQuotationPairs(page) {
             const locale = route ? route.slice(6, 8) : 'en';
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             const sandboxLanguage = locale;
-            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href',
-              await page.locator('#echo-cta').getAttribute('href'));
+            await expect(page.locator('.hero-cta a.primary')).toHaveAttribute('href', '#recover');
             await expect(page.locator('#example-cta')).toHaveAttribute('href', demoReports[locale]);
             await expect(page.locator('#example-cta')).toHaveAttribute('hreflang', locale);
             await expect(page.locator(`#research-workspace a[href="${demoReports[locale]}#research-manager"]`))
@@ -1957,8 +1988,17 @@ async function checkSandboxQuotationPairs(page) {
         await expect(page).toHaveURL(isDemoReportURL);
         await page.goto(origin + '/lixity/');
         await page.locator('#exercise-cta').click();
-        if (javaScriptEnabled) await expect(page.locator('#writing-workshop')).toBeVisible();
-        else await expect(page.locator('#echo-original')).toBeVisible();
+        await expect(page.locator('#recover:target')).toBeInViewport();
+        const recover = page.locator('#recover');
+        await expect(recover.locator('ins')).toBeHidden();
+        await recover.locator('summary').press('Enter');
+        await expect(recover.locator('ins')).toBeVisible();
+        await expect(recover.locator('.recovery-reason')).toBeVisible();
+        await recover.locator('summary').press('Space');
+        await expect(recover.locator('ins')).toBeHidden();
+        await recover.locator('a').click();
+        if (javaScriptEnabled) await expect(page.locator('.workshop-picker')).toHaveValue('plates');
+        else await expect(page.locator('#plates:target')).toBeVisible();
         await page.goto(origin + '/lixity/');
         await page.locator('#scene-cta').click();
         await expect(page).toHaveURL(origin + '/lixity/guides/first-look.html#receipt');

@@ -68,6 +68,50 @@ def test_rhythm_ranges_keep_counts_and_mapped_examples(tmp_path):
     assert opening not in str(report["chapters"])
 
 
+@pytest.mark.parametrize(("language", "opening", "correction", "reason"), [
+    ("de", "Über dem Kai", "Besser gesagt", "weil"),
+    ("en", "Under the pier", "Or rather", "because"),
+    ("fr", "Sous le pont", "Ou plutôt", "parce que"),
+    ("es", "Bajo el puente", "Mejor dicho", "porque"),
+    ("it", "Sotto il ponte", "O meglio", "poiché"),
+    ("pt", "Sob a ponte", "Ou melhor", "porque"),
+    ("nl", "Onder de brug", "Beter gezegd", "omdat"),
+])
+def test_range_cues_count_sentences_and_map_first_form(tmp_path, language, opening, correction, reason):
+    source = tmp_path / "book.md"
+    sentence = f"{correction}, Mara, {reason} Mira, {reason} Mara."
+    prose = f"🌊 {opening}. {sentence} {sentence} {sentence} {sentence} Mara {reason}x."
+    source.write_text(f"## A\n\n{prose}\n\n## B\n\nMara!", encoding="utf-8")
+    report = literary_traces(ManuscriptStore(tmp_path, source, language=language), sha256(source.read_bytes()).hexdigest())
+    first, second = report["chapters"]
+    assert first["sentences"] == first["mapped_sentences"] == 6
+    assert first["cue_counts"] == {"fragment": 1, "correction": 4, "explanation": 4}
+    assert second["cue_counts"] == {"fragment": 0, "correction": 0, "explanation": 0}
+    for key, form in (("correction", correction), ("explanation", reason)):
+        examples = first["examples"][key]
+        assert len(examples) == 3 and examples[0][1] == prose.index(sentence)
+        assert examples[-1][1] == prose.rindex(sentence)
+        for index, start, end, _words, a, b in examples:
+            assert index == 0 and prose[start:end] == sentence
+            assert prose[a:b] == form and a == prose.index(form, start)
+    assert prose not in str(report)
+
+
+def test_range_cues_expose_unmapped_sentences_and_unavailable_profiles(tmp_path):
+    source = tmp_path / "book.md"
+    source.write_text("## A\n\nA `code` because she left.\n\n"
+                      "Without a sound.\n\n## B\n\nI meant the other door.")
+    digest = sha256(source.read_bytes()).hexdigest()
+    report = literary_traces(ManuscriptStore(tmp_path, source, language="en"), digest)
+    first, second = report["chapters"]
+    assert (first["sentences"], first["mapped_sentences"]) == (2, 1)
+    assert first["cue_counts"] == {"fragment": 1, "correction": 0, "explanation": 0}
+    assert second["cue_counts"]["correction"] == 1
+    neutral = literary_traces(ManuscriptStore(tmp_path, source, language="generic"), digest)
+    assert neutral["range_cues"] == {} and neutral["chapters"][0]["cue_counts"] == {}
+    assert set(neutral["chapters"][0]["examples"]) == {"asl", "short"}
+
+
 def test_revision_uses_real_retained_bytes(store):
     snapshot = store.open()
     saved = store.save(store.document, snapshot["revision"], "a" * 32, TEXT + "\nNoch ein Satz.\n")

@@ -194,5 +194,13 @@
   "workshop_hint": "Copia il testo prima di uscire o ricaricare la pagina.",
   "workshop_words": "Parole · A {a} · B {b}",
   "workshop_sentences": "Frasi · A {a} · B {b}",
-  "workshop_action": "Fai una prova nel browser"
+  "recover_action": "Ritrova la frase tagliata",
+  "recover_scope": "Scena inventata. I tuoi file restano intatti.",
+  "recover_before": "Tre settimane fa",
+  "recover_today": "Oggi",
+  "recover_insert": "Ripristina la frase",
+  "recover_undo": "Annulla",
+  "recover_more": "Continua a lavorare sulla scena",
+  "recover_note": "Nota di allora",
+  "recover_reason": "Da tenere per la lettura in pubblico. Chi ascolta non sa ancora che papà è morto."
 }

@@ -9,7 +9,6 @@ from typing import Any, Literal, cast, get_args
 
 from pydantic import Field
 
-from .analysis_review import _hash
 from .config import read_explicit_project_config
 from .io import FileUtils
 from .language import compile_word_pattern
@@ -19,6 +18,7 @@ from .pipeline import profile_document, resolve_document_config
 from .quotation_projection import physical_projection
 from .research.models import Digest, StrictModel
 from .research.repository import Repository, ResearchConflictError
+from .review_identity import review_digest as _hash
 from .style_fingerprint import FingerprintThresholds
 from .workspace import resolve_manuscript_target
 

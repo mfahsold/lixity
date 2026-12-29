@@ -194,5 +194,13 @@
   "workshop_hint": "Copia el texto antes de salir o recargar la página.",
   "workshop_words": "Palabras · A {a} · B {b}",
   "workshop_sentences": "Oraciones · A {a} · B {b}",
-  "workshop_action": "Practicar en el navegador"
+  "recover_action": "Buscar la frase eliminada",
+  "recover_scope": "Escena ficticia. Tus archivos no cambian.",
+  "recover_before": "Hace tres semanas",
+  "recover_today": "Hoy",
+  "recover_insert": "Recuperar la frase",
+  "recover_undo": "Deshacer",
+  "recover_more": "Seguir trabajando en la escena",
+  "recover_note": "Nota de entonces",
+  "recover_reason": "Conservar la frase para la lectura en público. Nadie sabe aún que ha muerto papá."
 }

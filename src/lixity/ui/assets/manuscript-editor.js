@@ -269,6 +269,9 @@
   const comparisonClose = document.createElement('button'); comparisonClose.type = 'button'; comparisonClose.className = 'modal-close'; comparisonClose.textContent = '✕'; comparisonClose.setAttribute('aria-label', comparisonWords[6]); comparisonClose.title = comparisonWords[6];
   const comparisonBody = document.createElement('div'); comparisonBody.className = 'modal-body';
   const comparisonNote = document.createElement('div'); comparisonNote.className = 'comparison-note';
+  const historyControls = document.createElement('div');
+  historyControls.id = 'manuscript-passage-history';
+  historyControls.hidden = true;
   const explanation = document.createElement('p'); explanation.className = 'ctl-note';
   explanation.textContent = comparisonWords[7] + ' ' + L('editor_compare_metrics_reference');
   comparisonNote.append(explanation);
@@ -500,6 +503,9 @@
     if (historyOrigin) {
       const origin = historyOrigin;
       historyOrigin = null;
+      historyControls.hidden = true;
+      historyControls.replaceChildren();
+      comparisonGrid.hidden = false;
       comparisonTitle.textContent = comparisonWords[1];
       comparison.classList.remove('comparison-history');
       comparison.setAttribute('aria-label', comparisonWords[1]);
@@ -529,7 +535,7 @@
   const comparisonCancel = button(comparisonWords[6], 'manuscript-comparison-cancel', closeComparison, comparisonWords[6], {icon: 'x', shortcut: 'Escape', className: 'ctl'});
   const comparisonActions = document.createElement('div'); comparisonActions.className = 'modal-footer'; comparisonActions.append(comparisonCancel,comparisonUse);
   comparisonHeader.append(comparisonTitle, comparisonClose);
-  comparisonBody.append(comparisonNote, comparisonText, comparisonBuffer, comparisonMetrics, comparisonGrid, comparisonChapters);
+  comparisonBody.append(historyControls, comparisonNote, comparisonText, comparisonBuffer, comparisonMetrics, comparisonGrid, comparisonChapters);
   comparisonCard.append(comparisonHeader, comparisonBody, comparisonActions);
   comparison.append(comparisonCard); document.body.append(comparison);
   function openReviewComparison(data, origin, currentRevision, reviewedRevision) {
@@ -554,16 +560,28 @@
     const evidenceOrigin = workbench.surface === 'document' && origin.closest('#analysis-evidence-card');
     if (comparison.open || !section.hidden || workbench.view !== 'analysis' ||
         (workbench.surface !== 'overview' && !evidenceOrigin)) return unavailable;
+    prepareHistory(origin, L('triage_history_open'), L('triage_history_reviewed'));
+    displayHistory(data, false);
+    comparison.showModal();
+    const field = comparisonFields[0].field;
+    revealComparisonRange(field, start, end);
+    field.scrollIntoView({block:'nearest', behavior:'instant'});
+    return '';
+  }
+  function prepareHistory(origin, title, earlier) {
     historyOrigin = origin;
     comparisonSnapshot = null;
     comparison.classList.add('comparison-history');
-    comparisonTitle.textContent = L('triage_history_open');
+    comparisonTitle.textContent = title;
     comparison.setAttribute('aria-label', comparisonTitle.textContent);
-    comparisonFields[0].nameLabel.textContent = L('triage_history_reviewed');
+    comparisonFields[0].nameLabel.textContent = earlier;
     comparisonUse.hidden = true;
     comparisonBuffer.hidden = true;
     comparisonChapters.hidden = true;
     comparisonFields[2].field.parentElement.hidden = true;
+    comparisonFields[2].field.value = comparisonOriginal = '';
+  }
+  function displayHistory(data, expand) {
     comparisonFields[2].field.value = data.current_text;
     comparisonOriginal = data.current_text;
     [data.reviewed_text, data.current_text].forEach((value, index) => {
@@ -571,13 +589,62 @@
       comparisonFields[index].identity.textContent = (index === 0 ? data.reviewed_revision : data.current_revision).slice(0, 12);
       comparisonFields[index].summary.textContent = '';
     });
-    comparisonText.open = false;
+    comparisonText.open = expand;
     renderTextComparison();
+  }
+  function openPassageHistory(panel, origin) {
+    if (comparison.open || !section.hidden || !chapters.contains(panel)) return;
+    const project = document.body.dataset.manuscriptProjectToken;
+    const source = document.body.dataset.manuscriptSourceSha256;
+    const hash = panel.dataset.paragraphSha256;
+    const params = {project_token:project, source_sha256:source, start_line:panel.dataset.start, paragraph_sha256:hash};
+    prepareHistory(origin || panel, L('editor_passage_history'), L('trace_earlier'));
+    const revisions = document.createElement('select');
+    revisions.className = 'ctl';
+    revisions.setAttribute('aria-label', L('trace_revisions'));
+    revisions.hidden = true;
+    const notice = document.createElement('p');
+    notice.setAttribute('role','status');
+    historyControls.hidden = false;
+    historyControls.replaceChildren(revisions, notice);
     comparison.showModal();
-    const field = comparisonFields[0].field;
-    revealComparisonRange(field, start, end);
-    field.scrollIntoView({block:'nearest', behavior:'instant'});
-    return '';
+    let serial = 0;
+    async function read() {
+      const current = ++serial;
+      const valid = () => current === serial && comparison.open && notice.isConnected;
+      const base = revisions.value;
+      comparisonGrid.hidden = comparisonText.hidden = true;
+      notice.textContent = L('editor_loading');
+      try {
+        const query = new URLSearchParams(params);
+        if (base) query.set('base', base);
+        const result = await request('/analysis-review-history?' + query);
+        if (!valid()) return;
+        if (result.schema_version !== 'lixity-passage-history/1' || source !== result.current_revision ||
+            document.body.dataset.manuscriptProjectToken !== project || document.body.dataset.manuscriptSourceSha256 !== source ||
+            panel.dataset.paragraphSha256 !== hash || !chapters.contains(panel) ||
+            (base && result.reviewed_revision !== base)) throw new Error();
+        if (!base) {
+          for (const item of result.revisions) {
+            const date = recoveryDate.format(new Date(item.created_at * 1000));
+            revisions.add(new Option(date + ' · ' + item.revision.slice(0,8), item.revision));
+          }
+          revisions.hidden = !revisions.length;
+        }
+        if (result.state !== 'ready') {
+          notice.textContent = L(!revisions.length ? 'trace_nosave' :
+            result.state === 'revision-unavailable' ? 'trace_missing' : 'triage_history_anchor_unavailable');
+          return;
+        }
+        notice.textContent = L(result.match === 'exact' ? 'editor_passage_same' : 'editor_passage_position');
+        displayHistory(result, true);
+        comparisonGrid.hidden = false;
+      } catch {
+        if (valid()) notice.textContent = L('editor_compare_metrics_stale');
+      }
+    }
+    revisions.onchange = read;
+    void read();
   }
   function proposedText(current, buffer, proposal) {
     const {panel, quote, replacement, revision} = proposal;
@@ -897,6 +964,8 @@
     .manuscript-comparison-excerpt .ctl {white-space:normal;text-align:start;justify-self:start;}
     @media(max-width:480px) {.manuscript-comparison-excerpt {grid-template-columns:minmax(0,1fr);}}
     #manuscript-comparison.comparison-history .comparison-note {display:none;}
+    #manuscript-comparison .manuscript-comparison-grid[hidden] {display:none;}
+    #manuscript-passage-history select {max-inline-size:100%;}
     #manuscript-comparison.comparison-text-only :is(.comparison-note,.manuscript-comparison-grid small,.manuscript-comparison-chapters) {display:none;}
     #manuscript-comparison-metrics {justify-self:start;align-self:start;}
     #manuscript-comparison.comparison-history .manuscript-comparison-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
@@ -2040,6 +2109,7 @@
     },
     openAtLine: line => open(line),
     openReviewComparison,
+    openPassageHistory,
     async openParagraphComparison(panel, quote, replacement) {
       const revision = document.body.dataset.manuscriptSourceSha256;
       if (!canPreviewParagraph(panel, quote, replacement) || !await open(Number(panel.dataset.start), panel)) return;

@@ -26,6 +26,66 @@
 .home-hero a { color: var(--accent); }
 .public-home h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); letter-spacing: -.018em; font-weight: var(--weight-medium); overflow-wrap: anywhere; max-inline-size: 28ch; margin-block-end: var(--space-3); }
 .public-home main > :is(.site-panel, .site-band) { margin-block: var(--space-3); }
+.public-home .home-recovery { scroll-margin-block-start: var(--space-2); }
+.public-home .home-recovery h2 { margin-block-end: var(--space-1); max-inline-size: 40ch; }
+.recovery-drafts { --site-grid-gap: var(--space-4); }
+.recovery-drafts > div {
+  padding: clamp(var(--space-3), 2vw, var(--space-5));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.recovery-drafts h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--fg-secondary);
+  font-size: var(--text-control);
+  font-weight: var(--weight-semibold);
+}
+.recovery-drafts p { margin: 0; font: var(--text-subhead)/var(--line-reading) var(--font-title); }
+.recovery-drafts :is(p + p, details p) { margin-block-start: var(--space-2); }
+.recovery-drafts mark { color: inherit; background: var(--past-light); }
+.recovery-drafts ins { color: inherit; background: var(--present-light); }
+/* The sentence follows the prose. The native disclosure still works without scripts. */
+.recovery-drafts details { padding: 0; border: 0; display: flex; flex-direction: column-reverse; }
+.recovery-drafts summary {
+  align-self: start;
+  margin-block-start: var(--space-3);
+  max-inline-size: 100%;
+  min-block-size: var(--control-touch-size);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  text-align: center;
+  font-size: var(--text-control);
+  line-height: var(--line-control);
+  overflow-wrap: anywhere;
+}
+.recovery-drafts summary::before,
+.recovery-drafts summary::-webkit-details-marker,
+.recovery-drafts details:not([open]) summary span:last-child,
+.recovery-drafts details[open] summary span:first-child { display: none; }
+.recovery-drafts p.recovery-reason {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--accent);
+  margin-block-start: var(--space-3);
+  font: var(--text-control)/var(--line-body) var(--font);
+  color: var(--fg-secondary);
+}
+.recovery-reason strong { display: block; color: var(--fg-heading); }
+.home-recovery .site-actions { margin-block-start: var(--space-3); }
+@media (max-width: 48rem) {
+  .home-recovery {
+    background: transparent;
+    border-inline: 0;
+    border-radius: 0;
+    padding-inline: 0;
+  }
+  .recovery-drafts { --site-grid-gap: var(--space-3); }
+  .recovery-drafts > div { background: transparent; padding: 0; border: 0; border-radius: 0; }
+  .recovery-drafts > div + div { border-block-start: 1px solid var(--line); padding-block-start: var(--space-3); }
+  .recovery-drafts p { font-size: var(--text-body); line-height: var(--line-body); }
+}
 .home-tasks { --site-grid-gap: var(--space-4); }
 .home-tasks > .site-split { grid-column: 1 / -1; --site-split-media: min(45%, 29rem); --site-media-height: 30rem; }
 .home-feature { --site-card-padding: clamp(var(--space-4), 2.5vw, 2rem); }
@@ -126,6 +186,8 @@
   }
 }
 .home-editorial { --site-split-media: min(36%, 24rem); --site-media-height: 34rem; }
+/* Reserve space from the picture's intrinsic ratio before lazy loading starts. */
+.home-editorial .site-media-link img.site-media--fit { inline-size: 100%; }
 .research-harbour { margin: 0; min-inline-size: 0; }
 .research-harbour .site-media-link {
   display: block;

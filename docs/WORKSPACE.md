@@ -346,6 +346,39 @@ lower overall sentence length while narration stays similar. See the
 The research archive can retain supporting evidence and authored observations.
 It does not automatically merge retained sources into the manuscript's analysis.
 
+### Start with one saved chapter
+
+Open **Chapter overview** at a chapter heading in the local manuscript.
+Choose a chapter or follow a connection to another one. The overview reads
+the last saved manuscript. Save your draft first if you want to include edits.
+
+- Read the exact quotation and reason behind a wording or other author decision.
+  A passage that can no longer be located has no jump to a guessed paragraph.
+- Compare the current claim with the revision pinned to a passage. The earlier
+  statement is available when the revision changed. A change since linking
+  can predate your last reading session.
+- Follow other chapters linked to the same claim or a relationship you recorded
+  between claims. Adjacent chapters are listed separately in manuscript order.
+- Open a saved translation assignment from either edition to inspect the two
+  current and, where retained, two earlier texts. Missing historical text stays
+  unavailable. Unassigned passages appear separately from saved pairs.
+
+Refresh the overview after another decision. A count of unlocated records
+applies to the edition. Records with an unambiguous original chapter title
+can still appear there for review. A failed check is labelled separately.
+The equivalent [read-only command](USAGE.md#lixity-analysis-review) returns
+these sections in one response.
+
+### Work from a selection
+
+Select text within one paragraph. **Compare earlier text** looks for that
+paragraph in up to 200 retained versions. Check a proposed match against the
+surrounding text. A position alone cannot prove it is the same passage.
+**Compare linked paragraphs** uses saved edition links. **Exclude match**
+opens the configured term in context in an editable research project. Confirm
+the individual occurrence with **Save exclusion**. If the draft has changed,
+reload it and check the passage again before saving.
+
 ### Review literary evidence across revisions
 
 Select text in one paragraph and choose **Author decision**. For example,
@@ -359,11 +392,22 @@ paragraph can move. A change to its chapter heading also reopens a chronology
 decision. A meaning decision records your interpretation. Lixity cannot tell
 whether an edit preserves that meaning.
 
+A word echo inside a verified **Keep the repetition** passage carries that
+decision. **Set this recurrence aside** folds only the exact match in the
+review. Its count and the original text remain available. Neither choice
+automatically marks a separate review task as complete.
+
 Open **Rhythm → Chapter ranges** in the comparison selector. Choose two
 non-overlapping ranges, for example chapters 1–5 and 6–20. Compare the
 average sentence length and percentage of short sentences. Each range uses
 all its counted sentences and offers up to three examples to read in context.
 The examples illustrate the measure. They cannot establish a change of voice.
+
+Try **Possible fragments**, **Self-correction cues** and **Explanation cues**
+to compare literal forms in sentences that can be mapped to the manuscript.
+Check the displayed forms and follow a highlighted expression on each side.
+For example, “Wait.” can be a complete imperative despite matching the
+single-word rule. See [the sampling method](METHODS.md#comparing-two-chapter-ranges).
 
 The [development workspace](USAGE.md#literary-traces-in-the-local-workspace)
 lets you compare sampled motifs and closing echoes, explore variable phrases,

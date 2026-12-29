@@ -197,5 +197,13 @@
   "workshop_hint": "Copy your text before leaving the page or reloading it.",
   "workshop_words": "Words · A {a} · B {b}",
   "workshop_sentences": "Sentences · A {a} · B {b}",
-  "workshop_action": "Try a browser exercise"
+  "recover_action": "Find the missing sentence",
+  "recover_scope": "Fictional browser exercise. Your files stay untouched.",
+  "recover_before": "Three weeks ago",
+  "recover_today": "Today",
+  "recover_insert": "Bring the sentence back",
+  "recover_undo": "Undo",
+  "recover_more": "Keep working on this scene",
+  "recover_note": "Earlier note",
+  "recover_reason": "Keep this for the reading. The audience doesn’t know yet that Dad died."
 }

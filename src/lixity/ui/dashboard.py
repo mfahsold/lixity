@@ -1640,6 +1640,12 @@ class _DashboardRenderer:
             parts.append(f'<script type="application/json" id="reader-trend-data">{_script_json(payload)}</script>')
         parts.append('<div id="manuscript-analysis-panels">')
 
+    def _chapter_brief_button(self, number: int) -> str:
+        if not (self.can_edit and self.options.manuscript_pdf_token and self.options.manuscript_source_sha256):
+            return ""
+        return (f'<button type="button" class="ctl ctl-sm" data-chapter-brief="{number}" aria-haspopup="dialog">'
+                f'{html.escape(self.L("brief_title"))}</button>')
+
     def _chapter_header(self, chapter: ChapterProfile, chapter_flagged: int) -> None:
         parts = self.parts
         esc = html.escape
@@ -1667,6 +1673,7 @@ class _DashboardRenderer:
             f"{chapter.paragraphs} {paragraphs_unit} · {esc(tense_label(labels, chapter.dominant))} · "
             f"{chapter_flagged} {flags_unit} · {L('line')} {chapter.start_line}–{chapter.end_line}</span>"
         )
+        parts.append(self._chapter_brief_button(chapter.num))
         parts.append("</div>")
 
     def _reader_sections(
@@ -1694,7 +1701,7 @@ class _DashboardRenderer:
             if not section_open:
                 if implicit:
                     parts.append(f'<section class="chapter reader-preface" id="ch-{implicit.num}" data-start="{implicit.start_line}" data-end="{implicit.end_line}">'
-                                 '<span id="reader-preface"></span>' + implicit_strip)
+                                 '<span id="reader-preface"></span>' + self._chapter_brief_button(implicit.num) + implicit_strip)
                 else:
                     parts.append('<section class="chapter reader-preface" id="reader-preface">')
                 section_open = True
@@ -2384,7 +2391,7 @@ class _DashboardRenderer:
             if self.allowed_actions and "submission" in self.allowed_actions:
                 scripts += ("submission.js",)
         if self.can_edit:
-            scripts += ("revision-measurements.js",)
+            scripts += ("revision-measurements.js", "chapter-brief.js")
         if self.rehearsal_token:
             scripts += ("scene-rehearsal.js",)
         if not controls and (self.motifs_panel or (self.data.paragraph_evidence and (self.has_pacing or self.data.content.showing))):

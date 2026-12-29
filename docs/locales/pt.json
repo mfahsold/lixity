@@ -194,5 +194,13 @@
   "workshop_hint": "Copia o texto antes de sair ou recarregar a página.",
   "workshop_words": "Palavras · A {a} · B {b}",
   "workshop_sentences": "Frases · A {a} · B {b}",
-  "workshop_action": "Experimenta no navegador"
+  "recover_action": "Encontra a frase cortada",
+  "recover_scope": "Cena fictícia. Os teus ficheiros ficam intactos.",
+  "recover_before": "Há três semanas",
+  "recover_today": "Hoje",
+  "recover_insert": "Repor a frase",
+  "recover_undo": "Desfazer",
+  "recover_more": "Continua a trabalhar a cena",
+  "recover_note": "Nota da altura",
+  "recover_reason": "Manter para a leitura em público. Quem ouve ainda não sabe que o pai morreu."
 }

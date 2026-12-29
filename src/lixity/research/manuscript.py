@@ -477,6 +477,10 @@ def manuscript_terms_data(
         )
     except (ValidationError, ValueError) as exc:
         raise ResearchError(f"Invalid term configuration: {exc}") from exc
+    if include_exclusions and derived["occurrences"]:
+        copies = Counter(paragraph.text for paragraph in paragraphs)
+        for row in derived["occurrences"]:
+            row["exclusion"] = _term_exclusion(row, copies[paragraphs[row["paragraph_index"]].text] > 1)
     return {
         "schema_version": "research-manuscript-terms-local/1",
         "project_id": snapshot.project.id,
@@ -545,22 +549,25 @@ def review_manuscript_terms(
     )
 
 
-def _term_hit_context(row: dict[str, Any], text: str, spans: list[tuple[int, int]],
-                      repeated: bool) -> dict[str, Any]:
-    """Show the matching sentence without retaining its prose in project settings."""
-    start, end = row["start"], row["end"]
-    left = spans[max(0, bisect_right(spans, (start, len(text))) - 1)][0] if spans else 0
-    right = spans[max(0, bisect_right(spans, (end - 1, len(text))) - 1)][1] if spans else len(text)
+def _term_exclusion(row: dict[str, Any], repeated: bool) -> dict[str, Any]:
     anchor = {key: row[key] for key in ("source_path", "paragraph_sha256", "start_line", "start", "end")}
     if repeated:
         # Even if one copy is later removed, the surviving copy might be the
         # wrong one. Only the exact source establishes which copy was chosen.
         anchor["source_sha256"] = row["source_sha256"]
+    return anchor
+
+
+def _term_hit_context(row: dict[str, Any], text: str, spans: list[tuple[int, int]]) -> dict[str, Any]:
+    """Show the matching sentence without retaining its prose in project settings."""
+    start, end = row["start"], row["end"]
+    left = spans[max(0, bisect_right(spans, (start, len(text))) - 1)][0] if spans else 0
+    right = spans[max(0, bisect_right(spans, (end - 1, len(text))) - 1)][1] if spans else len(text)
     return {
         **{key: row[key] for key in ("chapter", "chapter_title", "start_line", "quote", "ambiguous")},
         "context_before": ("…" if start - left > 160 else "") + text[max(start - 160, left):start],
         "context_after": text[end:min(end + 160, right)] + ("…" if right - end > 160 else ""),
-        "exclusion": anchor,
+        "exclusion": row["exclusion"],
     }
 
 
@@ -576,10 +583,9 @@ def _preview_term_profile(snapshot: Snapshot, paragraphs: Sequence[ParagraphProf
     options: dict[str, Any] = {
         "source_path": source_path, "source_sha256": source_sha256, "paragraphs": paragraphs, "selected_term": term,
     }
-    previous = manuscript_terms_data(snapshot, terms=raw, **options)["occurrences"] if term in saved else []
+    previous = manuscript_terms_data(snapshot, terms=raw, include_exclusions=True, **options)["occurrences"] if term in saved else []
     proposed = manuscript_terms_data(snapshot, terms=candidate, include_exclusions=True, **options)
     sentences: dict[int, list[tuple[int, int]]] = {}
-    copies = Counter(paragraph.text for paragraph in paragraphs)
 
     def index(rows: list[dict[str, Any]]) -> dict[tuple[int, int, int], dict[str, Any]]:
         return {(row["paragraph_index"], row["start"], row["end"]): row for row in rows}
@@ -589,7 +595,7 @@ def _preview_term_profile(snapshot: Snapshot, paragraphs: Sequence[ParagraphProf
         text = paragraphs[number].text
         if number not in sentences:
             sentences[number] = split_prose_sentence_spans(text, language_key)
-        return _term_hit_context(row, text, sentences[number], copies[text] > 1)
+        return _term_hit_context(row, text, sentences[number])
 
     before, after = index(previous), index(proposed["occurrences"])
     groups = {

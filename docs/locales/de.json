@@ -194,5 +194,13 @@
   "workshop_hint": "Kopiere deinen Text, bevor du die Seite verlässt oder neu lädst.",
   "workshop_words": "Wörter · A {a} · B {b}",
   "workshop_sentences": "Sätze · A {a} · B {b}",
-  "workshop_action": "Im Browser üben"
+  "recover_action": "Gestrichenen Satz finden",
+  "recover_scope": "Fiktive Szene im Browser. Deine Dateien bleiben unverändert.",
+  "recover_before": "Vor drei Wochen",
+  "recover_today": "Heute",
+  "recover_insert": "Satz übernehmen",
+  "recover_undo": "Rückgängig",
+  "recover_more": "Mit der Szene weiterarbeiten",
+  "recover_note": "Notiz von damals",
+  "recover_reason": "Für die Lesung behalten. Das Publikum weiß noch nichts von Papas Tod."
 }
