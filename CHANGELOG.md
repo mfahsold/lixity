@@ -5,6 +5,8 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Update the Desktop Linux dependency lock for the D-Bus fix and the supported field-offset release.
+
 - Load research workspace counts without preparing full archive listings.
 - Prepare manuscript link and term reviews without blocking unrelated workspace actions.
 - Show when both editions changed since the last confirmed review.
