@@ -54,7 +54,7 @@
     if (span) span.textContent = newLabel;
     else b.textContent = newLabel;
   }
-  let saveConflict = false;
+  let saveConflict = null, sharedDirty = false;
   let editor, snapshot, dirty = false, paused = false, inflight = null, pending = null, timer, maximum;
   let composing = false, closing = false, opening = null, editorBundle = null;
   let generation = 0, workspaceGeneration = 0, lastState = '', readerPosition = null;
@@ -166,7 +166,7 @@
     const isCurrent = () => versionRead === controller && versions.open && !section.hidden &&
       !inflight && generation === before && snapshot.revision === revision && recovery.value === selected;
     try {
-      await action({signal: controller.signal, revision, selected, isCurrent});
+      return await action({signal: controller.signal, revision, selected, isCurrent});
     } catch (error) {
       if (isCurrent()) show('error', error.message);
     } finally {
@@ -198,6 +198,14 @@
   recoveryNote.textContent = L('editor_recovery_unsaved');
   const recoverySummary = document.createElement('p'); recoverySummary.id = 'manuscript-recovery-summary'; recoverySummary.className = 'ctl-note';
   const retry = button(text(11), 'manuscript-save', saveDraft, null, {icon: 'save', shortcut: editorShortcut('S'), className: 'ctl ctl-sm primary'});
+  const notice = document.createElement('div'); notice.id = 'manuscript-save-notice'; notice.hidden = true;
+  const later = button(L('editor_conflict_later'), 'manuscript-conflict-later', () => {
+    if (!saveConflict) return;
+    saveConflict.deferred = true;
+    showConflict();
+    editor.focus();
+  });
+  notice.append(later);
   const undoBtn = writingCommandButton('undo', 'manuscript-undo', null, {icon: 'undo', iconOnly: true});
   const redoBtn = writingCommandButton('redo', 'manuscript-redo', null, {icon: 'redo', iconOnly: true});
   historyGroup.append(undoBtn, redoBtn);
@@ -286,8 +294,8 @@
   const comparisonFields = ['base','current','draft'].map((name, index) => {
     const label = document.createElement('label');
     const nameLabel = document.createElement('span'); nameLabel.textContent = comparisonWords[index+2];
-    const identity = document.createElement('small'); identity.style.display = 'block';
-    const summary = document.createElement('small'); summary.className = 'manuscript-compare-metrics'; summary.style.display = 'block';
+    const identity = document.createElement('small');
+    const summary = document.createElement('small'); summary.className = 'manuscript-compare-metrics';
     const field = document.createElement('textarea'); field.id = 'manuscript-comparison-' + name; field.readOnly = index !== 2;
     label.append(nameLabel,identity,summary,field); comparisonGrid.append(label); return {field,identity,summary,nameLabel};
   });
@@ -298,6 +306,17 @@
   comparisonTextHeading.textContent = L('editor_compare_text_changes');
   const comparisonTextPairs = document.createElement('div');
   comparisonText.append(comparisonTextHeading, comparisonTextPairs);
+  const comparisonMetrics = button(L('editor_compare_metrics_measured'), 'manuscript-comparison-metrics', () => {
+    const reveal = comparisonMetrics.getAttribute('aria-expanded') === 'false';
+    setComparisonMetrics(reveal);
+    if (reveal) refreshComparisonMeasurements();
+    else cancelComparisonMeasurements();
+  });
+  comparisonMetrics.hidden = true;
+  function setComparisonMetrics(expanded) {
+    comparisonMetrics.setAttribute('aria-expanded', String(expanded));
+    comparison.classList.toggle('comparison-text-only', !expanded);
+  }
 
   const comparisonTextLimit = 240_000;
   let passageChanges = null;
@@ -305,7 +324,20 @@
   // Each change holds [starts, ends] for [current, draft].
   const draftEnd = ([, ends]) => ends[1];
   function changeRanges(before, after, offset = 0) {
-    if (before.length + after.length > comparisonTextLimit) return null;
+    if (before.length + after.length > comparisonTextLimit) {
+      // Bound the word diff by the changed lines, keeping absolute textarea offsets.
+      const limit = Math.min(before.length, after.length);
+      let first = 0, last = 0;
+      while (first < limit && before[first] === after[first]) first++;
+      while (last < limit - first && before[before.length - last - 1] === after[after.length - last - 1]) last++;
+      const start = first ? before.lastIndexOf('\n', first - 1) + 1 : 0;
+      const newline = before.indexOf('\n', before.length - last);
+      const tail = newline < 0 ? 0 : before.length - newline - 1;
+      if (before.length + after.length - 2 * (start + tail) > comparisonTextLimit) return null;
+      offset += start;
+      before = before.slice(start, before.length - tail);
+      after = after.slice(start, after.length - tail);
+    }
     const parts = window.Diff.diffWordsWithSpace(before, after, {maxEditLength: 512, timeout: 40});
     if (!parts) return null;
     const changes = [];
@@ -463,6 +495,8 @@
   comparison.addEventListener('cancel', event => {event.preventDefault(); closeComparison();});
   comparison.addEventListener('close', () => {
     cancelComparisonMeasurements();
+    comparisonMetrics.hidden = true;
+    setComparisonMetrics(true);
     if (historyOrigin) {
       const origin = historyOrigin;
       historyOrigin = null;
@@ -486,7 +520,7 @@
           inflight || closing || section.hidden || generation !== before || snapshot !== original ||
           snapshot.revision !== revision || pending !== save || saveConflict !== conflict) return;
     }
-    paused = true; pending = null; saveConflict = false; snapshot = comparisonSnapshot; comparisonSnapshot = null;
+    paused = true; pending = null; saveConflict = null; snapshot = comparisonSnapshot; comparisonSnapshot = null;
     editor.replace(proposed); dirty = true;
     // Collapse the preview highlight so typing continues after the change.
     if (draftCaret !== null) editor.selectRange(draftCaret, draftCaret);
@@ -495,7 +529,7 @@
   const comparisonCancel = button(comparisonWords[6], 'manuscript-comparison-cancel', closeComparison, comparisonWords[6], {icon: 'x', shortcut: 'Escape', className: 'ctl'});
   const comparisonActions = document.createElement('div'); comparisonActions.className = 'modal-footer'; comparisonActions.append(comparisonCancel,comparisonUse);
   comparisonHeader.append(comparisonTitle, comparisonClose);
-  comparisonBody.append(comparisonNote, comparisonText, comparisonBuffer, comparisonGrid, comparisonChapters);
+  comparisonBody.append(comparisonNote, comparisonText, comparisonBuffer, comparisonMetrics, comparisonGrid, comparisonChapters);
   comparisonCard.append(comparisonHeader, comparisonBody, comparisonActions);
   comparison.append(comparisonCard); document.body.append(comparison);
   function openReviewComparison(data, origin, currentRevision, reviewedRevision) {
@@ -551,10 +585,13 @@
         revision !== snapshot.revision || !panel.isConnected || !chapters.contains(panel)) {
       throw new Error(L('editor_compare_changed'));
     }
-    const start = Number(panel.dataset.start), end = Number(panel.dataset.end);
+    const span = proposal.number ? current.shared_chapter : panel.dataset;
+    if (proposal.number && (span?.number !== proposal.number || span.title !== proposal.title)) return null;
+    const start = Number(span.start), end = Number(span.end);
     const lines = buffer.split('\n');
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || end > lines.length ||
         !quote || lines.slice(start - 1, end).join('\n') !== quote) {
+      if (proposal.number) return null;
       throw new Error(L('editor_compare_passage_mismatch'));
     }
     // Only this verified span can differ. Keep textarea offsets absolute even
@@ -566,21 +603,23 @@
     return {text: lines.join('\n'), changes, offset};
   }
   const compareVersions = (proposal) => readVersion(async ({signal, revision, selected, isCurrent}) => {
-    const current = await request('/manuscript-edit', null, {signal});
+    const query = proposal?.number ? '?shared_chapter=' + proposal.number : '';
+    const current = await request('/manuscript-edit' + query, null, {signal});
     if (!isCurrent()) return;
     const recovered = selected && !proposal ? await readRecovery(selected, signal) : null;
     if (!isCurrent()) return;
     if (current.document !== snapshot.document || recovered && recovered.document !== snapshot.document) throw new Error(comparisonWords[8]);
     const buffer = editor.text();
     const passage = proposal ? proposedText(current, buffer, proposal) : null;
+    if (proposal && !passage) return false;
     const draft = passage?.text ?? recovered?.text ?? buffer;
     passageChanges = passage?.changes ?? null;
     draftCaret = passageChanges?.length ? draftEnd(passageChanges[0]) : passage?.offset ?? null;
     if (proposal && readerPosition.review) readerPosition.review.preview = draft;
     comparisonSnapshot = current;
     comparisonBuffer.open = false;
-    comparisonBuffer.hidden = !dirty;
-    comparisonBufferText.value = dirty ? buffer : '';
+    comparisonBuffer.hidden = !dirty || Boolean(saveConflict && buffer === draft);
+    comparisonBufferText.value = comparisonBuffer.hidden ? '' : buffer;
     comparisonFields[0].field.value = snapshot.text; comparisonFields[0].identity.textContent = revision.slice(0,12);
     comparisonFields[1].field.value = current.text; comparisonFields[1].identity.textContent = current.revision.slice(0,12);
     comparisonFields[2].field.value = draft;
@@ -590,19 +629,25 @@
     comparisonSettings = null;
     comparisonFields.forEach(({summary}) => {summary.textContent = L('editor_compare_metrics_loading');});
     comparisonChapters.hidden = true;
-    comparisonText.open = Boolean(passageChanges?.length);
+    comparisonMetrics.hidden = !saveConflict;
+    if (saveConflict) comparisonMetrics.after(comparisonNote);
+    else comparisonBody.prepend(comparisonNote);
+    setComparisonMetrics(!saveConflict);
+    comparisonText.open = Boolean(saveConflict || passageChanges?.length);
     renderTextComparison();
     comparison.showModal();
+    if (saveConflict && !selected) versions.open = false;
     refreshComparisonMeasurements();
     if (window.LixityMotion && window.LixityMotion.surface) window.LixityMotion.surface(comparisonGrid);
-    if (comparisonText.open) {
+    if (comparisonText.open && !comparisonText.hidden) {
       comparisonTextHeading.focus({preventScroll: true});
       comparisonTextHeading.scrollIntoView({block:'start', behavior:'instant'});
     } else comparisonCancel.focus();
+    return true;
   });
   const compareBtn = button(comparisonWords[1], 'manuscript-compare', () => compareVersions(),
     L('editor_compare_versions_help'), {icon: 'git-compare'});
-  versionActions.append(recoverBtn, discardBtn, compareBtn, downloadBtn);
+  versionActions.append(recoverBtn, discardBtn, compareBtn, downloadBtn, reload);
   versionsGroup.append(recovery, recoveryNote, recoverySummary, versionActions, pulse);
   document.addEventListener('click', event => {
     // Save opens Versions for a conflict. Let its comparison request finish.
@@ -610,7 +655,6 @@
     if (event.target.closest?.('#action-confirmation')) return;
     if (versions.open && !versions.contains(event.target) && !comparison.contains(event.target)) versions.open = false;
   });
-  contextGroup.append(reload);
   function dockCompanionTools(intoEditor) {
     if (companionControls) {
       if (intoEditor) contextGroup.prepend(companionControls);
@@ -627,11 +671,12 @@
       if (appearanceGroup) appearance.setAttribute('name', appearanceGroup);
     }
   }
-  section.append(host);
+  section.append(notice, host);
   function revealWritingTools() {
     if (section.hidden || document.body.dataset.workspaceView !== 'analysis') return;
     const bounds = tools.getBoundingClientRect();
-    if (bounds.bottom <= 0 || (bounds.bottom > window.innerHeight && bounds.top > 0)) {
+    const draftBelow = !notice.hidden && bounds.top > 0 && host.getBoundingClientRect().top + 200 > window.innerHeight;
+    if (bounds.bottom <= 0 || (bounds.bottom > window.innerHeight && bounds.top > 0) || draftBelow) {
       section.scrollIntoView({block: 'start', behavior: 'instant'});
     }
   }
@@ -640,7 +685,9 @@
   }
   window.addEventListener('resize', keepFocusedWritingToolsInView, {passive: true});
   if (typeof ResizeObserver === 'function') {
-    new ResizeObserver(keepFocusedWritingToolsInView).observe(tools);
+    const observer = new ResizeObserver(keepFocusedWritingToolsInView);
+    observer.observe(tools);
+    observer.observe(notice);
   }
   const editMenuLabel = L('editor_edit_actions');
   const editMenu = document.createElement('div');
@@ -850,6 +897,8 @@
     .manuscript-comparison-excerpt .ctl {white-space:normal;text-align:start;justify-self:start;}
     @media(max-width:480px) {.manuscript-comparison-excerpt {grid-template-columns:minmax(0,1fr);}}
     #manuscript-comparison.comparison-history .comparison-note {display:none;}
+    #manuscript-comparison.comparison-text-only :is(.comparison-note,.manuscript-comparison-grid small,.manuscript-comparison-chapters) {display:none;}
+    #manuscript-comparison-metrics {justify-self:start;align-self:start;}
     #manuscript-comparison.comparison-history .manuscript-comparison-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
     #manuscript-comparison.comparison-history .manuscript-comparison-grid label[hidden] {display:none;}
     @media(max-width:760px) {#manuscript-comparison.comparison-history .manuscript-comparison-grid {grid-template-columns:1fr;}}
@@ -888,7 +937,10 @@
     .manuscript-editor-toolbar button.ctl:not(.primary):hover {background:var(--surface-hover);border-color:var(--line);color:var(--fg);}
     #manuscript-save-status {min-width:0;flex:0 1 auto;font-size:var(--text-micro,.8125rem);color:var(--muted);padding:3px 10px;border-radius:var(--radius-pill,999px);background:var(--surface-raised,var(--bg));border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12rem;}
     #manuscript-save-status[data-state=saved] {color:var(--status-success-fg,var(--present-ink));background:var(--status-success-bg,var(--present-light));border-color:var(--status-success-border,transparent);}
-    #manuscript-save-status:is([data-state=conflict],[data-state=error]) {color:var(--flag);background:var(--flag-light);border-color:color-mix(in srgb,var(--flag) 30%,transparent);font-weight:600;max-inline-size:24rem;white-space:normal;overflow-wrap:anywhere;}
+    #manuscript-save-notice:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-block-end:var(--space-3);padding:var(--space-2) var(--space-3);border:1px solid color-mix(in srgb,var(--flag) 30%,transparent);border-radius:var(--radius-sm);background:var(--flag-light);}
+    #manuscript-save-notice #manuscript-save-status {flex:1 1 26rem;max-width:none;white-space:normal;overflow-wrap:anywhere;overflow:visible;padding:0;border:0;background:transparent;color:var(--fg);font-size:var(--text-small);line-height:var(--line-body);}
+    #manuscript-save-notice button.ctl {white-space:normal;overflow-wrap:anywhere;max-inline-size:100%;}
+    #manuscript-save[data-compare] .reader-control-icon {display:none;}
     #manuscript-recovery {width:100%;min-width:0;}
     .manuscript-editor-toolbar button.editor-fmt-btn {min-width:2rem;padding-inline:.45rem;font-size:var(--text-note);font-weight:var(--weight-strong);}
     .manuscript-editor-toolbar button.editor-fmt-italic {font-style:italic;font-family:var(--font-title,serif);}
@@ -923,12 +975,15 @@
       .manuscript-editor-toolbar #workspace-reader-toggle .reader-control-label {display:none;}
       #manuscript-search,
       .manuscript-editor-toolbar #workspace-reader-toggle {padding-inline:.45rem;min-width:2rem;justify-content:center;}
-      #manuscript-save .editor-tool-label,
+      .manuscript-editor-toolbar #manuscript-save .editor-tool-label,
       .manuscript-editor-toolbar #manuscript-close .reader-control-label {display:none;}
       #manuscript-save,.manuscript-editor-toolbar #manuscript-close {padding-inline:.45rem;min-width:2rem;justify-content:center;}
       .editor-tool-group {gap:var(--space-1);}
       .manuscript-editor-toolbar .editor-group-format,.editor-group-context,.editor-group-status {padding-inline-start:var(--space-1);}
       #manuscript-save-status {padding-inline:var(--space-1);}
+    }
+    @container editor-tools (max-width: 48rem) {
+      #manuscript-save-notice #manuscript-save-status {flex-basis:100%;}
     }
     @container editor-tools (max-width: 42rem) {
       .manuscript-editor-toolbar .editor-tool-group > button,
@@ -941,6 +996,7 @@
       .editor-tool-group {flex-wrap:wrap;flex-shrink:1;max-width:100%;}
       .editor-group-context {padding-inline-start:0;border-inline-start:0;}
       .editor-group-status {flex:1 1 100%;margin-inline-start:0;padding-inline-start:0;}
+      .editor-group-status:has(#manuscript-close:only-child) {flex:0 0 auto;}
       #manuscript-save-status {flex:1 1 0;max-inline-size:none;white-space:normal;overflow-wrap:anywhere;}
       #manuscript-save-status[data-state=saved] {flex-shrink:1;}
     }
@@ -964,7 +1020,8 @@
     body.manuscript-writing #manuscript-reader-controls {display:none!important;}
     body.workbench-overview #manuscript-write, body.reader-focus #manuscript-write {display:none!important;}
   `; document.head.append(css);
-  const hasUnsavedText = () => Boolean(dirty || inflight || comparisonDirty());
+  const hasUnsavedDraft = () => Boolean(dirty || inflight || sharedDirty);
+  const hasUnsavedText = () => hasUnsavedDraft() || comparisonDirty();
   let desktopDirtyState, desktopDirtyRequest, desktopDirtyRetryTimer = 0, desktopDirtyRetries = 0;
   function notifyDesktopDirty(isRetry) {
     const bridge = window.lixityDesktop;
@@ -998,13 +1055,28 @@
     freshness.hidden = !dirty && (!snapshot || snapshot.revision === document.body.dataset.manuscriptSourceSha256);
     const changed = lastState !== state;
     lastState = state;
-    if (changed) status.dataset.state = state;
+    if (changed) {
+      status.dataset.state = state;
+      const needsAttention = state === 'conflict' || state === 'error';
+      if (needsAttention !== !notice.hidden) {
+        notice.hidden = !needsAttention;
+        (needsAttention ? notice : statusGroup).prepend(status, retry);
+      }
+      retry.toggleAttribute('data-compare', Boolean(saveConflict));
+      setButtonLabel(retry, saveConflict ? comparisonWords[1] : text(11));
+    }
+    later.hidden = !saveConflict || saveConflict.deferred;
     if (status.textContent !== message) status.textContent = message;
     if (changed && window.LixityMotion && window.LixityMotion.status) window.LixityMotion.status(status);
     retry.hidden = state === 'saved' || state === 'saving';
     reload.hidden = !paused;
     syncRecoveryActions();
     notifyDesktopDirty();
+  }
+  function showConflict() {
+    const retained = generation === saveConflict.generation && Array.from(recovery.options).some(
+      option => option.dataset.kind === 'draft' && option.value === saveConflict.operation);
+    show('conflict', saveConflict.deferred ? L('editor_conflict_paused') : retained ? text(7) : L('editor_conflict_compare'));
   }
   let pulseRequest = null;
   let sessionBaselineLines = [];
@@ -1159,7 +1231,7 @@
     comparisonRequest = null;
   }
   async function refreshComparisonMeasurements() {
-    if (!comparison.open || !comparisonSnapshot) return;
+    if (!comparison.open || !comparisonSnapshot || comparisonMetrics.getAttribute('aria-expanded') === 'false') return;
     const controller = new AbortController();
     comparisonRequest = controller;
     try {
@@ -1184,7 +1256,7 @@
     }
   }
   comparisonText.addEventListener('toggle', () => {
-    if (comparisonText.open) renderTextComparison();
+    if (comparisonText.open && !comparisonTextPairs.childElementCount) renderTextComparison();
   });
   comparisonFields[2].field.addEventListener('blur', event => {
     draftCaret = event.target.selectionEnd;
@@ -1274,7 +1346,9 @@
   }
   function changes() {
     generation++;
-    dirty = true; show('unsaved', L('editor_pending_changes'));
+    dirty = true;
+    if (saveConflict) showConflict();
+    else show('unsaved', L('editor_pending_changes'));
     scheduleGutterMark();
     scheduleSave();
   }
@@ -1324,8 +1398,9 @@
       paused = true;
       if (error.conflict || error.recoveryFull) pending = null;
       if (error.conflict) {
-        saveConflict = true;
-        show('conflict', text(7) + ' · ' + L('editor_conflict_compare'));
+        // Confirm this exact operation in recovery before claiming the editor text is backed up.
+        saveConflict = {operation: sent.operation, generation: editor.text() === sent.text ? generation : -1, deferred: false};
+        showConflict();
       } else if (error.recoveryFull) {
         versions.open = true;
         show('error', L('editor_recovery_full'));
@@ -1384,6 +1459,7 @@
     });
     renderRecoverySummary(current.recovery_store);
     syncRecoveryActions();
+    if (saveConflict && lastState === 'conflict') showConflict();
   }
   let recoveryRefresh = null;
   async function refreshRecovery() {
@@ -1791,18 +1867,21 @@
       cancelVersionRead();
     }
   });
-  function loadEditor() {
-    if (!editorBundle) editorBundle = new Promise((resolve, reject) => {
+  function loadScript(name) {
+    return new Promise((resolve, reject) => {
       const bundle = document.createElement('script');
       bundle.nonce = nonce;
-      bundle.src = api + '/editor-bundle.js';
+      bundle.src = api + '/' + name;
       bundle.onload = resolve;
       bundle.onerror = () => {
         bundle.remove();
         reject(new Error('Editor bundle unavailable'));
       };
       document.head.append(bundle);
-    }).catch(error => {
+    });
+  }
+  function loadEditor() {
+    if (!editorBundle) editorBundle = loadScript('editor-bundle.js').catch(error => {
       editorBundle = null;
       throw error;
     });
@@ -1939,6 +2018,26 @@
   }
   window.LixityManuscriptEditor = {
     canPreviewParagraph,
+    loadEditor,
+    formatMetricsLine,
+    setSharedDirty(value) {
+      sharedDirty = Boolean(value);
+      notifyDesktopDirty();
+    },
+    async openSharedComparison({number, title, original, text}) {
+      const revision = document.body.dataset.manuscriptSourceSha256;
+      if (!Number.isSafeInteger(number) || number < 1 || typeof original !== 'string' ||
+          typeof text !== 'string' || original === text || !revision || hasUnsavedDraft() ||
+          opening || closing || comparison.open) return false;
+      const panel = document.getElementById('ch-' + number);
+      const fromReader = section.hidden;
+      if (!panel || !await open(Number(panel.dataset.start))) return false;
+      if (section.hidden || hasUnsavedDraft() || snapshot.revision !== revision) return false;
+      if (!versions.open) versions.open = true;
+      const opened = await compareVersions({panel, number, title, quote: original, replacement: text, revision});
+      if (opened === false && fromReader && !hasUnsavedDraft()) await close();
+      return Boolean(opened);
+    },
     openAtLine: line => open(line),
     openReviewComparison,
     async openParagraphComparison(panel, quote, replacement) {
@@ -1949,8 +2048,20 @@
       await compareVersions({panel, quote, replacement, revision});
     },
     openPassage: (panel, metric, selection) => open(Number(panel.dataset.start), panel, metric, selection),
-    isDirty: () => Boolean(dirty || inflight),
+    isDirty: hasUnsavedDraft,
     saveNow: () => saveDraft(),
     currentLine: () => (editor && typeof editor.currentLine === 'function' ? editor.currentLine() : null),
   };
+  function enableLiveEditing() {
+    if (!document.getElementById('set-collaboration-enabled')?.defaultChecked ||
+        !document.getElementById('set-collaboration-url')?.defaultValue) return;
+    document.removeEventListener('lixity:collaboration-settings-saved', enableLiveEditing);
+    loadScript('editor-live.js').catch(() => {
+      document.addEventListener('lixity:collaboration-settings-saved', enableLiveEditing);
+      openingError.textContent = L('editor_open_error');
+      openingError.hidden = false;
+    });
+  }
+  document.addEventListener('lixity:collaboration-settings-saved', enableLiveEditing);
+  enableLiveEditing();
 })();

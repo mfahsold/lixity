@@ -499,6 +499,7 @@ async function main() {
           await save(capture.target, figure);
         } else if (name.startsWith('dashboard-dossier-geography')) {
           const map = card.locator('.geography-map.leaflet-container');
+          await card.locator('[data-geo-map]').scrollIntoViewIfNeeded();
           await map.waitFor();
           const before = await page.evaluate(() => captureRequests.length);
           await card.locator('.geography-feature-list button[data-geo-select="2"]').click();

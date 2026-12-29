@@ -19,7 +19,7 @@ from ..literary_traces import discard_trace_choice, literary_traces, record_trac
 from ..quotation_review import review_quotes
 from ..research.models import Digest, StrictModel
 from ..research.repository import ResearchConflictError
-from ..trace_reviews import Choice, Discard
+from ..trace_reviews import ApprovalChoice, Choice, Discard
 from ._base import ResponseMixin
 
 
@@ -36,7 +36,7 @@ class ReviewRequest(StrictModel):
 class TracesRequest(StrictModel):
     project_token: Digest
     literary_traces: Literal["read", "save", "discard"]
-    choice: Choice | None = None
+    choice: Choice | ApprovalChoice | None = None
     discard: Discard | None = None
     base: Digest | None = None
 

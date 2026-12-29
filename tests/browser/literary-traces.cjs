@@ -6,6 +6,49 @@ const os = require("node:os");
 const {launchChromium} = require("../../scripts/browser_tools.cjs");
 const {startNativeServer} = require("./support/native-server.cjs");
 
+async function verifyRhythmRanges(p, rhythm, dir) {
+  const original = p.viewportSize();
+  await rhythm.locator("select").first().selectOption("ranges");
+  const view = rhythm.locator(".lt-ranges");
+  const pickers = view.locator("select");
+  await pickers.nth(3).selectOption("20");
+  assert.deepEqual(await pickers.evaluateAll(items=>items.map(e=>e.value)), ["1","5","6","20"]);
+  if (process.env.LIXITY_TRACE_LONG !== "1") {
+    // Pooled counts are 21 / 8 and 47 / 19. A mean of chapter means would give different results.
+    assert.equal(await view.locator(".lt-metric strong").first().textContent(), "2,63 → 2,47");
+    assert.match(await view.innerText(), /Wörter 21 · Sätze 8/);
+  }
+  await pickers.nth(1).selectOption("6");
+  assert.match(await view.innerText(), /ohne Überschneidung/);
+  assert.equal(await view.locator("article").count(), 0);
+  await pickers.nth(1).selectOption("5");
+  assert.equal(await view.locator("article").count(), 6);
+  await rhythm.locator("select").nth(1).selectOption("short");
+  assert.equal(await pickers.nth(3).inputValue(), "20");
+  assert.equal(await view.locator("article").count(), 6);
+  for (const width of [2560,1350,768,320]) {
+    await p.setViewportSize({width,height:820});
+    assert(await view.evaluate(node=>node.scrollWidth <= node.clientWidth+1));
+    assert.deepEqual(await view.locator("label, select, button, .lt-metric").evaluateAll(nodes =>
+      nodes.filter(node=>node.scrollWidth > node.clientWidth+1).map(node=>node.outerHTML.slice(0,120))), []);
+    if (width === 1350 || width === 320) {
+      const height = await view.evaluate(node=>node.scrollHeight + 420);
+      await p.setViewportSize({width,height});
+      await view.evaluate(node=>node.scrollIntoView({block:"center",behavior:"instant"}));
+      await view.screenshot({path:path.join(dir,width+"-rhythm-ranges.png")});
+    }
+  }
+  await p.setViewportSize(original);
+  const witness = view.locator("article").first();
+  const sentence = await witness.locator("blockquote").textContent();
+  await witness.locator("button").click();
+  await p.locator("mark.motif-hit-current").first().waitFor();
+  assert.equal((await p.locator("mark.motif-hit-current").allTextContents()).join(""), sentence);
+  await p.locator("#motif-selection-bar button").last().click();
+  assert(await witness.locator("button").evaluate(button=>button === document.activeElement));
+  await rhythm.locator("select").nth(1).selectOption("asl");
+}
+
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lixity-traces-"));
   const server = await startNativeServer(String.raw`
@@ -115,6 +158,7 @@ with LoopbackServer(handler) as server:
     await openTraces();
     await rhythm.locator(".lt-chart").waitFor();
     assert.equal(await rhythm.locator(".lt-chart button").count(),26);
+    await verifyRhythmRanges(p, rhythm, dir);
     await rhythm.locator("select").first().selectOption("scenes");
     assert.equal(await rhythm.locator(".lt-chart button").count(),28);
     await rhythm.locator(".lt-chart button").last().click();
@@ -733,6 +777,58 @@ with LoopbackServer(handler) as server:
     await openTraces("queue");
     await newChoice.locator("summary").filter({hasText:"Bewusst beibehalten"}).waitFor();
     assert.equal(await oldChoice.count(),0);
+    await p.reload();
+    await p.setViewportSize({width:320,height:820});
+    if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+    const firstSentence = p.locator("#chapters .ptext .ptext-inner > p").first();
+    await firstSentence.scrollIntoViewIfNeeded();
+    const approvalQuote = await firstSentence.evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      return range.toString();
+    });
+    await p.locator('#manuscript-selection-tools [data-reader-action="approve"]').click();
+    const approval = p.locator("#author-approval");
+    await approval.locator("select").waitFor();
+    assert.equal(await approval.locator("blockquote").textContent(),approvalQuote);
+    assert.ok(await approval.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    const saveApproval = approval.locator("button.primary");
+    assert.ok(await saveApproval.isDisabled());
+    await approval.locator("select").selectOption("repetition");
+    await approval.locator("textarea").fill("Der Rhythmus bleibt absichtlich erhalten.");
+    await approval.locator("input").check();
+    await saveApproval.click();
+    await saveApproval.waitFor({state:"hidden"});
+    await approval.locator("button:visible").click();
+    await p.reload();
+    if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
+    const approved = await openTraces("queue");
+    await approved.locator(".lt-body select").first().selectOption("approval");
+    let approvedRow = approved.locator("article").filter({hasText:"Der Rhythmus bleibt absichtlich erhalten."});
+    await approvedRow.waitFor();
+    assert.ok((await approvedRow.innerText()).includes("Wiederholung bewusst beibehalten"));
+    await approvedRow.getByRole("button",{name:"Autorenfreigabe",exact:true}).click();
+    await approval.locator("textarea").fill("Meine neue Notiz");
+    await approval.locator("input").check();
+    await p.route(reviewUrl.href,async route=>{
+      const body = route.request().postDataJSON();
+      const other = await postReview({...body,choice:{...body.choice,reason:"Eine andere Entscheidung"}});
+      assert.equal(other.status(),200);
+      await route.continue();
+    },{times:1});
+    await saveApproval.click();
+    await saveApproval.waitFor({state:"hidden"});
+    assert.match(await approval.innerText(),/Kopiere bei Bedarf/);
+    assert.equal(await approval.locator("textarea").inputValue(),"Meine neue Notiz");
+    await approval.locator("button:visible").click();
+    approvedRow = approved.locator("article").filter({hasText:"Eine andere Entscheidung"});
+    await approvedRow.getByRole("button",{name:"Entscheidung zurücknehmen"}).click();
+    await p.locator('#action-confirmation [value="confirm"]').click();
+    await approvedRow.waitFor({state:"detached"});
+    assert.equal(fs.readFileSync(file,"utf8"),revised);
+    assert.deepEqual(fs.readFileSync(researchHead),beforeResearch);
     assert.deepEqual(errors,[]);
     console.log("Literary traces passed",dir);
   } finally {await browser.close(); await server.close();}

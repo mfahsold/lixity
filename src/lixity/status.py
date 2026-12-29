@@ -186,6 +186,7 @@ class ManuscriptFlag(str, Enum):
     SOURCE_UNREADABLE = "source_unreadable"
     CLAIM_CHANGED = "claim_changed"
     CLAIM_WITHDRAWN = "claim_withdrawn"
+    CHAPTER_CHANGED = "chapter_changed"
     ANCHOR_MOVED = "anchor_moved"
     ANCHOR_ADJUSTED = "anchor_adjusted"
     ANCHOR_AMBIGUOUS = "anchor_ambiguous"

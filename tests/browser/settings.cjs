@@ -1176,9 +1176,12 @@ server.serve_forever()
     await savedPage.locator('#speech-service > summary').click();
     const draftProbe=savedPage.waitForResponse(response=>new URL(response.url()).searchParams.get('engine')==='mlx-audio');
     await savedPage.locator('[data-speech-action=worker_refresh]').click();
-    assert.equal((await draftProbe).status(),200);
+    const refreshedWorker=await draftProbe;
+    assert.equal(refreshedWorker.status(),200);
+    assert.equal((await refreshedWorker.json()).workers.find(worker=>worker.engines.includes('mlx-audio')).state,'unavailable');
     await savedPage.waitForFunction(expected=>document.querySelector('#speech-worker-status').textContent===expected,
-      data.fixtures.en.labels.speech_worker_unavailable.replace('{target}',data.fixtures.en.labels.speech_target_local));
+      data.fixtures[savedProject.locale].labels.speech_local_worker_setup_required);
+    assert.equal(await savedPage.locator('#speech-worker-guide').getAttribute('href'),data.audioCapabilities['mlx-audio'].guide_url);
     await savedPage.locator('[data-speech-action=profiles_discard]').click();
     await savedPage.locator('#speech-language').selectOption('de');
     await savedPage.locator('[data-speech-action=create]').click();

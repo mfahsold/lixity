@@ -234,6 +234,9 @@ conflicting save, retains the submitted draft and pauses autosave. The text in
 the editor stays available. With a network error or interrupted save, use
 **Versions → Download draft** to keep a copy of the current buffer.
 
+The notice above the editor distinguishes a confirmed recovery copy from
+edits still in the editor. Choose **Compare versions** to inspect the text
+changes immediately. **Decide later** keeps saving paused while you write.
 After a conflict, **Save** opens the comparison with the latest editor text,
 including edits made after the rejected save. Cancelling leaves the file and
 the editor unchanged. The retained copy remains available in **Versions**.
@@ -242,7 +245,9 @@ the editor unchanged. The retained copy remains available in **Versions**.
    text**, **Current file** and **Draft to review**. The last acknowledged text
    is the editor's last confirmed revision. To compare a recovery copy, choose
    it in **Versions** before opening the comparison.
-2. Expand **Text changes** to inspect each adjacent pair of versions. Use
+2. Inspect **Text changes** for each adjacent pair of versions. Conflict
+   comparisons expand these changes first. Open **Measured values** when
+   you want to inspect the numbers. Use
    **Previous change** and **Next change** to move between changed excerpts.
    Select a version label to focus that part of the full text. The preview
    updates as you edit **Draft to review**, independently of the measurements.
@@ -342,6 +347,23 @@ The research archive can retain supporting evidence and authored observations.
 It does not automatically merge retained sources into the manuscript's analysis.
 
 ### Review literary evidence across revisions
+
+Select text in one paragraph and choose **Author decision**. For example,
+choose **Keep the repetition** and record why the second occurrence matters.
+Confirm local storage of the quotation and reason before saving. Text remains
+editable. The decision applies to this edition and the exact passage.
+**Review passages → Saved reading decisions → Author decision** lists the
+decisions and lets you update or withdraw them. A changed paragraph calls for
+review even if only the surrounding sentence changed. A unique unchanged
+paragraph can move. A change to its chapter heading also reopens a chronology
+decision. A meaning decision records your interpretation. Lixity cannot tell
+whether an edit preserves that meaning.
+
+Open **Rhythm → Chapter ranges** in the comparison selector. Choose two
+non-overlapping ranges, for example chapters 1–5 and 6–20. Compare the
+average sentence length and percentage of short sentences. Each range uses
+all its counted sentences and offers up to three examples to read in context.
+The examples illustrate the measure. They cannot establish a change of voice.
 
 The [development workspace](USAGE.md#literary-traces-in-the-local-workspace)
 lets you compare sampled motifs and closing echoes, explore variable phrases,
@@ -1707,6 +1729,44 @@ Check for internal notes and superseded wording before sharing. Review copies
 need both `--include-research` and `--include-source-files` for original files
 and full extraction text. Local retention permission is separate from
 redistribution permission.
+
+### Write together in two Lixity apps
+
+The author and editor each open a local project with a manuscript. For the
+editor, a new project with one sample paragraph is enough. Its language and
+settings determine the local measurements. The author chooses which reading
+text goes to the [live service](https://github.com/mfahsold/lixity/tree/main/desktop/collaboration).
+
+1. In each app, open **Project Settings → Collaborative review**, enable
+   collaboration, enter the service address and apply the settings.
+2. Choose **Live editing** beside **Write** or in those settings. Verify the
+   address before entering your personal code. The author gets the first code
+   when the operator creates the room.
+3. The author selects chapters once and confirms **Share chapters**. Review the
+   selection carefully. Everyone in the room can read all selected text,
+   including any notes or links within that text.
+4. Under **Invitations and permissions**, give each person a distinct name
+   and choose **Can edit** or **Read only**. Copy the new code while it is
+   visible and share it privately. Use **Revoke access** to withdraw a code.
+   The editor connects from their own Lixity app using their own code.
+5. Choose a chapter. Edits sync automatically after a short pause. **Analyze
+   locally** measures the current draft with this device's project settings.
+   **Synced** confirms the shared revision. To keep a separate copy, use
+   **Download draft**.
+
+If a connection drops, keep the window open. The draft stays in memory while
+Lixity reconnects. If both people changed the same paragraph or the paragraph
+count changed during competing edits, read the shared version under the
+editor. Combine both texts in the editor and confirm **Send my draft**, or
+choose **Use shared version**. Download your draft before discarding it.
+
+The author uses **Compare with manuscript**, checks the proposed change,
+selects **Use as draft** and saves the local manuscript separately. This
+requires the original chapter body to match the local source verbatim,
+including the title and chapter number. If you have already revised the local
+chapter or the reading copy omitted source markup, download the shared
+draft and reconcile it manually. Start a new room for a different selection
+or a new baseline.
 
 ### Prepare selected chapters for collaborative review
 

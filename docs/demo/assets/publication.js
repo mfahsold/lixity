@@ -3869,8 +3869,12 @@ function revealPassageScope(target) {
 }
 
 function selectAnalysisMetric(key) {
-  // Chapter-only measurements intentionally clear a previous paragraph layer.
-  window.LixityComponents.changeSelectOption(layer, key || "");
+  if (key === null) return undefined;
+  // A chapter-only result opens plain reading. Keep the chosen paragraph
+  // metric for the next time the author explicitly enables analysis.
+  if (!key) return false;
+  window.LixityComponents.changeSelectOption(layer, key);
+  return true;
 }
 
 function activate(el) {
@@ -3889,7 +3893,7 @@ function activate(el) {
   if (el.matches("td.z[data-chapter]")) { jumpToChapter(el); return; }
   if (el.hasAttribute("data-line")) { jumpToLine(el); return; }
   var key = el.getAttribute("data-layer");
-  if (el.hasAttribute("data-layer")) selectAnalysisMetric(key);
+  var analysisVisible = selectAnalysisMetric(key);
   var jump = el.getAttribute("data-jump");
   var target = jump ? document.querySelector(jump) : null;
   if (target && el.closest("#analysis-measurements")) {
@@ -3901,7 +3905,7 @@ function activate(el) {
   var review = el.closest(".character-review, .dialogue-run, .sensory-transition");
   if (target && (key || review) && target.closest("#chapters")) rememberPassageLocation(target);
   if (target) scrollAndFlash(target, {
-    analysisVisible: el.hasAttribute("data-layer") ? true : undefined,
+    analysisVisible: analysisVisible,
     reviewLink: review ? el : null
   });
 }
@@ -4560,11 +4564,11 @@ document.addEventListener("focusin", scheduleOutlierNavigation);
 
 function jumpToChapter(cell) {
   var key = cell.getAttribute("data-layer");
-  if (cell.hasAttribute("data-layer")) selectAnalysisMetric(key);
+  var analysisVisible = selectAnalysisMetric(key);
   var section = document.getElementById("ch-" + cell.getAttribute("data-chapter"));
   if (!section) return;
   rememberPassageLocation(section);
-  scrollAndFlash(section, {analysisVisible: cell.hasAttribute("data-layer") ? true : undefined});
+  scrollAndFlash(section, {analysisVisible: analysisVisible});
 }
 
 if (layer) {
@@ -12567,9 +12571,12 @@ function updateImportLanguagePreview() {
   }
 }
 
-function docxConversionNote(item) {
+function docxConversionNote(item, choice) {
   var element = item && item.element;
-  if (!["table", "drawing", "footnote"].includes(element)) return uiLabel("import_loss_other");
+  if (element === "tracked_changes") return uiLabel("import_loss_" + choice);
+  if (!["table", "drawing", "footnote", "endnote", "field", "hyperlink", "comment"].includes(element)) {
+    return uiLabel("import_loss_other");
+  }
   var description = uiLabel("import_loss_" + element);
   if (!Number.isSafeInteger(item.position) || item.position < 1) return description;
   var position = uiFormat(element === "table" ? "import_loss_block" : "import_loss_paragraph", {
@@ -12578,184 +12585,134 @@ function docxConversionNote(item) {
   return position + " · " + description;
 }
 
-function resetImportPreview(submitBtn) {
+function importFeedback(key, loading) {
+  var feedback = document.getElementById("import-project-status");
+  if (!feedback) return;
+  feedback.className = "ctl-status project-form-status " + (loading ? "loading" : "err");
+  feedback.textContent = key ? uiLabel(key) : "";
+  feedback.hidden = !key;
+  if (key && !loading) feedback.scrollIntoView({block:"nearest"});
+}
+
+function resetImportPreview(keepChoice) {
   importedFileContent = "";
-  if (submitBtn) submitBtn.disabled = true;
-  var previewBox = document.getElementById("import-preview-box");
-  if (previewBox) previewBox.style.display = "none";
-  var lossEl = document.getElementById("import-fpc-loss");
-  if (lossEl) { lossEl.replaceChildren(); lossEl.hidden = true; }
-  return lossEl;
+  document.getElementById("btn-submit-import-project").disabled = true;
+  document.getElementById("import-preview-box").hidden = true;
+  var loss = document.getElementById("import-fpc-loss");
+  loss.replaceChildren();
+  loss.hidden = true;
+  var text = document.getElementById("import-docx-text");
+  text.hidden = true;
+  text.querySelector("textarea").value = "";
+  if (keepChoice) return;
+  text.open = false;
+  var choices = document.getElementById("import-docx-choice");
+  choices.onchange = null;
+  choices.hidden = choices.disabled = true;
+  choices.querySelectorAll("input").forEach(function(input) { input.checked = false; });
+}
+
+function showImportPreview(file, text, docx, choice) {
+  var titleMatch = text.match(/^#\s+([^\n\r]+)/m);
+  var title = titleMatch ? titleMatch[1].trim() : file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ");
+  var chapterCount = docx ? docx.headings.filter(function(h) { return h.level <= 2; }).length :
+    (text.match(/^##\s+[^\n\r]+/gm) || []).length;
+  var words = docx ? docx.word_count : (text.trim().match(/\S+/g) || []).length;
+  if (docx) {
+    var preview = document.getElementById("import-docx-text");
+    preview.hidden = false;
+    preview.querySelector("textarea").value = text;
+    if (choice) preview.open = true;
+    if (docx.loss_report.length) {
+      var loss = document.getElementById("import-fpc-loss");
+      var heading = document.createElement("div");
+      heading.className = "fpc-loss-title";
+      heading.textContent = uiCountFormat("import_loss_warning", docx.loss_report.length);
+      var list = document.createElement("ul");
+      docx.loss_report.forEach(function(item) {
+        var row = document.createElement("li");
+        row.textContent = docxConversionNote(item, choice);
+        list.appendChild(row);
+      });
+      loss.append(heading, list);
+      loss.hidden = false;
+    }
+  }
+  document.getElementById("import-fpc-filename").textContent = file.name;
+  document.getElementById("import-fpc-stats").textContent = uiFormat("wizard_preview_stats", {
+    words: words.toLocaleString(document.documentElement.lang || "en"), chapters: chapterCount
+  });
+  updateImportLanguagePreview();
+  document.getElementById("import-proj-title").value = title;
+  document.getElementById("import-preview-box").hidden = false;
+  if (!text.trim()) { importFeedback("import_empty"); return; }
+  importedFileContent = text;
+  document.getElementById("btn-submit-import-project").disabled = false;
+  importFeedback();
+}
+
+// Both views use the exact bytes selected by the author. Changing the view
+// invalidates the displayed Markdown before the next request can start.
+async function previewWordFile(file, bytes, read, choice) {
+  try {
+    var res = await window.LixityComponents.request(window.LixitySite.endpoint("manuscript-import-preview"), {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({filename:file.name, content_base64:bytes, tracked_changes:choice})
+    });
+    var data = await res.json();
+    if (read !== importedFileRead) return;
+    if (res.status === 409 && data.code === "docx-choice-required" && !choice) {
+      var choices = document.getElementById("import-docx-choice");
+      choices.hidden = choices.disabled = false;
+      choices.onchange = function(event) {
+        resetImportPreview(true);
+        importFeedback("import_docx_converting", true);
+        void previewWordFile(file, bytes, ++importedFileRead, event.target.value);
+      };
+      importFeedback();
+      choices.querySelector("input").focus();
+      return;
+    }
+    if (!res.ok || !data.ok || data.schema_version !== "manuscript-import-preview-local/1" ||
+        typeof data.markdown !== "string" || !Array.isArray(data.loss_report) ||
+        Boolean(choice) !== data.loss_report.some(function(item) { return item.element === "tracked_changes"; })) {
+      importFeedback(data.code === "docx-unsupported" ? "import_docx_unsupported" : "manuscript_read_failed");
+      return;
+    }
+    showImportPreview(file, data.markdown, data, choice);
+  } catch (error) {
+    if (read === importedFileRead) importFeedback("manuscript_read_failed");
+  }
 }
 
 function processImportedFiles(files) {
   if (!files || !files.length) return;
   var submitBtn = document.getElementById("btn-submit-import-project");
-  if (submitBtn && submitBtn.hasAttribute("aria-busy")) return;
+  if (!submitBtn || submitBtn.hasAttribute("aria-busy")) return;
   var file = files[0];
-  var valid = files.length === 1 && (supportedManuscriptFile(file) || /\.docx$/i.test(file.name));
-  // Keep the File snapshot, but allow choosing the same file again after a
-  // failed read or a rejected drop (native pickers otherwise emit no change).
-  var fileInput = document.getElementById("import-file-input");
-  if (fileInput) fileInput.value = "";
-  var read = ++importedFileRead;
-  var lossEl = resetImportPreview(submitBtn);
-  var feedback = document.getElementById("import-project-status");
-  if (!valid) {
-    if (feedback) {
-      feedback.className = "ctl-status project-form-status err";
-      feedback.textContent = uiLabel("import_file_invalid");
-      feedback.hidden = false;
-      feedback.scrollIntoView({block: "nearest"});
-    }
-    return;
-  }
   var isDocx = /\.docx$/i.test(file.name);
-  if (feedback) {
-    feedback.className = "ctl-status project-form-status loading";
-    feedback.textContent = uiLabel(isDocx ? "import_docx_converting" : "research_ingesting_reading");
-    feedback.hidden = false;
-  }
-
-  if (isDocx) {
-    var docxReader = new FileReader();
-    docxReader.onload = async function (e) {
-      if (read !== importedFileRead) return;
-      var dataUrl = String(e.target.result || "");
-      var base64Content = dataUrl.indexOf(",") !== -1 ? dataUrl.split(",")[1] : dataUrl;
-      try {
-        var apiUrl = window.LixitySite.endpoint("manuscript-import-preview");
-        var res = await window.LixityComponents.request(apiUrl, {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({filename: file.name, content_base64: base64Content})
-        });
-        var data = await res.json();
-        if (read !== importedFileRead) return;
-        if (!res.ok || !data.ok) {
-          throw new Error(data.message || uiLabel("manuscript_read_failed"));
-        }
-        importedFileContent = data.markdown || "";
-        var cleanStem = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ");
-        var detectedTitle = cleanStem;
-        var chapters = 0;
-        if (Array.isArray(data.headings)) {
-          var h1 = data.headings.find(function (h) { return h.level === 1; });
-          if (h1 && h1.text) detectedTitle = h1.text.trim();
-          chapters = data.headings.filter(function (h) { return h.level <= 2; }).length;
-        }
-        var words = Number(data.word_count) || (importedFileContent.trim().match(/\S+/g) || []).length;
-
-        var previewBox = document.getElementById("import-preview-box");
-        if (previewBox) previewBox.style.display = "flex";
-
-        var fNameEl = document.getElementById("import-fpc-filename");
-        if (fNameEl) fNameEl.textContent = file.name;
-
-        var statsEl = document.getElementById("import-fpc-stats");
-        if (statsEl) {
-          statsEl.textContent = uiFormat("wizard_preview_stats", {
-            words: words.toLocaleString(document.documentElement.lang || "en"),
-            chapters: chapters
-          });
-        }
-        updateImportLanguagePreview();
-
-        var titleInput = document.getElementById("import-proj-title");
-        if (titleInput) titleInput.value = detectedTitle;
-
-        if (Array.isArray(data.loss_report) && data.loss_report.length > 0 && lossEl) {
-          var titleSpan = document.createElement("div");
-          titleSpan.className = "fpc-loss-title";
-          titleSpan.textContent = uiCountFormat("import_loss_warning", data.loss_report.length);
-          var list = document.createElement("ul");
-          data.loss_report.forEach(function (item) {
-            var li = document.createElement("li");
-            li.textContent = docxConversionNote(item);
-            list.appendChild(li);
-          });
-          lossEl.append(titleSpan, list);
-          lossEl.hidden = false;
-        }
-
-        if (submitBtn && !submitBtn.hasAttribute("aria-busy")) {
-          submitBtn.disabled = false;
-        }
-        if (feedback) { feedback.textContent = ""; feedback.hidden = true; }
-      } catch (err) {
-        if (read !== importedFileRead) return;
-        if (feedback) {
-          feedback.className = "ctl-status project-form-status err";
-          feedback.textContent = err.message || uiLabel("manuscript_read_failed");
-          feedback.hidden = false;
-        }
-      }
-    };
-    docxReader.onerror = function () {
-      if (read !== importedFileRead) return;
-      if (feedback) {
-        feedback.className = "ctl-status project-form-status err";
-        feedback.textContent = uiLabel("manuscript_read_failed");
-        feedback.hidden = false;
-      }
-    };
-    docxReader.readAsDataURL(file);
+  var valid = files.length === 1 && (supportedManuscriptFile(file) || isDocx);
+  // Allow choosing the same file again after a failed read or rejected drop.
+  document.getElementById("import-file-input").value = "";
+  var read = ++importedFileRead;
+  resetImportPreview();
+  if (!valid) {
+    importFeedback("import_file_invalid");
     return;
   }
-
+  importFeedback(isDocx ? "import_docx_converting" : "research_ingesting_reading", true);
   var reader = new FileReader();
-  reader.onload = function (e) {
+  reader.onload = function(e) {
     if (read !== importedFileRead) return;
-    var text = String(e.target.result || "");
-    importedFileContent = text;
-
-    // Detect title: first # Heading or file stem
-    var titleMatch = text.match(/^#\s+([^\n\r]+)/m);
-    var cleanStem = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ");
-    var detectedTitle = titleMatch ? titleMatch[1].trim() : cleanStem;
-
-    // Detect chapters: count lines starting with ##
-    var chapterMatches = text.match(/^##\s+[^\n\r]+/gm);
-    var chapterCount = chapterMatches ? chapterMatches.length : 0;
-
-    // Word count
-    var words = (text.trim().match(/\S+/g) || []).length;
-
-    // Update UI Preview
-    var previewBox = document.getElementById("import-preview-box");
-    if (previewBox) previewBox.style.display = "flex";
-
-    var fNameEl = document.getElementById("import-fpc-filename");
-    if (fNameEl) fNameEl.textContent = file.name;
-
-    var statsEl = document.getElementById("import-fpc-stats");
-    if (statsEl) {
-      statsEl.textContent = uiFormat("wizard_preview_stats", {
-        words: words.toLocaleString(document.documentElement.lang || "en"), chapters: chapterCount
-      });
-    }
-
-    updateImportLanguagePreview();
-
-    var titleInput = document.getElementById("import-proj-title");
-    if (titleInput) {
-      titleInput.value = detectedTitle;
-    }
-
-    if (submitBtn && !submitBtn.hasAttribute("aria-busy")) {
-      submitBtn.disabled = false;
-    }
-    if (feedback) { feedback.textContent = ""; feedback.hidden = true; }
+    var result = String(e.target.result || "");
+    if (isDocx) void previewWordFile(file, result.slice(result.indexOf(",") + 1), read);
+    else showImportPreview(file, result);
   };
-  reader.onerror = function () {
-    if (read !== importedFileRead) return;
-    if (feedback) {
-      feedback.className = "ctl-status project-form-status err";
-      feedback.textContent = uiLabel("manuscript_read_failed");
-      feedback.hidden = false;
-    }
+  reader.onerror = function() {
+    if (read === importedFileRead) importFeedback("manuscript_read_failed");
   };
-  reader.readAsText(file);
+  if (isDocx) reader.readAsDataURL(file);
+  else reader.readAsText(file);
 }
 
 var exampleOpening = false;
@@ -13237,8 +13194,14 @@ async function submitProjectForm(form, action, payload, button, workspaceFragmen
 // Form: Import existing manuscript
 var formImport = document.getElementById("form-project-import");
 if (formImport) {
+  formImport.closest("dialog").addEventListener("close", function() {
+    if (this.open) return;
+    importedFileRead++;
+    resetImportPreview();
+  });
   formImport.addEventListener("submit", async function (e) {
     e.preventDefault();
+    if (!importedFileContent || document.getElementById("btn-submit-import-project").disabled) return;
     var titleEl = document.getElementById("import-proj-title");
     var title = titleEl ? titleEl.value.trim() : "";
     if (!title) return;
@@ -13254,14 +13217,20 @@ if (formImport) {
     var author = authorEl ? authorEl.value.trim() : "";
 
     var submitBtn = document.getElementById("btn-submit-import-project");
-    await submitProjectForm(formImport, "project-create", {
-      title: title,
-      language: lang,
-      author_name: author,
-      path: folder,
-      content: importedFileContent,
-      init_research: initResearch
-    }, submitBtn);
+    var choices = document.getElementById("import-docx-choice");
+    choices.disabled = true;
+    try {
+      await submitProjectForm(formImport, "project-create", {
+        title: title,
+        language: lang,
+        author_name: author,
+        path: folder,
+        content: importedFileContent,
+        init_research: initResearch
+      }, submitBtn);
+    } finally {
+      choices.disabled = choices.hidden;
+    }
   });
 }
 

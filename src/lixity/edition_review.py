@@ -1,4 +1,4 @@
-"""Explicit bilingual chapter review against the last accepted source text."""
+"""Explicit bilingual chapter review against the last accepted text on each side."""
 
 import hashlib
 import json
@@ -15,6 +15,7 @@ from .pipeline import document_paragraph_texts, paragraph_identity, resolve_docu
 from .research.repository import Repository, ResearchConflictError
 
 _LIMIT = 16 * 1024 * 1024
+_REVIEW_VERSION = 5
 WRITE_ACTIONS = ("confirm", "omit", "restore")
 
 
@@ -160,7 +161,8 @@ def review(root: Path, manuscript: str, settings: dict[str, Any], request: dict[
                              target_snapshot=snapshot if side == "target" else None)
             for row in result[key]:
                 if key == "comparisons":
-                    size += sum(len(row[name].encode()) for name in ("previous", "original", "translation"))
+                    size += sum(len((row[name] or "").encode()) for name in (
+                        "previous", "previous_translation", "original", "translation"))
                     if size > _LIMIT:
                         raise ValueError("Linked passages exceed the comparison size limit")
                 rows.append({**row, "source": source_key, "target": target_key, "edition": editions[other_key]["title"]})
@@ -210,6 +212,12 @@ def _resolve_review_pair(
     return scopes, resolved, changed, state
 
 
+def _baseline(row: dict[str, Any] | None) -> dict[str, Any]:
+    # Versions 1–4 stored the target digest, never the translated words.
+    return {"previous": row and row["body"], "previous_translation": row and row.get("target_body"),
+            "decision": row and row.get("decision", "reviewed")}
+
+
 def _review_links(rows: list[dict[str, Any]], originals: list[dict[str, Any]], translations: list[dict[str, Any]],
                   request: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Resolve saved assignments before preparing coverage or accepting a revision."""
@@ -221,6 +229,7 @@ def _review_links(rows: list[dict[str, Any]], originals: list[dict[str, Any]], t
         translation = _locate(translations, row["target"])
         scopes, resolved, changed, state = _resolve_review_pair(row, original, translation)
         links.append({"id": index, "source": original and original["number"], "target": translation and translation["number"],
+                      "decision": row.get("decision", "reviewed"),
                       "source_title": row["source"]["title"], "target_title": row["target"]["title"], "state": state, **scopes})
         if request["action"] == "reader_passage_links" and state != "unresolved":
             side = request["side"]
@@ -231,15 +240,16 @@ def _review_links(rows: list[dict[str, Any]], originals: list[dict[str, Any]], t
             source_passage, target_passage = resolved
             if (here and here["number"] == chapter and first is not None and last is not None
                     and first <= paragraph <= last and source_passage and target_passage):
-                comparisons.append({"id": index, "state": state, "previous": row["body"],
+                comparisons.append({"id": index, "state": state, **_baseline(row),
                                     "original": source_passage["body"], "translation": target_passage["body"], **scopes})
         if request["action"] == "reader_links" and state not in ("reviewed", "unresolved"):
             side = request["side"]
             chapter = original if side == "source" else translation
             if chapter and (number := scopes.get(side + "_paragraph")):
-                if side == "source" and side in changed:
-                    limit = scopes.get("source_end") or number
-                    for old, current_passage in zip(row["body"].split("\n\n"), chapter["passages"][number - 1:limit], strict=False):
+                prior = row["body"] if side == "source" else row.get("target_body")
+                if prior is not None and side in changed:
+                    limit = scopes.get(side + "_end") or number
+                    for old, current_passage in zip(prior.split("\n\n"), chapter["passages"][number - 1:limit], strict=False):
                         if old != current_passage["body"]:
                             number = current_passage["number"]
                             break
@@ -254,15 +264,7 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
             target_snapshot: tuple[str, CorpusConfig] | None = None) -> dict[str, Any]:
     originals = _chapters(*(source_snapshot or _read_edition(root, source, settings)))
     translations = _chapters(*(target_snapshot or _read_edition(root, target, settings)))
-    rows: list[dict[str, Any]] = []
-    omissions: list[dict[str, Any]] = []
-    if path.exists():
-        content = FileUtils.read_bounded_regular_bytes(str(path), maximum=_LIMIT, nofollow=True)[0]
-        record = json.loads(content)
-        if not isinstance(record, dict) or record.get("version") not in (1, 2, 3, 4) or not isinstance(record.get("links"), list):
-            raise ValueError("Invalid edition review file")
-        rows = record["links"]
-        omissions = record.get("omissions", [])
+    rows, omissions = _load(path)
     links, hints, comparisons = _review_links(rows, originals, translations, request)
     if request["action"] == "reader_passage_links":
         return {"comparisons": comparisons}
@@ -380,28 +382,77 @@ def _review(root: Path, path: Path, source: dict[str, str], target: dict[str, st
     source_body = selected.get("source", original)["body"]
     target_body = selected.get("target", translation)["body"]
     if request["action"] == "compare":
-        return {"previous": previous["body"] if previous else None, "original": source_body,
-                "translation": target_body, "token": token}
+        return {**_baseline(previous), "original": source_body, "translation": target_body, "token": token}
     if token != request.get("token"):
         raise ResearchConflictError("Chapter or review changed; compare again")
+    decision = request.get("decision", "reviewed")
+    if decision not in ("reviewed", "independent") or (decision == "independent" and link is None):
+        raise ValueError("Choose a review decision for this assignment")
     for chapters, chapter in ((originals, original), (translations, translation)):
         if not _locate(chapters, chapter):
             raise ValueError("Identical chapter headings and text cannot be distinguished")
-    saved = {"source": {k: original[k] for k in ("title", "digest")},
-             "target": {k: translation[k] for k in ("title", "digest")}, "body": source_body}
+    saved: dict[str, Any] = {"source": {k: original[k] for k in ("title", "digest")},
+                             "target": {k: translation[k] for k in ("title", "digest")},
+                             "body": source_body, "target_body": target_body, "decision": decision}
     for key, passage in selected.items():
         owner = original if key == "source" else translation
         if _resolve(owner, passage) is None:
             raise ValueError("Identical passages cannot be distinguished; choose another passage")
         saved[key]["passage"] = {k: v for k, v in passage.items() if k != "body"}
-    rows[index:index + 1] = [saved]
-    _save(path, rows, omissions)
+    _save_baseline(path, rows, omissions, index, saved)
     return {"confirmed": True}
 
 
+def _validate_baseline(row: dict[str, Any]) -> None:
+    if not isinstance(row, dict) or row.get("decision", "reviewed") not in ("reviewed", "independent"):
+        raise ValueError("Invalid edition review decision")
+    for side, field in (("source", "body"), ("target", "target_body")):
+        anchor = row.get(side)
+        if not isinstance(anchor, dict):
+            raise ValueError("Invalid edition review anchor")
+        if field == "target_body" and field not in row and "decision" not in row:
+            continue
+        scope = anchor.get("passage", anchor)
+        if (not isinstance(scope, dict) or not isinstance(row.get(field), str)
+                or _digest(row[field]) != scope.get("digest")):
+            raise ValueError("Stored edition review text does not match the reviewed passage")
+
+
+def _load(path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Validate current and historical baselines before resolving any assignments."""
+    if not path.exists():
+        return [], []
+    content = FileUtils.read_bounded_regular_bytes(str(path), maximum=_LIMIT, nofollow=True)[0]
+    record = json.loads(content)
+    if (not isinstance(record, dict) or type(record.get("version")) is not int
+            or not 1 <= record["version"] <= _REVIEW_VERSION or not isinstance(record.get("links"), list)):
+        raise ValueError("Invalid edition review file")
+    rows = record["links"]
+    for row in rows:
+        _validate_baseline(row)
+        history = row.get("history", [])
+        if not isinstance(history, list):
+            raise ValueError("Invalid edition review history")
+        for entry in history:
+            _validate_baseline(entry)
+    return rows, record.get("omissions", [])
+
+
+def _save_baseline(path: Path, rows: list[dict[str, Any]], omissions: list[dict[str, Any]],
+                   index: int, saved: dict[str, Any]) -> None:
+    """Preserve earlier evidence, including incomplete legacy baselines and reassignments."""
+    if index < len(rows):
+        prior = dict(rows[index])
+        history = prior.pop("history", [])
+        if saved == prior:
+            return
+        saved["history"] = [*history, prior]
+    rows[index:index + 1] = [saved]
+    _save(path, rows, omissions)
+
+
 def _save(path: Path, rows: list[dict[str, Any]], omissions: list[dict[str, Any]]) -> None:
-    version = 3 if any("end" in r[k].get("passage", {}) for r in rows for k in ("source", "target")) else (2 if any("passage" in r["source"] for r in rows) else 1)
-    data = json.dumps({"version": 4 if omissions else version, "links": rows, **({"omissions": omissions} if omissions else {})}, ensure_ascii=False).encode()
+    data = json.dumps({"version": _REVIEW_VERSION, "links": rows, "omissions": omissions}, ensure_ascii=False).encode()
     if len(data) > _LIMIT:
         raise ValueError("Chapter reviews exceed the project pair size limit")
     path.parent.mkdir(parents=True, exist_ok=True)

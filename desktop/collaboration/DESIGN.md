@@ -1,6 +1,80 @@
 # Collaboration pilot architecture and review
 
-## Implemented trust boundaries
+## Live room for Desktop clients
+
+```mermaid
+flowchart LR
+    A["Author · CodeMirror draft"] <--> P["Author runtime · validate project and project selected text"]
+    P <-->|"Versioned HTTP · personal credential"| R["Rust host · permissions and chapter revisions"]
+    R <-->|"Versioned HTTP · personal credential"| Q["Editor runtime · local measurements"]
+    Q <--> E["Editor · CodeMirror draft"]
+    R <--> S["Private live.json · current and original text, token digests"]
+    P --> C["Check original body, title, chapter and revision"]
+    C --> D["Author compares, adopts a draft and saves locally"]
+```
+
+Each Desktop app uses the normal Tauri session and its own loopback runtime.
+The [local HTTP contract](../../docs/AGENT_HTTP.md#live-editing) carries the
+project selection, service address and credential separately from the remote
+payload. The bridge sends one JSON POST to `/api/live/v1` with a Bearer token.
+It drops local routing fields and converts a publish selection to ordered
+`chapters` containing only `number`, `title` and projected `text`. Other
+actions carry the documented action fields. The remote reply is the inner
+`live` object. The bridge validates shape, field types, chapter identity,
+revision and write receipt before handing it to the UI. HTTPS connects to a
+checked public address with certificate verification for the configured host.
+
+The room owner publishes once, issues and revokes personal codes. Readers
+can list and read chapters. Editors can also write. A name labels a bearer
+credential. It provides no independent identity proof. Every member sees
+the whole selection. Revocation prevents subsequent reads and writes.
+Copies already retrieved can remain on a participant's device.
+
+```mermaid
+sequenceDiagram
+    participant A as Author app
+    participant R as Rust room
+    participant E as Editor app
+    A->>R: Publish selected reading text and invite editor
+    E->>R: Authenticate and open shared chapter
+    R-->>E: Revision 1 and text
+    A->>R: Write against revision 1
+    R-->>A: Persisted revision 2
+    E->>R: Write against revision 1
+    R-->>E: HTTP 409
+    E->>R: Read latest revision
+    R-->>E: Revision 2 and text
+    alt Independent paragraphs
+        E->>E: Merge into local buffer
+    else Overlapping or structural changes
+        E->>E: Pause and show both versions for a decision
+    end
+    E->>R: Write reconciled draft against revision 2
+    R-->>E: Persisted revision 3
+    A->>R: Read changes since revision 2
+    R-->>A: Revision 3 and text
+```
+
+Clients poll the open chapter about every 1.2 seconds. An unchanged read
+returns the number and revision. Writes contain the chapter text after a
+typing pause. A missing receipt triggers a read before any further write.
+If multiple revisions have arrived and the sent text cannot be verified,
+the editor pauses for review. This preserves a local undo even when the
+first change reached the host and a peer has since edited another paragraph.
+Disjoint edits can merge by paragraph position when the paragraph count is
+stable. Drafts remain in memory during disconnection. Download a draft before
+discarding it. Closing the document or losing the application process can
+lose unsynchronized work. Remote changes stay outside the local undo stack.
+
+One process holds the room lock. Rust authenticates again after reading the
+bounded request, checks role, room and revision under the same lock, then
+stages and atomically replaces the whole snapshot. On Unix it also syncs
+the directory. A failed directory sync leaves the outcome unconfirmed.
+Plan for whole-snapshot writes on flash media. The pilot allows up to 100
+members and 4,096 chapters within the aggregate 4 MiB selection. Original
+and current text are stored in plaintext. Keep backups private.
+
+## Review-file trust boundaries
 
 The service is an opt-in companion process. The author device owns the
 manuscript, local configuration, recovery journal, research and linguistic
@@ -52,7 +126,7 @@ owner inbox.
 The operator publishes revisions, changes membership and archives proposals
 on the host filesystem. The author applies changes in local Lixity.
 
-## User flow and failure paths
+## Review-file flow and failure paths
 
 ```mermaid
 sequenceDiagram
@@ -115,7 +189,7 @@ sequenceDiagram
   publication. Process-restart retention was tested. Power-loss durability and
   restore from a separate backup remain unqualified.
 
-## Configuration reviewed against the implementation
+## Review-file configuration
 
 | Input | Meaning | Operational boundary |
 | --- | --- | --- |
@@ -152,18 +226,17 @@ and [Access assertion validation](https://developers.cloudflare.com/cloudflare-o
 | Lifecycle and restore | Stop, back up, restore on a fresh instance, reopen previously accepted proposals against their original share. Check permissions, failure during storage writes, capacity recovery and coherent restart. |
 | Owner handoff | Test repeated passages, chapter reorder and a local edit made while a proposal was in flight. An apply action must present the exact target and require author confirmation against the current local revision. |
 
-Priority for the next implementation is **mapping projected ranges back to
-the current local manuscript with an explicit author confirmation**,
-followed by **repeatable Pi operation and verified
-edge access**. If the pilot is expanded to multiple simultaneous projects,
-introduce explicit share and membership identities before reusing a single
-process. Do not mount author project directories into the service.
+Keep author project directories off the host. A browser proposal still
+requires manual application. The live room supports comparison of an
+entire verbatim chapter against its original projection.
 
 ## Evidence available today
 
 The process smoke checks authentication, omission, roles, stale requests,
 idempotent retry, an updated share and reopening the inbox after restart with
-a synthetic manuscript. The local browser probe exercised a reviewer at mobile
-width and an owner at desktop width. The diagram of Pi and Cloudflare is a
-design proposal. Pi build, external access, authorization at the edge,
-backup restore and automatic manuscript application have no acceptance run.
+a synthetic manuscript. The live process checks cover concurrent writes,
+restart, revocation during upload and storage failure. The browser journey
+uses two authenticated Desktop runtimes and separate synthetic projects.
+It exercises disconnection, a lost write receipt, conflict resolution,
+revocation and the author's local draft comparison. Qualify external access
+separately for the intended host and identity provider.

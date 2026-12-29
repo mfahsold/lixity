@@ -72,6 +72,7 @@ class TermExclusion(BaseModel):
 
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
     source_path: Annotated[str, Field(min_length=1, max_length=2000)]
+    source_sha256: Digest | None = None
     paragraph_sha256: Digest
     start_line: Annotated[int, Field(ge=1)]
     start: Annotated[int, Field(ge=0)]
@@ -404,6 +405,42 @@ def _paragraph_occurrences(
     return p_hits
 
 
+def _resolve_exclusions(
+    paragraphs: Sequence[ParagraphProfile | ParagraphText],
+    terms: Mapping[str, TermProfile],
+    source_path: str,
+    source_sha256: str | None,
+) -> tuple[dict[str, set[tuple[str, int, int, int]]], dict[str, list[int | None]]]:
+    """Follow exact, unique text. A line disambiguates copies only in the confirmed revision."""
+    locations: dict[str, list[int]] = {
+        item.paragraph_sha256: [] for profile in terms.values()
+        for item in profile.exclusions if item.source_path == source_path
+    }
+    if locations:
+        for paragraph in paragraphs:
+            lines = locations.get(paragraph_identity(paragraph)["paragraph_sha256"])
+            if lines is not None:
+                lines.append(paragraph.start_line)
+    excluded: dict[str, set[tuple[str, int, int, int]]] = {name: set() for name in terms}
+    resolved: dict[str, list[int | None]] = {}
+    for name, profile in terms.items():
+        resolved[name] = [item.start_line for item in profile.exclusions]
+        for index, item in enumerate(profile.exclusions):
+            if item.source_path != source_path:
+                continue
+            lines = locations[item.paragraph_sha256]
+            if item.source_sha256 is None and len(lines) == 1:
+                line = lines[0]
+            elif source_sha256 and item.source_sha256 == source_sha256 and item.start_line in lines:
+                line = item.start_line
+            else:
+                resolved[name][index] = None
+                continue
+            resolved[name][index] = line
+            excluded[name].add((item.paragraph_sha256, line, item.start, item.end))
+    return excluded, resolved
+
+
 def derive_manuscript_term_occurrences(
     paragraphs: Sequence[ParagraphProfile | ParagraphText],
     terms_config: Mapping[str, TermProfile],
@@ -440,9 +477,7 @@ def derive_manuscript_term_occurrences(
         # The longest form wins over an enclosed match for the same term.
         variants_by_term[term_name] = sorted(variants, key=lambda item: (-len(item[0]), item[0]))
 
-    excluded = {name: {(item.paragraph_sha256, item.start_line, item.start, item.end)
-                        for item in profile.exclusions if item.source_path == source_path}
-                for name, profile in terms_config.items()}
+    excluded, resolved = _resolve_exclusions(paragraphs, terms_config, source_path, source_sha256)
     # Cross-term overlap detection uses every configured profile even for a scoped response.
     occurrences: list[dict[str, Any]] = []
     for p_idx, paragraph in enumerate(paragraphs):
@@ -455,12 +490,24 @@ def derive_manuscript_term_occurrences(
         shown_hits.sort(key=lambda hit: (hit["start"], hit["end"], hit["term"], hit["matched_form"]))
         occurrences.extend(shown_hits)
 
-    return _term_report(occurrences, active_terms, source_path, source_sha256, source_state, include_exclusions)
+    return _term_report(occurrences, active_terms, source_path, source_sha256, source_state,
+                        include_exclusions, resolved)
+
+
+def _exclusion_details(profile: TermProfile, lines: list[int | None], state: str) -> dict[str, Any]:
+    """Keep the saved coordinates intact, even when the displayed location has moved."""
+    details: dict[str, Any] = {"exclusions": [item.model_dump(exclude_none=True) for item in profile.exclusions]}
+    if state == "available":
+        details["exclusion_lines"] = lines
+        review = [index for index, line in enumerate(lines) if line is None]
+        if review:
+            details["exclusion_review"] = review
+    return details
 
 
 def _term_report(occurrences: list[dict[str, Any]], active_terms: Mapping[str, TermProfile],
                  source_path: str, source_sha256: str | None, source_state: str,
-                 include_exclusions: bool) -> dict[str, Any]:
+                 include_exclusions: bool, resolved: dict[str, list[int | None]]) -> dict[str, Any]:
     """Group matched spans for the report without re-running lexical analysis."""
     hits_by_term: dict[str, list[dict[str, Any]]] = {name: [] for name in active_terms}
     for hit in occurrences:
@@ -478,7 +525,8 @@ def _term_report(occurrences: list[dict[str, Any]], active_terms: Mapping[str, T
                 "scoped_alternatives": [
                     alt.model_dump(mode="json") for alt in profile.scoped_alternatives
                 ],
-                **({"exclusions": [item.model_dump() for item in profile.exclusions]} if include_exclusions and profile.exclusions else {}),
+                **(_exclusion_details(profile, resolved[term_name], source_state)
+                   if include_exclusions and profile.exclusions else {}),
                 "case_sensitive": profile.case_sensitive,
                 "strict_boundaries": profile.strict_boundaries,
                 "match_compounds": profile.match_compounds,

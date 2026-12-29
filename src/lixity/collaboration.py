@@ -15,6 +15,7 @@ from .config import read_explicit_project_config
 from .io import FileUtils
 from .manuscript_editions import apply_edition_settings, selected_edition
 from .markdown_parser import select_chapters, split_chapters
+from .models import CorpusConfig
 from .pipeline import resolve_document_config
 from .research.repository import ResearchConflictError
 from .site_contracts import Digest
@@ -59,6 +60,11 @@ class CollaborationExportRequest(BaseModel):
     preflight: bool = False
 
 
+def projected_body(body: str, config: CorpusConfig) -> str:
+    """Keep live chapter comparisons and the exported reader projection identical."""
+    return "\n\n".join(block.text for block in reader_blocks(body, config, []))
+
+
 def prepare_share(project: Path, numbers: list[int], manuscript: str | None = None, *,
                   expected_source_sha256: str | None = None, language: str | None = None,
                   require_enabled: bool = False) -> dict[str, Any]:
@@ -84,7 +90,7 @@ def prepare_share(project: Path, numbers: list[int], manuscript: str | None = No
             {
                 "number": number,
                 "title": title,
-                "text": "\n\n".join(block.text for block in reader_blocks(body, config, [])),
+                "text": projected_body(body, config),
             }
             for number, title, body in chapters
         ],

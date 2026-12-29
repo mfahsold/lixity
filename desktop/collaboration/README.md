@@ -1,15 +1,54 @@
 # Optional Lixity collaboration service
 
-The Rust service is a separate binary with its own locked Cargo workspace.
-Ordinary Lixity installs neither start nor require it. It reads one explicit
-chapter projection, accepts proposals, and retains them in an owner-managed
-directory. It has no manuscript, research, export, or analysis endpoints and
-never opens a Lixity project. Python still owns chapter detection and analysis.
+The Rust service is an optional binary with its own locked Cargo workspace.
+Use **live** to write together in Lixity Desktop. Use **serve** for a
+review file with a browser proposal inbox. Each process owns one audience
+and one selection. Python owns chapter detection and local analysis.
 
 For architecture, user flows, operating limits and the external-access review,
 see [Design and qualification](DESIGN.md).
 
-## Run a loopback pilot
+## Host a live room for two Desktop apps
+
+Run on the host, for example a Raspberry Pi with Rust installed. Keep the
+data directory private and outside the checkout. The first command to
+initialize a room prints its owner token once. Save it privately.
+
+```sh
+cargo build --locked --release --manifest-path desktop/collaboration/Cargo.toml
+umask 077
+desktop/collaboration/target/release/lixity-collaboration init-live ~/lixity-room
+desktop/collaboration/target/release/lixity-collaboration live ~/lixity-room 8787
+```
+
+For a private pilot, each workstation with authorized SSH access to the Pi
+can forward the loopback port. Replace `pi` with the configured host name.
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18787:127.0.0.1:8787 pi
+```
+
+In each app, use `http://127.0.0.1:18787/` as the service address. Follow
+[Write together in two Lixity apps](../../docs/WORKSPACE.md#write-together-in-two-lixity-apps)
+to publish, invite, edit and compare. Each person uses a separate code.
+The live client can also use an HTTPS origin serving the API directly.
+Interactive Cloudflare Access login redirects are incompatible with this
+client. The browser pilot below has its own access flow.
+
+Restart with `live` using the same directory. Stop the service and close
+client sessions before backing up or restoring `live.json`. Restoring an
+older snapshot rolls back permissions as well as chapter revisions. Verify
+membership before reopening access. Use a fresh room for another project.
+
+Run the live checks locally after building the release binary. The UI test
+uses the checkout's installed development environment and Chromium.
+
+```sh
+.venv/bin/python desktop/collaboration/tests/live_smoke.py desktop/collaboration/target/release/lixity-collaboration
+node desktop/collaboration/tests/live_browser.cjs desktop/collaboration/target/release/lixity-collaboration
+```
+
+## Run a loopback review-file pilot
 
 Use a synthetic project first. Build the binary and create a private directory
 for the share, membership file and inbox. In Lixity Desktop, enable

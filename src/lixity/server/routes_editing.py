@@ -1,12 +1,19 @@
 """Native manuscript editor, bound to the selected project and source."""
 from __future__ import annotations
 
+import re
 import sqlite3
 from typing import Any
 
 from pydantic import field_validator
 
-from ..manuscript_editing import MAX_TEXT_BYTES, RECOVERY_TOKEN, EditConflict, RecoveryFull
+from ..manuscript_editing import (
+    MAX_TEXT_BYTES,
+    RECOVERY_TOKEN,
+    EditConflict,
+    ManuscriptStore,
+    RecoveryFull,
+)
 from ..research.models import StrictModel
 from ._base import ResponseMixin
 
@@ -40,6 +47,25 @@ class EditorCompareRequest(StrictModel):
     base_text: str
     draft_text: str
     settings_sha256: str | None = None
+
+
+def _shared_chapter_span(store: ManuscriptStore, text: str, number: int) -> dict[str, Any] | None:
+    """Only allow replacing a full chapter body that survived projection verbatim."""
+    from ..collaboration import projected_body
+    from ..markdown_parser import chapter_body_line_offsets, select_chapters, split_chapters
+    from ..pipeline import resolve_document_config
+
+    config, _ = resolve_document_config(text, store.language, project_config=store.project_config)
+    [(_, title, body)] = select_chapters(split_chapters(text, config), [number])
+    if projected_body(body, config) != body:
+        return None
+    offset = chapter_body_line_offsets(text, config).get(number)
+    if offset is None:
+        return None
+    # The editor counts LF boundaries. The chapter parser also recognizes other separators.
+    if re.search(r"[\v\f\x1c-\x1e\x85\u2028\u2029]", text):
+        return None
+    return {"number": number, "title": title, "start": offset + 1, "end": offset + body.count("\n") + 1}
 
 
 class EditingRoutesMixin(ResponseMixin):
@@ -81,16 +107,30 @@ class EditingRoutesMixin(ResponseMixin):
         if not self._require_same_origin():
             return
         query = self._parse_query(
-            optional=("recovery",),
-            non_empty=("recovery",),
-            error_message="Expected at most one non-empty recovery identifier",
+            optional=("recovery", "shared_chapter"),
+            non_empty=("recovery", "shared_chapter"),
+            error_message="Expected one recovery identifier or shared chapter number",
         )
         if query is None:
             return
+        if len(query) > 1:
+            self._error("A retained copy cannot be used as the current shared chapter", 400)
+            return
         try:
+            shared_chapter = query.get("shared_chapter")
+            if shared_chapter and not re.fullmatch(r"[1-9][0-9]{0,9}", shared_chapter):
+                raise ValueError("Invalid shared chapter number")
             with self._workspace_lock:
                 store = self._editor_store()
-                result = store.recover(query["recovery"]) if "recovery" in query else store.open()
+                if not shared_chapter:
+                    self._ok(store.recover(query["recovery"]) if "recovery" in query else store.open())
+                    return
+                context = self._capture_manuscript_context()
+                if context is None:
+                    return
+                result = store.open()
+            result["shared_chapter"] = _shared_chapter_span(store, result["text"], int(shared_chapter))
+            if self._manuscript_context_still_current(context, stale_message="Reload the project before comparing"):
                 self._ok(result)
         except (ValueError, OSError, sqlite3.Error) as exc:
             self._error(str(exc), 400)
@@ -220,7 +260,10 @@ class EditingRoutesMixin(ResponseMixin):
             self._error(str(exc), 400)
 
     def _handle_editor_asset(self) -> None:
-        if self.path.split("?")[0].endswith("editor-bootstrap.js"):
-            self._send_packaged_script(("vendor/jsdiff-9.0.0.min.js", "manuscript-editor.js"))
-            return
-        self._send_packaged_script(("vendor/codemirror-editor.js",))
+        scripts = {
+            "editor-bootstrap.js": ("vendor/jsdiff-9.0.0.min.js", "manuscript-editor.js"),
+            "editor-live.js": ("live-editing.js",),
+            "editor-bundle.js": ("vendor/codemirror-editor.js",),
+        }
+        name = self.path.partition("?")[0].rsplit("/", 1)[-1]
+        self._send_packaged_script(scripts[name])

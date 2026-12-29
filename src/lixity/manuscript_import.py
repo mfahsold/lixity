@@ -13,13 +13,25 @@ import io
 import os
 import re
 import stat
-import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .docx_content import (
+    ImportLossItem,
+    TrackedChanges,
+    TrackedChangesRequired,
+    UnsupportedDocxContent,
+    WordContent,
+)
 from .io import FileUtils, manuscript_write_lock
+
+__all__ = [
+    "DocxSourceChanged", "ImportHeading", "ImportLossItem", "ImportPreview", "TrackedChanges",
+    "TrackedChangesRequired", "UnsupportedDocxContent", "convert_docx", "preview_docx",
+]
 
 SCHEMA_VERSION = "manuscript-import-preview-local/1"
 
@@ -29,10 +41,6 @@ MAX_DOCX_SOURCE_BYTES = 32 * 1024 * 1024
 MAX_DOCX_MEMBERS = 4096
 MAX_DOCX_XML_BYTES = 32 * 1024 * 1024
 MAX_DOCX_OUTPUT_BYTES = 16 * 1024 * 1024
-
-_W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-_NS = {"w": _W_NS}
-_VAL_ATTR = f"{{{_W_NS}}}val"
 
 _HEADING_STYLES: dict[str, int] = {
     "title": 1,
@@ -60,6 +68,10 @@ _HEADING_STYLES: dict[str, int] = {
 _SCENE_BREAK_PATTERNS = re.compile(r"^\s*(?:\*\s*\*\s*\*|-{3,}|_{3,}|#\s*#\s*#|⁂)\s*$")
 
 
+class DocxSourceChanged(ValueError):
+    """The Word source changed after the author reviewed the preview."""
+
+
 @dataclass(frozen=True)
 class ImportHeading:
     """Detected chapter or section heading in the converted document."""
@@ -67,16 +79,6 @@ class ImportHeading:
     level: int
     text: str
     line: int
-
-
-@dataclass(frozen=True)
-class ImportLossItem:
-    """A skipped, simplified or converted non-prose element from the source."""
-
-    element: str
-    location: str
-    detail: str
-    position: int | None = None
 
 
 @dataclass
@@ -108,76 +110,9 @@ class ImportPreview:
         }
 
 
-def _is_truthy_val(element: ET.Element | None) -> bool:
-    if element is None:
-        return False
-    val = element.get(_VAL_ATTR)
-    if val is None:
-        return True
-    return val.lower() not in ("0", "false", "none", "off")
-
-
-def _extract_run_markdown(run: ET.Element) -> str:
-    """Extract text from a <w:r> element with inline Markdown formatting."""
-    t_el = run.find("w:t", _NS)
-    if t_el is None or not t_el.text:
-        # Check for break elements
-        if run.find("w:br", _NS) is not None:
-            return "\n"
-        return ""
-
-    raw_text = t_el.text
-    r_pr = run.find("w:rPr", _NS)
-    if r_pr is None:
-        return raw_text
-
-    is_bold = _is_truthy_val(r_pr.find("w:b", _NS))
-    is_italic = _is_truthy_val(r_pr.find("w:i", _NS))
-    is_strike = _is_truthy_val(r_pr.find("w:strike", _NS))
-
-    # Strip whitespace for delimiter wrapping, preserving leading/trailing spaces
-    leading_space = " " if raw_text.startswith(" ") else ""
-    trailing_space = " " if raw_text.endswith(" ") and len(raw_text) > 1 else ""
-    core_text = raw_text.strip()
-    if not core_text:
-        return raw_text
-
-    formatted = core_text
-    if is_bold and is_italic:
-        formatted = f"***{formatted}***"
-    elif is_bold:
-        formatted = f"**{formatted}**"
-    elif is_italic:
-        formatted = f"*{formatted}*"
-    if is_strike:
-        formatted = f"~~{formatted}~~"
-
-    return f"{leading_space}{formatted}{trailing_space}"
-
-
-def preview_docx(
-    source: str | Path | bytes,
-    *,
-    filename: str = "manuscript.docx",
-) -> ImportPreview:
-    """Inspect and convert a Word (.docx) document into Markdown with a loss report.
-
-    Args:
-        source: File path (str/Path) or raw byte content of a valid .docx file.
-        filename: Optional display name for the document when passing bytes.
-
-    Returns:
-        An ImportPreview containing the generated Markdown, detected chapter headings,
-        structural metrics, and any warnings for unsupported/omitted elements.
-
-    Raises:
-        ValueError: Input is not a regular file/valid DOCX, or exceeds the
-            32 MiB source, 4096 ZIP entries, 32 MiB document XML or 16 MiB
-            converted UTF-8 output safety ceilings.
-    """
+def _read_docx(source: str | Path | bytes) -> bytes:
     if isinstance(source, (str, Path)):
         source_path = Path(source)
-        filename = source_path.name
         expected = source_path.stat()
         if not stat.S_ISREG(expected.st_mode):
             raise ValueError("Word document source must be a regular file")
@@ -204,8 +139,39 @@ def preview_docx(
 
     if len(source_bytes) > MAX_DOCX_SOURCE_BYTES:
         raise ValueError("Word document source exceeds byte safety ceiling")
+    return source_bytes
 
+
+def preview_docx(
+    source: str | Path | bytes,
+    *,
+    filename: str = "manuscript.docx",
+    tracked_changes: TrackedChanges | None = None,
+    expected_source_sha256: str | None = None,
+) -> ImportPreview:
+    """Inspect and convert a Word (.docx) document into Markdown with a loss report.
+
+    Args:
+        source: File path (str/Path) or raw byte content of a valid .docx file.
+        filename: Optional display name for the document when passing bytes.
+        tracked_changes: Explicit final or original text when Word revisions are present.
+        expected_source_sha256: Require the exact bytes previously previewed.
+
+    Returns:
+        An ImportPreview containing the generated Markdown, detected chapter headings,
+        structural metrics, and any warnings for unsupported/omitted elements.
+
+    Raises:
+        ValueError: Input is not a regular file/valid DOCX, or exceeds the
+            32 MiB source, 4096 ZIP entries, 32 MiB document XML or 16 MiB
+            converted UTF-8 output safety ceilings.
+    """
+    if isinstance(source, (str, Path)):
+        filename = Path(source).name
+    source_bytes = _read_docx(source)
     source_hash = hashlib.sha256(source_bytes).hexdigest()
+    if expected_source_sha256 is not None and source_hash != expected_source_sha256:
+        raise DocxSourceChanged("The Word source changed. Preview it again before converting.")
 
     try:
         with zipfile.ZipFile(io.BytesIO(source_bytes)) as zf:
@@ -213,90 +179,24 @@ def preview_docx(
                 raise ValueError("Word document ZIP member count exceeds safety ceiling")
             if "word/document.xml" not in zf.namelist():
                 raise ValueError("Document does not contain 'word/document.xml'; not a valid .docx file")
+            if zf.namelist().count("word/document.xml") != 1:
+                raise UnsupportedDocxContent("Ambiguous Word document body")
             # Bound actual decompressed bytes, independently of ZIP size metadata.
             with zf.open("word/document.xml") as xml_stream:
                 document_xml = xml_stream.read(MAX_DOCX_XML_BYTES + 1)
             if len(document_xml) > MAX_DOCX_XML_BYTES:
                 raise ValueError("Word document XML exceeds byte safety ceiling")
-    except (zipfile.BadZipFile, OSError) as exc:
-        raise ValueError(f"Invalid or corrupted Word document (.docx): {exc}") from exc
-    try:
-        root = ET.fromstring(document_xml)  # noqa: S314
-    except ET.ParseError as exc:
-        raise ValueError(f"Malformed XML in 'word/document.xml': {exc}") from exc
-
-    body = root.find("w:body", _NS)
-    if body is None:
-        return ImportPreview(
-            source_filename=filename,
-            source_format="docx",
-            source_sha256=source_hash,
-            markdown="",
-        )
-
+    except (zipfile.BadZipFile, OSError, EOFError, RuntimeError, zlib.error) as exc:
+        raise ValueError("Invalid, encrypted or unsupported Word document (.docx)") from exc
+    content = WordContent(document_xml, tracked_changes)
     paragraphs_out: list[str] = []
     headings: list[ImportHeading] = []
-    loss_report: list[ImportLossItem] = []
     line_number = 1
     total_words = 0
-    p_index = 0
     output_bytes = 0
 
-    for block_number, child in enumerate(body, start=1):
-        tag = child.tag.split("}")[-1] if "}" in child.tag else child.tag
-
-        if tag == "tbl":
-            # Table element
-            loss_report.append(
-                ImportLossItem(
-                    element="table",
-                    location=f"Block {block_number}",
-                    detail="Table structure omitted from narrative manuscript text.",
-                    position=block_number,
-                )
-            )
-            continue
-
-        if tag != "p":
-            continue
-
-        p_index += 1
-        p_el = child
-
-        # Check for non-prose elements inside paragraph
-        if p_el.find(".//w:drawing", _NS) is not None or p_el.find(".//w:pict", _NS) is not None:
-            loss_report.append(
-                ImportLossItem(
-                    element="drawing",
-                    location=f"Paragraph {p_index}",
-                    detail="Embedded drawing or image omitted; images can be attached to research dossiers.",
-                    position=p_index,
-                )
-            )
-
-        if p_el.find(".//w:footnoteReference", _NS) is not None:
-            loss_report.append(
-                ImportLossItem(
-                    element="footnote",
-                    location=f"Paragraph {p_index}",
-                    detail="Footnote reference omitted from primary manuscript text.",
-                    position=p_index,
-                )
-            )
-
-        # Determine paragraph style (heading / quote / normal)
-        style_val = ""
-        p_pr = p_el.find("w:pPr", _NS)
-        if p_pr is not None:
-            p_style = p_pr.find("w:pStyle", _NS)
-            if p_style is not None:
-                style_val = p_style.get(_VAL_ATTR, "").strip().lower()
-
-        # Assemble run text
-        run_texts = [_extract_run_markdown(r_el) for r_el in p_el.findall("w:r", _NS)]
-
-        paragraph_text = "".join(run_texts).strip()
-        if not paragraph_text:
+    for style_val, paragraph_text in content.paragraphs():
+        if not paragraph_text.strip():
             continue
 
         # Count words (simple whitespace split)
@@ -328,8 +228,7 @@ def preview_docx(
         if output_bytes > MAX_DOCX_OUTPUT_BYTES:
             raise ValueError("Word document converted output exceeds byte safety ceiling")
         paragraphs_out.append(md_line)
-        # 1 line for content + 1 blank line
-        line_number += 2
+        line_number += md_line.count("\n") + 2
 
     final_markdown = "\n\n".join(paragraphs_out) + ("\n" if paragraphs_out else "")
 
@@ -341,7 +240,7 @@ def preview_docx(
         headings=headings,
         paragraph_count=len(paragraphs_out),
         word_count=total_words,
-        loss_report=loss_report,
+        loss_report=content.loss_report,
     )
 
 
@@ -350,6 +249,8 @@ def convert_docx(
     output_path: str | Path | None = None,
     *,
     overwrite: bool = False,
+    tracked_changes: TrackedChanges | None = None,
+    expected_source_sha256: str | None = None,
 ) -> ImportPreview:
     """Convert a Word document to a clean Markdown manuscript file.
 
@@ -357,6 +258,8 @@ def convert_docx(
         source_path: Path to the input .docx file.
         output_path: Optional destination path for the .md file (defaults to same stem).
         overwrite: When False (default), prevents overwriting existing files.
+        tracked_changes: Choose the final or original Word text when revisions are present.
+        expected_source_sha256: Require the exact source bytes previously previewed.
 
     Returns:
         The ImportPreview describing the conversion.
@@ -378,9 +281,17 @@ def convert_docx(
             )
 
     check_output()
-    preview = preview_docx(src)
+    preview = preview_docx(
+        src, tracked_changes=tracked_changes, expected_source_sha256=expected_source_sha256,
+    )
+
+    def check_replacement() -> None:
+        check_output()
+        if hashlib.sha256(_read_docx(src)).hexdigest() != preview.source_sha256:
+            raise DocxSourceChanged("The Word source changed. Preview it again before converting.")
+
     out.parent.mkdir(parents=True, exist_ok=True)
     with manuscript_write_lock(out):
         check_output()
-        FileUtils.atomic_write_if_changed(str(out), preview.markdown, before_replace=check_output)
+        FileUtils.atomic_write_if_changed(str(out), preview.markdown, before_replace=check_replacement)
     return preview

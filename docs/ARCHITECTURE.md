@@ -37,9 +37,13 @@ For mathematical boundaries, see the [verification approach](METHODS.md#what-the
 
 Writing, reading, analysis, research, audio and publication share an explicit
 local project. The app supplies the interactive workspace, and CLI and Python APIs
-make supported operations repeatable. The optional collaboration pilot runs as
-a separate Rust process with only the explicitly shared chapter text and its
-own proposal inbox. It does not own the manuscript or the linguistic engine.
+make supported operations repeatable. In an optional live room, each Desktop
+editor uses its own authenticated Python runtime. It binds the request to
+the current project and saved service origin, projects the selected reading
+text and measures drafts locally. The Rust host owns the room, access grants
+and atomic per-chapter revision checks. Clients synchronize a shared draft.
+The author's separate comparison and save steps use the local editor journal.
+The review-file workflow uses an independent proposal inbox.
 [Collaboration pilot](https://github.com/mfahsold/lixity/tree/main/desktop/collaboration) ·
 [Product direction](PRODUCT.md)
 

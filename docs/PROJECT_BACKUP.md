@@ -23,7 +23,9 @@ and project research, including retained research sources. Choose settings,
 print and e-book reviews, private submissions or recovery copies as needed.
 Saved literary decisions in `trace-reviews/` accompany their selected
 manuscript or edition automatically. These private files contain review
-scopes, choices and passage fingerprints.
+scopes, choices and passage fingerprints. Explicit author approvals also
+contain selected quotations, reasons and chapter headings. Edition reviews
+can contain the earlier text of both languages. Treat backups as private.
 All four boxes start unchecked. Include settings to preserve review matches.
 Check both settings files for sensitive information before including them.
 

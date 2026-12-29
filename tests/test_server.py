@@ -445,6 +445,40 @@ class TestLixityServer(unittest.TestCase):
                 self.assertEqual(md_target.read_text(encoding="utf-8"), expected_markdown)
                 self.assertEqual(docx_path.read_bytes(), docx_bytes)
 
+    def test_word_view_is_explicit_and_conversion_can_pin_previewed_bytes(self):
+        from tests.test_manuscript_import import _word_body
+
+        src = Path(self.temp_dir.name) / "edited.docx"
+        out = src.with_suffix(".md")
+        src.write_bytes(_word_body(
+            "<w:p><w:r><w:t>Ich komme</w:t></w:r><w:ins><w:r><w:t> nicht</w:t></w:r></w:ins>"
+            "<w:r><w:t>.</w:t></w:r></w:p>"
+        ))
+
+        def request(action, status, **fields):
+            actual, body, _ = self.make_request(
+                "/api/manuscript-import-" + action, method="POST",
+                body=json.dumps({"path": str(src), **fields}), headers={"Content-Type": "application/json"},
+            )
+            self.assertEqual(actual, status)
+            return json.loads(body)
+
+        for action in ("preview", "convert"):
+            self.assertEqual(request(action, 409)["code"], "docx-choice-required")
+            for value in (True, "both", ["final"]):
+                request(action, 400, tracked_changes=value)
+        self.assertFalse(out.exists())
+        self.assertEqual(request("preview", 200, tracked_changes="original")["markdown"], "Ich komme.\n")
+        preview = request("preview", 200, tracked_changes="final")
+        self.assertEqual(preview["markdown"], "Ich komme nicht.\n")
+        selected = {"tracked_changes": "final", "expected_source_sha256": preview["source_sha256"]}
+        self.assertEqual(request("convert", 200, **selected)["markdown"], preview["markdown"])
+        src.write_bytes(_word_body("<w:p><w:r><w:t>Andere Fassung</w:t></w:r></w:p>"))
+        self.assertEqual(request("convert", 409, overwrite=True, **selected)["code"], "docx-source-changed")
+        src.write_bytes(_word_body("<w:altChunk/>"))
+        self.assertEqual(request("convert", 422, overwrite=True)["code"], "docx-unsupported")
+        self.assertEqual(out.read_text(encoding="utf-8"), preview["markdown"])
+
     def test_manuscript_docx_conversion_validates_intent_before_invoking_converter(self):
         for options, message in (
             ({"overwrite": "false"}, "Overwrite must be a boolean"),

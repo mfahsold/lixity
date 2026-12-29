@@ -242,6 +242,8 @@ def test_review_derives_current_chapter_without_revising_the_archive(manuscript_
                           "The **reading room** was open. 🦉 A visitor arrived.\n", encoding="utf-8")
     row = api.review_manuscript_links(project, manuscript)["links"][0]
     assert row["anchor_state"] == "resolved"
+    assert row["flags"] == ["source_changed", "chapter_changed"]
+    assert row["review_needed"] and row["anchor"]["chapter_title"] == "Chapter One"
     assert (row["resolved_chapter_num"], row["resolved_chapter_title"]) == (2, "Chapter Two")
     manuscript.write_text(manuscript.read_text(encoding="utf-8") +
                           "\n## Chapter Three\n\nThe **reading room** was open. 🦉 A visitor arrived.\n",
@@ -250,6 +252,62 @@ def test_review_derives_current_chapter_without_revising_the_archive(manuscript_
     assert row["anchor_state"] == "ambiguous"
     assert row["resolved_chapter_num"] is None and row["resolved_chapter_title"] is None
     assert accepted_bytes(project) == before
+
+
+def test_chapter_warning_tracks_the_heading_until_explicit_confirmation(manuscript_archive):
+    project, manuscript, claim, _ = manuscript_archive
+    sentence = "Der Beleg lag im Handschuhfach."
+    manuscript.write_text(f"## Dienstag\n\n{sentence}\n\n## Mittwoch\n\nAm Kai.\n", encoding="utf-8")
+    saved = save_link(manuscript_archive, selection={
+        "quote": sentence, "start": 0, "end": len(sentence), "paragraph_sha256": digest(sentence.encode()),
+        "start_line": 3, "end_line": 3,
+    })
+    manuscript.write_text("## Montag\n\nAm Kai.\n\n" + manuscript.read_text(encoding="utf-8"), encoding="utf-8")
+    shifted = api.review_manuscript_links(project, manuscript)
+    assert shifted["links"][0]["resolved_chapter_num"] == 2 and shifted["review_needed_count"] == 0
+
+    manuscript.write_text(f"## Dienstag\n\nAm Kai.\n\n## Mittwoch\n\n{sentence}\n", encoding="utf-8")
+    report = api.review_manuscript_links(project, manuscript, include_context=True)
+    assert report["review_needed_count"] == 1
+    row, = report["links"]
+    assert row["anchor_state"] == "resolved" and row["resolved_chapter_title"] == "Mittwoch"
+    version = report["passage_context"]["paragraphs"][0]["groups"][0]["claims"][0]["versions"][0]
+    assert "chapter_changed" in version["associations"][0]["flags"]
+    result = api.reanchor_manuscript_link(
+        project, manuscript, saved["link_id"], expected_revision=1, expected_project_id=report["project_id"],
+        expected_snapshot=report["snapshot"], expected_source_sha256=report["current_source_sha256"],
+    )
+    assert result["record"]["claim_ref"] == {"id": claim, "revision": 1}
+    assert result["record"]["anchor"]["chapter_title"] == "Mittwoch"
+    original = api.get_record(project, "manuscript_claim_link", saved["link_id"], revision=1)["record"]
+    assert original["anchor"]["chapter_title"] == "Dienstag"
+    assert original["anchor"]["paragraph_sha256"] == result["record"]["anchor"]["paragraph_sha256"]
+    assert api.review_manuscript_links(project, manuscript)["review_needed_count"] == 0
+    assert api.audit(project)["ok"]
+
+
+def test_older_anchor_stores_no_invented_context_and_can_confirm_current_chapter(manuscript_archive):
+    from lixity.research.models import ManuscriptClaimLink
+
+    project, manuscript, claim, _ = manuscript_archive
+    repository = Repository(project)
+    before = repository.snapshot()
+    link = ManuscriptClaimLink.model_validate({
+        **api.envelope(before.project.id, "local-author"), "claim_ref": {"id": claim, "revision": 1},
+        "anchor": {**selection(), "source_path": "draft.md", "source_sha256": digest(manuscript.read_bytes()),
+                   "retention_confirmed": True},
+    })
+    assert b"chapter_title" not in encode(link)
+    repository.commit([link], {}, before)
+    report = api.review_manuscript_links(project, manuscript)
+    assert "chapter_title" not in report["links"][0]["anchor"]
+    assert report["review_needed_count"] == 0
+    result = api.reanchor_manuscript_link(
+        project, manuscript, link.id, expected_revision=1, expected_project_id=report["project_id"],
+        expected_snapshot=report["snapshot"], expected_source_sha256=report["current_source_sha256"],
+    )
+    assert result["record"]["anchor"]["chapter_title"] == "Chapter One"
+    assert api.audit(project)["ok"]
 
 
 @pytest.mark.parametrize("target_kind,expected", [("claim", True), ("source", False)])

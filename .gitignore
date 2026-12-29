@@ -23,6 +23,7 @@ uv.lock
 /.release-candidate/
 /desktop/build/
 /desktop/target/
+/desktop/collaboration/target/
 /desktop/src-tauri/gen/
 
 # Generated Pages-only documentation mirrors (built by scripts/stage_pages.py)

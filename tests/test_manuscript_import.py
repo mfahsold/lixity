@@ -13,7 +13,24 @@ from pathlib import Path
 from unittest.mock import patch
 
 from lixity import manuscript_import
-from lixity.manuscript_import import convert_docx, preview_docx
+from lixity.manuscript_import import (
+    DocxSourceChanged,
+    TrackedChangesRequired,
+    UnsupportedDocxContent,
+    convert_docx,
+    preview_docx,
+)
+
+
+def _word_body(body: str) -> bytes:
+    """Keep the original Word run boundaries visible in regression fixtures."""
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("word/document.xml", (
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            f"<w:body>{body}</w:body></w:document>"
+        ))
+    return data.getvalue()
 
 
 def _create_synthetic_docx_bytes() -> bytes:
@@ -63,6 +80,124 @@ def _create_synthetic_docx_bytes() -> bytes:
 
 
 class ManuscriptImportTests(unittest.TestCase):
+    def test_plain_negation_needs_no_revision_choice(self) -> None:
+        docx = _word_body("<w:p><w:r><w:t>Ich komme nicht.</w:t></w:r></w:p>")
+        preview = preview_docx(docx)
+        self.assertEqual(preview.markdown, "Ich komme nicht.\n")
+        self.assertEqual(preview.loss_report, [])
+
+    def test_inserted_negation_requires_choice_before_preview_or_write(self) -> None:
+        docx = _word_body(
+            '<w:p><w:r><w:t>Ich komme</w:t></w:r>'
+            '<w:ins w:id="1"><w:r><w:t xml:space="preserve"> nicht</w:t></w:r></w:ins>'
+            '<w:r><w:t>.</w:t></w:r></w:p>'
+        )
+        with self.assertRaises(TrackedChangesRequired):
+            preview_docx(docx)
+        with tempfile.TemporaryDirectory() as root:
+            src = Path(root) / "revision.docx"
+            out = src.with_suffix(".md")
+            src.write_bytes(docx)
+            out.write_text("Existing manuscript")
+            with self.assertRaises(TrackedChangesRequired):
+                convert_docx(src, overwrite=True)
+            self.assertEqual(out.read_text(), "Existing manuscript")
+            for view, expected in (("original", "Ich komme.\n"), ("final", "Ich komme nicht.\n")):
+                preview = preview_docx(docx, tracked_changes=view)
+                self.assertEqual(preview.markdown, expected)
+                self.assertEqual(preview.loss_report[0].element, "tracked_changes")
+                self.assertIn(view, preview.loss_report[0].detail)
+                convert_docx(src, tracked_changes=view, expected_source_sha256=preview.source_sha256, overwrite=True)
+                self.assertEqual(out.read_text(), expected)
+            self.assertEqual(src.read_bytes(), docx)
+
+    def test_single_run_keeps_text_after_manual_line_break(self) -> None:
+        docx = _word_body("<w:p><w:r><w:t>Ich bleibe</w:t><w:br/><w:t>heute hier.</w:t></w:r></w:p>")
+        preview = preview_docx(docx)
+        self.assertEqual(preview.markdown, "Ich bleibe\nheute hier.\n")
+        self.assertEqual((preview.paragraph_count, preview.word_count), (1, 4))
+
+    def test_ordered_wrappers_runs_and_revisions(self) -> None:
+        docx = _word_body(
+            '<w:sdt><w:sdtContent><w:p>'
+            '<w:hyperlink><w:r><w:rPr><w:b/></w:rPr><w:t>A</w:t><w:t>B  </w:t></w:r></w:hyperlink>'
+            '<w:del><w:r><w:delText>alt</w:delText></w:r></w:del>'
+            '<w:ins><w:r><w:t>neu</w:t></w:r></w:ins>'
+            '<w:r><w:tab/><w:t>C</w:t><w:cr/><w:t>d</w:t><w:noBreakHyphen/><w:t>e</w:t></w:r>'
+            '<w:moveFrom><w:r><w:delText>!</w:delText></w:r></w:moveFrom>'
+            '<w:smartTag><w:r><w:t>?</w:t></w:r></w:smartTag>'
+            '<w:moveTo><w:r><w:t>!</w:t></w:r></w:moveTo>'
+            '</w:p></w:sdtContent></w:sdt>'
+            '<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Next</w:t></w:r></w:p>'
+        )
+        for view, text in (("final", "neu\tC\nd\u2011e?!"), ("original", "alt\tC\nd\u2011e!?")):
+            preview = preview_docx(docx, tracked_changes=view)
+            self.assertEqual(preview.markdown, f"**AB**  {text}\n\n## Next\n")
+            self.assertEqual(preview.headings[0].line, 4)
+            self.assertEqual([item.element for item in preview.loss_report], ["tracked_changes", "hyperlink"])
+
+    def test_cached_fields_keep_only_visible_results_with_warning(self) -> None:
+        docx = _word_body(
+            '<w:p><w:r><w:fldChar w:fldCharType="begin"/><w:instrText>PAGE</w:instrText>'
+            '<w:fldChar w:fldCharType="separate"/><w:t>17</w:t><w:fldChar w:fldCharType="end"/></w:r>'
+            '<w:fldSimple w:instr="AUTHOR"><w:r><w:t> Mira</w:t></w:r></w:fldSimple></w:p>'
+        )
+        preview = preview_docx(docx)
+        self.assertEqual(preview.markdown, "17 Mira\n")
+        self.assertEqual([item.element for item in preview.loss_report], ["field"])
+
+    def test_control_metadata_and_bookmarks_do_not_hide_any_prose(self) -> None:
+        body = (
+            '<w:sdt><w:sdtPr><w:alias w:val="Name"/></w:sdtPr><w:sdtContent><w:p>'
+            '<w:bookmarkStart w:id="1" w:name="Place"/><w:r><w:t>Mira</w:t></w:r>'
+            '<w:bookmarkEnd w:id="1"/></w:p></w:sdtContent></w:sdt>'
+        )
+        self.assertEqual(preview_docx(_word_body(body)).markdown, "Mira\n")
+        for hidden in (
+            '<w:sdtPr><w:r><w:t>Hidden</w:t></w:r></w:sdtPr>',
+            '<w:bookmarkStart><w:t>Hidden</w:t></w:bookmarkStart>',
+            '<w:pPr><w:t>Hidden</w:t></w:pPr>',
+            '<w:r><w:rPr><w:delText>Hidden</w:delText></w:rPr></w:r>',
+            '<w:r><w:br><w:t>Hidden</w:t></w:br></w:r>',
+        ):
+            target = "<w:sdtContent>" if hidden.startswith("<w:sdtPr>") else "<w:bookmarkEnd"
+            malformed = body.replace(target, hidden + target)
+            with self.subTest(hidden=hidden), self.assertRaises(UnsupportedDocxContent):
+                preview_docx(_word_body(malformed))
+
+    def test_ambiguous_prose_cannot_replace_the_destination(self) -> None:
+        cases = [
+            "<w:altChunk/>",
+            "<w:p><w:unknown><w:r><w:t>Hidden</w:t></w:r></w:unknown></w:p>",
+            '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r></w:p>',
+            "<w:p><w:r><w:drawing><w:txbxContent><w:t>Hidden</w:t></w:txbxContent></w:drawing></w:r></w:p>",
+            "<w:p><w:r><w:delText>Orphan</w:delText></w:r></w:p>",
+            "<w:p><w:pPr><w:rPr><w:del/></w:rPr></w:pPr></w:p>",
+        ]
+        with tempfile.TemporaryDirectory() as root:
+            src = Path(root) / "partial.docx"
+            out = src.with_suffix(".md")
+            out.write_text("Preserved")
+            for case in cases:
+                src.write_bytes(_word_body("<w:p><w:r><w:t>First</w:t></w:r></w:p>" + case))
+                with self.subTest(case=case), self.assertRaises(UnsupportedDocxContent):
+                    convert_docx(src, tracked_changes="final", overwrite=True)
+                self.assertEqual(out.read_text(), "Preserved")
+
+    def test_source_must_still_match_preview_at_conversion_and_replacement(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            src = Path(root) / "checked.docx"
+            out = src.with_suffix(".md")
+            src.write_bytes(_word_body("<w:p><w:r><w:t>First</w:t></w:r></w:p>"))
+            expected = preview_docx(src).source_sha256
+            src.write_bytes(_word_body("<w:p><w:r><w:t>Second</w:t></w:r></w:p>"))
+            with self.assertRaises(DocxSourceChanged):
+                convert_docx(src, expected_source_sha256=expected)
+            with patch("lixity.io.os.fsync", side_effect=lambda _fd: src.write_bytes(_word_body(""))), \
+                    self.assertRaises(DocxSourceChanged):
+                convert_docx(src)
+            self.assertFalse(out.exists())
+
     def test_preview_accepts_empty_document_and_exact_byte_budgets(self) -> None:
         xml = b'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body/></w:document>'
         buffer = io.BytesIO()

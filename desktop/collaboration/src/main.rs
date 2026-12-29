@@ -1,4 +1,6 @@
-//! An opt-in review process. It never opens an author project or calls the analysis engine.
+//! Opt-in chapter collaboration. The host never opens an author project or runs analysis.
+
+mod live;
 
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::{Bytes, Incoming};
@@ -32,15 +34,15 @@ enum Role {
     Reader,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Member {
+struct Member<R = Role> {
     id: String,
-    role: Role,
+    role: R,
     token_sha256: String,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Chapter {
     number: u32,
@@ -154,6 +156,16 @@ fn valid_digest(text: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+fn bearer_digest(request: &Request<Incoming>) -> Option<String> {
+    let token = request
+        .headers()
+        .get(header::AUTHORIZATION)?
+        .to_str()
+        .ok()?
+        .strip_prefix("Bearer ")?;
+    valid_digest(token).then(|| digest(token.as_bytes()))
+}
+
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> io::Result<T> {
     let mut bytes = Vec::new();
     fs::File::open(path)?
@@ -222,16 +234,7 @@ impl State {
     }
 
     fn authenticate(&self, request: &Request<Incoming>) -> Option<&Member> {
-        let token = request
-            .headers()
-            .get(header::AUTHORIZATION)?
-            .to_str()
-            .ok()?
-            .strip_prefix("Bearer ")?;
-        if !valid_digest(token) {
-            return None;
-        }
-        let key = digest(token.as_bytes());
+        let key = bearer_digest(request)?;
         self.members
             .iter()
             .find(|member| member.token_sha256 == key)
@@ -394,30 +397,43 @@ async fn route(state: &State, request: Request<Incoming>) -> Reply {
     if member.role != Role::Reviewer {
         return error(StatusCode::FORBIDDEN, "This role cannot submit a proposal");
     }
+    let data = match json_body(request, MAX_INPUT).await {
+        Ok(bytes) => bytes,
+        Err(reply) => return reply,
+    };
+    match serde_json::from_slice(&data) {
+        Ok(input) => state.submit(member, chapter, input),
+        Err(_) => error(StatusCode::BAD_REQUEST, "Invalid proposal"),
+    }
+}
+
+async fn json_body(request: Request<Incoming>, limit: usize) -> Result<Bytes, Reply> {
     if request
         .headers()
         .get(header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
         != Some("application/json")
     {
-        return error(
+        return Err(error(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "Expected application/json",
-        );
+        ));
     }
-    let Ok(data) = Limited::new(request.into_body(), MAX_INPUT).collect().await else {
-        return error(
+    let Ok(data) = Limited::new(request.into_body(), limit).collect().await else {
+        return Err(error(
             StatusCode::PAYLOAD_TOO_LARGE,
-            "Proposal is too large or incomplete",
-        );
+            "Request is too large or incomplete",
+        ));
     };
-    match serde_json::from_slice(&data.to_bytes()) {
-        Ok(input) => state.submit(member, chapter, input),
-        Err(_) => error(StatusCode::BAD_REQUEST, "Invalid proposal"),
-    }
+    Ok(data.to_bytes())
 }
 
-async fn serve(state: Arc<State>, port: u16) -> io::Result<()> {
+enum Service {
+    Review(State),
+    Live(live::Service),
+}
+
+async fn serve(state: Arc<Service>, port: u16) -> io::Result<()> {
     let listener =
         tokio::net::TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)).await?;
     println!("{}", listener.local_addr()?);
@@ -430,14 +446,29 @@ async fn serve(state: Arc<State>, port: u16) -> io::Result<()> {
         let state = Arc::clone(&state);
         tokio::spawn(async move {
             let _permit = permit;
-            let service =
-                service_fn(|request| async { Ok::<_, Infallible>(route(&state, request).await) });
+            let service = service_fn(|request| async {
+                let response = match state.as_ref() {
+                    Service::Review(review) => route(review, request).await,
+                    Service::Live(live) => live.route(request).await,
+                };
+                Ok::<_, Infallible>(response)
+            });
             let connection = http1::Builder::new()
                 .keep_alive(false)
                 .serve_connection(TokioIo::new(stream), service);
             let _completed = tokio::time::timeout(Duration::from_secs(10), connection).await;
         });
     }
+}
+
+fn run(service: Service, port: &str) -> io::Result<()> {
+    let port = port
+        .parse()
+        .map_err(|_| io::Error::other("invalid loopback port"))?;
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(serve(Arc::new(service), port))
 }
 
 fn main() -> io::Result<()> {
@@ -450,12 +481,18 @@ fn main() -> io::Result<()> {
         }
         [cmd, share, members, directory, port] if cmd == "serve" => {
             let state = State::open(Path::new(share), Path::new(members), PathBuf::from(directory))?;
-            let port = port.parse().map_err(|_| io::Error::other("invalid loopback port"))?;
-            tokio::runtime::Builder::new_current_thread().enable_all().build()?
-                .block_on(serve(Arc::new(state), port))
+            run(Service::Review(state), port)
+        }
+        [cmd, directory] if cmd == "init-live" => {
+            let token = live::Service::initialize(Path::new(directory))?;
+            println!("{}", serde_json::json!({"token": token}));
+            Ok(())
+        }
+        [cmd, directory, port] if cmd == "live" => {
+            run(Service::Live(live::Service::open(Path::new(directory))?), port)
         }
         _ => Err(io::Error::other(
-            "usage: lixity-collaboration token | serve SHARE.json MEMBERS.json INBOX_DIRECTORY PORT",
+            "usage: lixity-collaboration init-live DIRECTORY | live DIRECTORY PORT | token | serve SHARE.json MEMBERS.json INBOX_DIRECTORY PORT",
         )),
     }
 }

@@ -309,12 +309,17 @@ notice for an inline comparison. Ambiguous paragraph placement puts the notice
 at the chapter heading. Large edits use a highlighted block when the word
 comparison exceeds its budget. Use separate pairs when an original chapter spans several translated
 chapters. Select **Confirm review** to save the baseline for that pair. Opening
-a pair shows the current texts side by side on wide screens and stacked on
-narrow screens. Insertions in the source and deletions in the previously
-reviewed text are highlighted when the word comparison completes. After an
+a pair shows the previous and current texts for both languages, stacked on
+narrow screens. Text changes on each side are highlighted when the word
+comparison completes. Older reviews may lack the earlier translation. The
+app identifies that gap until you explicitly confirm a new pair. Use
+**Independent literary rendering, still valid** for a reviewed pair when
+the difference is intentional. After an
 ambiguous edit, select the unresolved assignment and explicitly choose the
 replacement pair. The manuscript editions backup includes the chapter and
-paragraph reviews stored under `edition-reviews/`.
+paragraph reviews stored under `edition-reviews/`. The current format (5)
+retains previous evidence with both texts on confirmation. The 16 MiB
+limit per edition pair includes its history.
 
 In Analysis, each chapter shows one unassigned count per edition pair and direction.
 Choose **Compare chapters** there to start at the first unassigned paragraph.

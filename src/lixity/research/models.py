@@ -440,6 +440,7 @@ class ManuscriptAnchor(StrictModel):
     selector_version: Literal["paragraph-profile-text/1"] = "paragraph-profile-text/1"
     source_path: Annotated[str, Field(min_length=1, max_length=2000)]
     source_sha256: Digest
+    chapter_title: str | None = None
     paragraph_sha256: Digest
     start_line: Annotated[int, Field(ge=1)]
     end_line: Annotated[int, Field(ge=1)]
@@ -448,6 +449,14 @@ class ManuscriptAnchor(StrictModel):
     quote: Annotated[str, Field(min_length=1, max_length=10000)]
     offset_unit: Literal["unicode_codepoint"] = "unicode_codepoint"
     retention_confirmed: Literal[True]
+
+    @model_serializer(mode="wrap")
+    def serialize_anchor(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        fields: dict[str, Any] = handler(self)
+        # Older pins have no chapter evidence. Preserve their exact archived representation.
+        if self.chapter_title is None:
+            fields.pop("chapter_title", None)
+        return fields
 
     @field_validator("retention_confirmed", mode="before")
     @classmethod

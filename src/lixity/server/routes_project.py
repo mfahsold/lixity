@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -32,7 +33,13 @@ from ..config import (
 from ..example_backup import EXAMPLE_BUNDLE, EXAMPLE_BUNDLE_DE, restore_example
 from ..io import FileSizeLimitError, FileUtils, manuscript_write_lock
 from ..manuscript_editions import edition_file, parse_editions, selected_edition
-from ..manuscript_import import convert_docx, preview_docx
+from ..manuscript_import import (
+    DocxSourceChanged,
+    TrackedChangesRequired,
+    UnsupportedDocxContent,
+    convert_docx,
+    preview_docx,
+)
 from ..project_structure import MAX_CONFIG_BYTES, inspect_project
 from ..research import api as research_api
 from ..research.repository import Repository, ResearchError
@@ -761,22 +768,34 @@ class ProjectRoutesMixin(ResponseMixin):
         source_path = payload.get("path")
         content_b64 = payload.get("content_base64")
         filename = payload.get("filename", "manuscript.docx")
-        if not source_path and not content_b64:
-            self._json({"ok": False, "message": "Source document path or content_base64 is required"}, 400)
+        if (source_path is None) == (content_b64 is None) or not isinstance(filename, str):
+            self._error("Provide exactly one document path or content_base64 and an optional filename")
             return
         try:
-            if content_b64:
-                import base64
-                source_bytes = base64.b64decode(content_b64)
-                preview = preview_docx(source_bytes, filename=str(filename))
-            elif isinstance(source_path, str):
-                preview = preview_docx(source_path)
+            source: bytes | str
+            if isinstance(content_b64, str) and content_b64:
+                source = base64.b64decode(content_b64, validate=True)
+            elif isinstance(source_path, str) and source_path:
+                source = source_path
             else:
-                self._json({"ok": False, "message": "Source document path must be a string"}, 400)
+                self._error("Expected a non-empty document path or base64 string")
                 return
-            self._json({"ok": True, **preview.to_dict()})
-        except (ValueError, FileNotFoundError, OSError) as exc:
-            self._json({"ok": False, "message": str(exc)}, 400)
+            preview = preview_docx(source, filename=filename, tracked_changes=payload.get("tracked_changes"))
+            self._ok(preview.to_dict())
+        except (ValueError, OSError) as exc:
+            self._docx_error(exc)
+
+    def _docx_error(self, exc: ValueError | OSError) -> None:
+        if isinstance(exc, TrackedChangesRequired):
+            self._error("Choose final or original for tracked changes", 409, error_code="docx-choice-required")
+        elif isinstance(exc, UnsupportedDocxContent):
+            self._error("Resolve unsupported Word content before import", 422, error_code="docx-unsupported")
+        elif isinstance(exc, DocxSourceChanged):
+            self._error("Preview the changed Word file again", 409, error_code="docx-source-changed")
+        elif isinstance(exc, FileExistsError):
+            self._error("The destination already exists. Choose a different name or confirm overwrite.")
+        else:
+            self._error("Word conversion failed. Check the document and file permissions.")
 
     def _handle_manuscript_import_convert(self, payload: dict[str, Any]) -> None:
         source_path = payload.get("path")
@@ -792,7 +811,11 @@ class ProjectRoutesMixin(ResponseMixin):
             self._error("Output path must be a nonblank string or omitted")
             return
         try:
-            preview = convert_docx(source_path, output_path, overwrite=overwrite)
-            self._json({"ok": True, **preview.to_dict()})
-        except (ValueError, FileNotFoundError, FileExistsError, OSError) as exc:
-            self._json({"ok": False, "message": str(exc)}, 400)
+            preview = convert_docx(
+                source_path, output_path, overwrite=overwrite,
+                tracked_changes=payload.get("tracked_changes"),
+                expected_source_sha256=payload.get("expected_source_sha256"),
+            )
+            self._ok(preview.to_dict())
+        except (ValueError, OSError) as exc:
+            self._docx_error(exc)

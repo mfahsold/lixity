@@ -169,8 +169,6 @@ family; view-specific rules stay in dashboard.css. Loaded after the
 design tokens and before the views (see _CSS_FILES). */
 /* Hidden state must survive shared display recipes in the app and Pages. */
 [hidden] { display: none !important; }
-/* Inline display:flex toggled by project-ui.js must still reveal initially hidden elements. */
-#import-preview-box[hidden][style*="flex"] { display: flex !important; }
 .reader-setting-field { display: grid; min-inline-size: 0; gap: var(--space-1); }
 .reader-setting-label { font-weight: var(--weight-medium); overflow-wrap: anywhere; }
 .reader-segmented {
@@ -479,6 +477,11 @@ input[type="file"].ctl { max-width: 100%; }
 .ctl-group.research-term-variant { margin: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-3); }
 .research-term-variant > legend { padding-inline: var(--space-2); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .research-term-variant > .row { align-items: start; }
+#r-term-preview ul { list-style: none; padding: 0; margin: 0; }
+#r-term-preview li { padding-block: var(--space-2); overflow-wrap: anywhere; }
+#r-term-preview li + li { border-top: 1px solid var(--line); }
+#r-term-preview li p { margin-block: var(--space-1); white-space: pre-wrap; }
+:is(#r-term-exclusions, #r-term-preview) .ctl { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
 /* Sentence-case labels preserve localized spelling across workspace surfaces. */
 .ctl-label, .project-label, .kpi-caption, th { font-size: var(--text-micro); font-weight: var(--weight-semibold); text-transform: none; letter-spacing: normal; color: var(--muted); }
 /* One note/help recipe: inline notes and field help share size and colour. */
@@ -2556,6 +2559,12 @@ display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--tex
 }
 .manuscript-file-name { overflow-wrap: anywhere; }
 .manuscript-file-name:empty { display: none; }
+#import-docx-choice {
+  margin: 0; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: var(--space-3); overflow-wrap: anywhere;
+}
+#import-docx-choice legend { max-width: 100%; }
+#import-docx-text textarea { display: block; min-height: 9rem; resize: vertical; }
 .file-preview-card {
 border: 1px solid var(--line);
 border-radius: var(--radius);
@@ -5899,8 +5908,9 @@ body:not(.workbench-overview) #view-pane-analysis .analysis-outline-layout { dis
 .project-edition-panel :is(.ctl-note, .ctl-group):empty { display: none; }
 .edition-review-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--space-2); }
 
-.edition-review-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-3); align-items: start; }
+.edition-review-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, 45%)), 1fr)); gap: var(--space-3); align-items: start; }
 .edition-review-columns > details { min-inline-size: 0; }
+.edition-review-columns summary { overflow-wrap: anywhere; }
 .edition-review-text ins { background: var(--status-success-bg); color: var(--status-success-fg); }
 .edition-review-text del { background: var(--flag-light); color: var(--fg); }
 

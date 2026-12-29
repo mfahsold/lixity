@@ -65,7 +65,12 @@ a read-only comparison from either participating edition. Each pair has its own 
 follow a move. A revised passage can be located between unchanged neighbours.
 Ambiguous assignments require explicit reassignment. The comparison presents
 source and translation side by side when space permits and highlights source
-edits against the confirmed baseline. Translation accuracy is an author decision.
+and target edits against the confirmed baseline. `previous_translation` is
+null without retained target text. A confirmed pair reports `decision` as
+`reviewed` or `independent`, otherwise null. To record an intentional
+literary difference, confirm an existing resolved pair with
+`decision: "independent"` and the current comparison token. Translation
+accuracy is an author decision.
 
 Action `reader_passage` takes the current Reader paragraph's `chapter`,
 `start_line`, `end_line` and `paragraph_sha256` with the project token. It
@@ -121,6 +126,13 @@ validation/storage failures return non-success JSON; do not infer persistence.
 No request accepts an arbitrary file destination. Mutation requires explicit
 author intent, never merely an analysis result.
 
+`GET /api/manuscript-edit?shared_chapter=N` also returns `shared_chapter` with
+`number`, `title` and 1-based inclusive body lines `start` and `end` when the
+selected chapter survives the reading projection verbatim. An ambiguous
+mapping yields null. The editor checks the exact original text, title and
+revision before opening a draft comparison. This query is mutually exclusive
+with recovery. See [live editing](AGENT_HTTP.md#live-editing).
+
 `GET /api/manuscript-edit?recovery=<id>` reads a retained copy without writing the
 source. Its response includes document identity, original-byte revision, kind and
 normalized text. Unknown, repeated or empty query parameters are rejected.
@@ -168,9 +180,21 @@ The `loss_report` retains `element`, `location`, and `detail`. The optional
 body paragraph number for `drawing` and `footnote`. These positions identify
 the Word source, before conversion to Markdown.
 
+Supply one local `path` or `content_base64` with an optional display
+`filename` to preview. Both preview and conversion require an explicit
+`tracked_changes` choice when the document contains revisions. Without it
+they return 409 with `code: "docx-choice-required"`. Pass `"final"` for
+insertions and move destinations or `"original"` for deletions and move
+origins. Current formatting is used in either view. The conversion notes
+record the chosen view under `tracked_changes`. Unknown text-bearing
+structures and unresolved paragraph revisions return 422 with
+`code: "docx-unsupported"`. No Markdown is published in either error case.
+
 `POST /api/manuscript-import-convert` takes the source `path` and an optional
 nonblank `output_path` string. Explicit `null` selects the default destination.
 Replacing an existing destination requires the JSON boolean `overwrite: true`.
+Pass the preview's `source_sha256` as `expected_source_sha256` to reject a
+different file snapshot with 409 and `code: "docx-source-changed"`.
 Invalid field types are rejected before conversion starts.
 
 <a id="project-backups"></a>
@@ -1425,14 +1449,17 @@ unresolved).
 States are `resolved|moved|adjusted|ambiguous|changed|unavailable`; flags include
 `source_changed`, `source_missing`, `source_unreadable`, `claim_changed`,
 `claim_withdrawn`, `anchor_moved`, `anchor_adjusted`, `anchor_ambiguous`,
-`anchor_changed`. An intact paragraph hash and quote at the saved offsets
+`anchor_changed` and `chapter_changed`. New pins store `anchor.chapter_title`.
+If the current heading differs, the link needs review even when the quote
+still resolves exactly. Older anchors omit the field until explicitly pinned
+again. An intact paragraph hash and quote at the saved offsets
 resolve at their current coordinates, even when the line range changed. A
 changed file digest or line range alone produces no new archive revision. If the source changed and
 identical paragraphs match, the saved line span cannot disambiguate them.
 A still-unique quote in an edited paragraph stays resolvable as `adjusted`.
 Ambiguous or changed anchors stay unresolved and pins stay unchanged until an
 explicit re-pin. Flags indicate structural review, never
-semantic contradiction or factual proof. `source_changed` is informational (a different source-file digest) and never sets `review_needed` by itself; review follows the paragraph-level anchor state. Shared-pipeline integrations can use
+semantic contradiction or factual proof. `source_changed` is informational (a different source-file digest) and never sets `review_needed` by itself. Shared-pipeline integrations can use
 `lixity.research.manuscript.manuscript_review_data(Repository(project).snapshot(), source_path=...,
 source_sha256=..., paragraphs=..., source_state="available")` without another
 analysis pass; `source_state` also accepts `missing|unreadable`.
@@ -1767,11 +1794,15 @@ declares that form, counting canonical names and forms without regard to case.
 Shared forms use `false` even if one of their terms has no current occurrence.
 The field helps find groups. A choice for a configured group uses its
 canonical `name` in `scope`.
+Current chapter rows include `sentences`, `sentence_words`, `short_sentences`
+and up to three `examples` per measure (`asl`, `short`). Each example gives
+paragraph index, start, end and word count. The report's `short_sentence_max`
+is the limit for that edition.
 The current report also includes `reviews` with anchors, items, the
 analysis and review revision digests, and an `evidence` array of projected
 paragraph SHA-256 digests and physical starting lines in reader order.
 `reviews.queue` lists each stored `item` with its state (`current`,
-`moved`, `changed`, `ambiguous` or `missing`) and a `hit` in the same
+`moved`, `changed`, `context`, `ambiguous` or `missing`) and a `hit` in the same
 coordinate format as the recurrence groups. An unverified entry has
 `hit: null`. A `candidate` is a zero-based paragraph index at the former
 position that needs review. When the saved review data cannot be read,
@@ -1791,11 +1822,25 @@ A stale source, analysis, paragraph or review revision returns 409. The
 receipt includes the updated items, queue and revision. Save requests cannot
 include a historical base. An older client must reload before saving.
 
+For an explicit selection in the reader, send the same save action with
+`choice.schema_version` set to `lixity-author-approval/1`, the four current
+digests (`source`, `analysis`, `revision`, `paragraph`), `index`, `start`,
+`end` in Unicode code points, `kind` (`wording`, `meaning`, `repetition`,
+`chronology`, `translation` or `dismissed`), `reason` (up to 1,000 characters)
+and explicit `retain: true`. The workspace derives the quotation (up to
+10,000 characters) and chapter from the verified manuscript. Local
+`trace-reviews/` files advance to `lixity-trace-reviews/2` when the first
+approval is recorded. Read-only inspection leaves version 1 files unchanged.
+An exact chronology match under another heading reports `context` with a
+verified hit. Confirm the decision again to record its new context.
+
 To discard an outdated decision, POST the project token,
 `literary_traces: "discard"` and `discard` with the displayed `source`,
 `analysis` and review `revision` digests and the zero-based `entry` position
 in the complete `reviews.queue`. Use the queue from that exact revision.
-Only entries with a null hit can be discarded. The response has the same
+Only entries with a null hit can be discarded unless the author explicitly
+withdraws a selected approval with `discard.withdraw_approval: true`.
+The response has the same
 fields as a save receipt. A stale digest returns 409. Discarding removes
 the selected decision without rebinding a passage or changing the manuscript
 or a dossier. The request has no `choice` or `base`.

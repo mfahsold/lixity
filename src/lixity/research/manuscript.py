@@ -1,6 +1,9 @@
 """Manual manuscript associations and read-only review of exact displayed anchors."""
 
+import unicodedata
 import warnings
+from bisect import bisect_right
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +15,7 @@ from ..config import PROJECT_CONFIG_FILENAMES, _load_toml
 from ..io import FileUtils
 from ..markdown_parser import strip_inline_markup
 from ..pipeline import document_paragraph_texts, paragraph_identity, resolve_document_config
+from ..sentences import split_prose_sentence_spans
 from ..status import ManuscriptFlag, ManuscriptState
 from ..style_profile import ParagraphProfile, ParagraphText
 from .models import (
@@ -182,6 +186,31 @@ def _exact_anchor_candidates(
     return candidates
 
 
+def _chapter_changed(previous: str | None, current: str | None) -> bool:
+    # Chapter numbers and line positions shift when unrelated material is inserted.
+    # Compare only the recorded heading. Matching titles cannot disambiguate namesakes.
+    if previous is None or current is None:
+        return False
+    return unicodedata.normalize("NFC", previous) != unicodedata.normalize("NFC", current)
+
+
+def _review_context(
+    anchor: ManuscriptAnchor, resolved: ParagraphProfile | ParagraphText | None, flags: list[str],
+) -> dict[str, Any]:
+    """Keep the live context and review decision separate from exact quote resolution."""
+    if resolved and _chapter_changed(anchor.chapter_title, resolved.chapter_title):
+        flags = [*flags, ManuscriptFlag.CHAPTER_CHANGED]
+    return {
+        "flags": flags,
+        # A file edit elsewhere does not invalidate a unique, unchanged association.
+        "review_needed": any(flag != ManuscriptFlag.SOURCE_CHANGED for flag in flags),
+        "resolved_start_line": resolved.start_line if resolved else None,
+        "resolved_end_line": resolved.end_line if resolved else None,
+        "resolved_chapter_num": resolved.chapter_num if resolved else None,
+        "resolved_chapter_title": resolved.chapter_title if resolved else None,
+    }
+
+
 def manuscript_review_data(
     snapshot: Snapshot,
     *,
@@ -248,22 +277,14 @@ def manuscript_review_data(
                 else:
                     state = ManuscriptState.CHANGED
                     flags.append(ManuscriptFlag.ANCHOR_CHANGED)
-        # The file-level digest is informational: an edit elsewhere must not
-        # re-open associations whose paragraph and quote still match uniquely.
-        review_blocking = [flag for flag in flags if flag != ManuscriptFlag.SOURCE_CHANGED]
         row.update(
             source_path=source_path,
             current_source_sha256=source_sha256,
-            flags=flags,
             anchor_state=state,
-            review_needed=bool(review_blocking),
-            resolved_start_line=resolved.start_line if resolved else None,
-            resolved_end_line=resolved.end_line if resolved else None,
             resolved_start=resolved_start,
             resolved_end=resolved_end,
-            resolved_chapter_num=resolved.chapter_num if resolved else None,
-            resolved_chapter_title=resolved.chapter_title if resolved else None,
             candidate_lines=candidate_lines,
+            **_review_context(anchor, resolved, flags),
         )
         rows.append(row)
     result = {
@@ -363,7 +384,9 @@ def _passage_context_data(snapshot: Snapshot, rows: Sequence[dict[str, Any]]) ->
                 claims[claim_key]["versions"].append(version)
             versions[version_key]["associations"].append({
                 "link_id": row["link_id"], "anchor": row["anchor"],
-                "flags": [flag for flag in row["flags"] if flag in {ManuscriptFlag.SOURCE_CHANGED, ManuscriptFlag.CLAIM_WITHDRAWN}],
+                "flags": [flag for flag in row["flags"] if flag in {
+                    ManuscriptFlag.SOURCE_CHANGED, ManuscriptFlag.CLAIM_WITHDRAWN, ManuscriptFlag.CHAPTER_CHANGED,
+                }],
             })
         paragraphs.append({"start_line": start, "end_line": end, "paragraph_sha256": paragraph_hash,
                            "state": state, "total": len(associations),
@@ -504,8 +527,11 @@ def review_manuscript_terms(
     if draft_profile is not None:
         if state != "available" or term is None or dossier_id is not None:
             raise ResearchError("Choose a term and an available manuscript")
+        language_key = language or effective_config.get("language", "en")
+        if language_key == "auto":
+            language_key = resolve_document_config(text, language_key, project_config=effective_config)[1].key
         return _preview_term_profile(snapshot, paragraphs, relative, source_sha256, effective_config.get("terms"),
-                                     term, draft_profile)
+                                     term, draft_profile, language_key)
     return manuscript_terms_data(
         snapshot,
         source_path=relative,
@@ -519,9 +545,28 @@ def review_manuscript_terms(
     )
 
 
+def _term_hit_context(row: dict[str, Any], text: str, spans: list[tuple[int, int]],
+                      repeated: bool) -> dict[str, Any]:
+    """Show the matching sentence without retaining its prose in project settings."""
+    start, end = row["start"], row["end"]
+    left = spans[max(0, bisect_right(spans, (start, len(text))) - 1)][0] if spans else 0
+    right = spans[max(0, bisect_right(spans, (end - 1, len(text))) - 1)][1] if spans else len(text)
+    anchor = {key: row[key] for key in ("source_path", "paragraph_sha256", "start_line", "start", "end")}
+    if repeated:
+        # Even if one copy is later removed, the surviving copy might be the
+        # wrong one. Only the exact source establishes which copy was chosen.
+        anchor["source_sha256"] = row["source_sha256"]
+    return {
+        **{key: row[key] for key in ("chapter", "chapter_title", "start_line", "quote", "ambiguous")},
+        "context_before": ("…" if start - left > 160 else "") + text[max(start - 160, left):start],
+        "context_after": text[end:min(end + 160, right)] + ("…" if right - end > 160 else ""),
+        "exclusion": anchor,
+    }
+
+
 def _preview_term_profile(snapshot: Snapshot, paragraphs: Sequence[ParagraphProfile | ParagraphText],
                           source_path: str, source_sha256: str | None, raw: Any,
-                          term: str, draft: dict[str, Any]) -> dict[str, Any]:
+                          term: str, draft: dict[str, Any], language_key: str) -> dict[str, Any]:
     """Compare the saved and proposed profiles against one manuscript snapshot."""
     from ..terms import parse_terms
 
@@ -532,15 +577,21 @@ def _preview_term_profile(snapshot: Snapshot, paragraphs: Sequence[ParagraphProf
         "source_path": source_path, "source_sha256": source_sha256, "paragraphs": paragraphs, "selected_term": term,
     }
     previous = manuscript_terms_data(snapshot, terms=raw, **options)["occurrences"] if term in saved else []
-    proposed = manuscript_terms_data(snapshot, terms=candidate, **options)["occurrences"]
+    proposed = manuscript_terms_data(snapshot, terms=candidate, include_exclusions=True, **options)
+    sentences: dict[int, list[tuple[int, int]]] = {}
+    copies = Counter(paragraph.text for paragraph in paragraphs)
 
     def index(rows: list[dict[str, Any]]) -> dict[tuple[int, int, int], dict[str, Any]]:
-        return {(row["paragraph_index"], row["start"], row["end"]):
-                {key: row[key] for key in ("chapter", "chapter_title", "start_line", "quote", "ambiguous")} |
-                {"exclusion": {key: row[key] for key in ("source_path", "paragraph_sha256", "start_line", "start", "end")}}
-                for row in rows}
+        return {(row["paragraph_index"], row["start"], row["end"]): row for row in rows}
 
-    before, after = index(previous), index(proposed)
+    def preview_hit(row: dict[str, Any]) -> dict[str, Any]:
+        number = row["paragraph_index"]
+        text = paragraphs[number].text
+        if number not in sentences:
+            sentences[number] = split_prose_sentence_spans(text, language_key)
+        return _term_hit_context(row, text, sentences[number], copies[text] > 1)
+
+    before, after = index(previous), index(proposed["occurrences"])
     groups = {
         "added": [after[key] for key in after if key not in before],
         "removed": [before[key] for key in before if key not in after],
@@ -549,7 +600,12 @@ def _preview_term_profile(snapshot: Snapshot, paragraphs: Sequence[ParagraphProf
     return {
         "schema_version": "research-term-profile-preview/1",
         "source_sha256": source_sha256,
-        "groups": {name: {"count": len(rows), "hits": rows[:100]} for name, rows in groups.items()},
+        "exclusion_review": proposed["terms"][0].get("exclusion_review", []),
+        "exclusion_lines": proposed["terms"][0].get("exclusion_lines", []),
+        "groups": {
+            name: {"count": len(rows), "hits": [preview_hit(row) for row in rows[:100]]}
+            for name, rows in groups.items()
+        },
         "ambiguous_before": sum(row["ambiguous"] for row in before.values()),
         "ambiguous_after": sum(row["ambiguous"] for row in after.values()),
     }
@@ -912,6 +968,7 @@ def _validated_anchor(
                 **anchor.model_dump(),
                 "source_path": relative,
                 "source_sha256": source_sha256,
+                "chapter_title": target.chapter_title,
                 "start_line": target.start_line,
                 "end_line": target.end_line,
                 "paragraph_sha256": identity["paragraph_sha256"],
@@ -929,6 +986,8 @@ def _anchor_matches_without_repin(
     explicit_selection: Sequence[ParagraphText] | None = None,
 ) -> bool:
     """Keep the original pin when the current passage still identifies it."""
+    if previous.chapter_title is None or _chapter_changed(previous.chapter_title, current.chapter_title):
+        return False
     same_quote = (
         previous.paragraph_sha256 == current.paragraph_sha256
         and (previous.start, previous.end, previous.quote) == (current.start, current.end, current.quote)
@@ -1006,7 +1065,10 @@ def _prepare_reanchored_link(
     change_kind: Literal["correction", "supersession"] = (
         "supersession" if quote_changed else "correction"
     )
-    default_reason = _anchor_change_reason(quote_changed, unchanged_identity)
+    if unchanged_identity and not quote_changed and record.anchor.chapter_title != updated_anchor.chapter_title:
+        default_reason = "Confirm the current chapter for the linked quotation"
+    else:
+        default_reason = _anchor_change_reason(quote_changed, unchanged_identity)
     revision_reason = (
         reason.strip() if isinstance(reason, str) and reason.strip() else default_reason
     )
@@ -1451,7 +1513,7 @@ def link_manuscript_claim(
             {
                 **envelope(snapshot.project.id, actor),
                 "claim_ref": {"id": claim.id, "revision": claim.revision},
-                "anchor": anchor.model_dump(),
+                "anchor": {**anchor.model_dump(), "chapter_title": matches[0].chapter_title},
                 "note": note,
             }
         )

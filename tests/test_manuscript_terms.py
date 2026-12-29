@@ -68,6 +68,56 @@ class ManuscriptTermsTests(unittest.TestCase):
         report = api.review_manuscript_terms(self.root, self.manuscript, term=name)
         self.assertEqual([hit["chapter"] for hit in report["occurrences"]], [1, 2])
 
+    def test_preview_context_and_unique_exclusion_survive_a_paragraph_move(self) -> None:
+        source = "## Aufbruch\n\nMira zahlt. Sie faltet den Beleg. Für die These fehlt ein Beleg.\n"
+        self.manuscript.write_text(source)
+        api.save_term_profile(self.root, "Beleg")
+        preview = api.review_manuscript_terms(self.root, self.manuscript, term="Beleg",
+                                             language="de", draft_profile={})
+        first, second = preview["groups"]["retained"]["hits"]
+        self.assertEqual(first["context_before"] + first["quote"] + first["context_after"],
+                         "Sie faltet den Beleg.")
+        self.assertEqual(second["context_before"] + second["quote"] + second["context_after"],
+                         "Für die These fehlt ein Beleg.")
+        self.assertNotIn("source_sha256", first["exclusion"])
+        self.manuscript.write_text(source.replace("Mira zahlt.", "Noch ein Absatz.\n\nMira zahlt."))
+        api.set_term_profiles(self.root, {"Beleg": {"exclusions": [first["exclusion"]]}})
+        report = api.review_manuscript_terms(self.root, self.manuscript, term="Beleg", include_exclusions=True)
+        self.assertEqual([item["start"] for item in report["occurrences"]], [second["exclusion"]["start"]])
+        self.assertNotIn("exclusion_review", report["terms"][0])
+        self.assertEqual(report["terms"][0]["exclusion_lines"], [5])
+        self.assertEqual(report["terms"][0]["exclusions"][0]["start_line"], 3)
+        self.assertNotIn("Mira zahlt", (self.root / "lixity.toml").read_text())
+
+    def test_ambiguous_or_edited_exclusion_returns_to_review(self) -> None:
+        source = "## Arrival\n\nMira pays.\n\nMira pays.\n"
+        self.manuscript.write_text(source)
+        original = api.review_manuscript_terms(self.root, self.manuscript, term="Mira", draft_profile={})
+        first = original["groups"]["added"]["hits"][0]["exclusion"]
+        self.assertEqual(first["source_sha256"], original["source_sha256"])
+        profile = {"exclusions": [first]}
+        api.set_term_profiles(self.root, {"Mira": profile})
+        report = api.review_manuscript_terms(self.root, self.manuscript)
+        self.assertEqual([row["start_line"] for row in report["occurrences"]], [5])
+        for manuscript in (source + "\nThe door opens.\n", source.replace("pays", "leaves")):
+            self.manuscript.write_text(manuscript)
+            report = api.review_manuscript_terms(self.root, self.manuscript, include_exclusions=True)
+            self.assertEqual(report["occurrence_count"], 2)
+            self.assertEqual(report["terms"][0]["exclusion_review"], [0])
+            preview = api.review_manuscript_terms(self.root, self.manuscript, term="Mira", draft_profile=profile)
+            self.assertEqual(preview["exclusion_review"], [0])
+            self.assertEqual(preview["exclusion_lines"], [None])
+            self.assertEqual(preview["groups"]["retained"]["count"], 2)
+        self.manuscript.write_text("## Arrival\n\nMira pays.\n")
+        surviving = api.review_manuscript_terms(self.root, self.manuscript, include_exclusions=True)
+        self.assertEqual(surviving["occurrence_count"], 1)
+        self.assertEqual(surviving["terms"][0]["exclusion_review"], [0])
+        other = self.root / "other.md"
+        other.write_text(source)
+        report = api.review_manuscript_terms(self.root, other, include_exclusions=True)
+        self.assertEqual(report["occurrence_count"], 2)
+        self.assertNotIn("exclusion_review", report["terms"][0])
+
     def test_term_profiles_persist_in_config_without_revising_archive(self) -> None:
         before_snapshot = Repository(self.root).snapshot()
         saved = api.save_term_profile(

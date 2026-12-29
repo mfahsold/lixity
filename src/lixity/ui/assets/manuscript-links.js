@@ -189,6 +189,86 @@
     }
     ++reviewSerial; applyReview(report, value.context); updateSave();
   }
+  function* dossierMatches(panels, quote) {
+    for (var entry of panels) {
+      var panel = entry.panel, text = entry.text;
+      for (var found = text.indexOf(quote); found !== -1; found = text.indexOf(quote, found + 1)) {
+        var start = Array.from(text.slice(0, found)).length;
+        yield {panel:panel, anchor: {
+          start_line:Number(panel.dataset.start), end_line:Number(panel.dataset.end),
+          paragraph_sha256:panel.dataset.paragraphSha256, start:start,
+          end:start + Array.from(quote).length, quote:quote
+        }, contextText:text.slice(Math.max(0, found - 35), found + quote.length + 35)};
+      }
+    }
+  }
+  function dossierQuoteRow(quote, panels, inspect) {
+    var row = element("details", "", "research-details");
+    row.append(element("summary", quote));
+    var matches = dossierMatches(panels, quote);
+    var next = matches.next();
+    if (next.done) {
+      row.append(element("p", label("research_dossier_quote_no_match"), "ctl-note"));
+      return row;
+    }
+    var more = element("button", label("research_show_more"), "ctl ctl-sm");
+    more.type = "button";
+    function appendMatches() {
+      more.remove();
+      var first;
+      for (var index = 0; index < 5 && !next.done; index++) {
+        const hit = next.value;
+        var line = element("p", hit.anchor.start_line + " · " + hit.contextText, "ctl-note");
+        var button = element("button", label("research_dossier_quote_link"), "ctl ctl-sm");
+        const feedback = element("span", "", "ctl-note");
+        feedback.setAttribute("role", "status");
+        button.type = "button";
+        button.addEventListener("click", function() { inspect(hit, feedback); });
+        row.append(line, button, feedback);
+        if (!first) first = button;
+        next = matches.next();
+      }
+      if (!next.done) row.append(more);
+      if (row.open) first.focus();
+    }
+    more.addEventListener("click", appendMatches);
+    appendMatches();
+    return row;
+  }
+  function dossierQuotePages(results, texts, panels, inspect) {
+    if (!texts.length) {
+      results.replaceChildren(element("p", label("research_dossier_quote_none"), "ctl-note"));
+      return;
+    }
+    var pageSize = 40;
+    var summary = element("p", "", "ctl-note");
+    summary.setAttribute("role", "status");
+    var previous = element("button", label("trace_queue_previous"), "ctl ctl-sm");
+    var next = element("button", label("trace_queue_next"), "ctl ctl-sm");
+    previous.type = next.type = "button";
+    var page = element("select", "", "ctl");
+    page.setAttribute("aria-label", label("research_dossier_quote_review"));
+    for (var start = 0; start < texts.length; start += pageSize) {
+      page.add(new Option((start + 1) + "–" + Math.min(start + pageSize, texts.length), String(start)));
+    }
+    var list = element("div");
+    function render() {
+      var offset = Number(page.value), end = Math.min(offset + pageSize, texts.length);
+      previous.disabled = offset === 0;
+      next.disabled = end === texts.length;
+      summary.textContent = uiFormat("research_dossier_quote_page", {first:offset + 1, last:end, total:texts.length});
+      list.replaceChildren(...texts.slice(offset, end).map(function(quote) {
+        return dossierQuoteRow(quote, panels, inspect);
+      }));
+    }
+    previous.onclick = function() { page.selectedIndex--; render(); page.focus(); };
+    next.onclick = function() { page.selectedIndex++; render(); page.focus(); };
+    page.onchange = render;
+    results.replaceChildren(summary);
+    if (texts.length > pageSize) results.append(previous, page, next);
+    results.append(list);
+    render();
+  }
   bridge.mountDossierQuotes = function(host, detail, current) {
     var scan = host.querySelector("[data-scan-dossier-quotes]");
     if (!canWrite || !scan || typeof detail.body !== "string") return;
@@ -202,49 +282,22 @@
         quotes.add((match[1] || match[2] || match[3]).trim());
       }
       var texts = Array.from(quotes).filter(function(quote) {return quote.length >= 8 && quote.length <= 1000;});
-      var groups = texts.slice(0, 40).map(function(quote) { return {quote:quote, hits:[]}; });
+      var indexed = [];
       getPanelIndex().forEach(function(panels) {
         if (panels.length !== 1) return;
         var panel = panels[0], text = bridge.text(panel);
-        if (!text || !/^[a-f0-9]{64}$/.test(panel.dataset.paragraphSha256 || "")) return;
-        groups.forEach(function(group) {
-          for (var found = text.indexOf(group.quote); found !== -1 && group.hits.length < 6;
-               found = text.indexOf(group.quote, found + group.quote.length)) {
-            var start = Array.from(text.slice(0, found)).length;
-            group.hits.push({panel:panel, anchor: {
-              start_line:Number(panel.dataset.start), end_line:Number(panel.dataset.end),
-              paragraph_sha256:panel.dataset.paragraphSha256, start:start,
-              end:start + Array.from(group.quote).length, quote:group.quote
-            }, contextText:text.slice(Math.max(0, found - 35), found + group.quote.length + 35)});
-          }
-        });
+        if (text && /^[a-f0-9]{64}$/.test(panel.dataset.paragraphSha256 || "")) {
+          indexed.push({panel:panel, text:text});
+        }
       });
-      var nodes = groups.map(function(group) {
-        var row = element("details", "", "research-details");
-        row.append(element("summary", group.quote));
-        if (!group.hits.length) row.append(element("p", label("research_dossier_quote_no_match"), "ctl-note"));
-        group.hits.slice(0, 5).forEach(function(hit) {
-          var line = element("p", hit.anchor.start_line + " · " + hit.contextText, "ctl-note");
-          var button = element("button", label("research_dossier_quote_link"), "ctl ctl-sm");
-          var feedback = element("span", "", "ctl-note");
-          feedback.setAttribute("role", "status");
-          button.type = "button";
-          button.addEventListener("click", function() {
-            if (!current() || !live(value) || !hit.panel.isConnected ||
-                !matchesExactPanel(hit.panel, hit.anchor, hit.anchor.start_line, hit.anchor.end_line)) {
-              feedback.textContent = label("manuscript_link_stale");
-              return;
-            }
-            open({...hit, context:value, dossierId:detail.id, feedback:feedback});
-          });
-          row.append(line, button, feedback);
-        });
-        if (group.hits.length > 5) row.append(element("p", label("research_dossier_quote_limit"), "ctl-note"));
-        return row;
+      dossierQuotePages(results, texts, indexed, function(hit, feedback) {
+        if (!current() || !live(value) || !hit.panel.isConnected ||
+            !matchesExactPanel(hit.panel, hit.anchor, hit.anchor.start_line, hit.anchor.end_line)) {
+          feedback.textContent = label("manuscript_link_stale");
+          return;
+        }
+        open({...hit, context:value, dossierId:detail.id, feedback:feedback});
       });
-      if (!nodes.length) nodes.push(element("p", label("research_dossier_quote_none"), "ctl-note"));
-      if (texts.length > 40) nodes.push(element("p", label("research_dossier_quote_limit"), "ctl-note"));
-      results.replaceChildren(...nodes);
     };
   };
   async function saveDraft() {
@@ -373,6 +426,19 @@
       return matchesQuote(panel, row.resolved_start, row.resolved_end, row.anchor.quote);
     });
   }
+  function chapterWarning(row) {
+    return uiFormat("manuscript_link_chapter_changed", {
+      previous:row.anchor.chapter_title || "—", current:row.resolved_chapter_title || "—"
+    });
+  }
+  function anchorReviewAction(row) {
+    if (row.anchor_state === "adjusted") return "manuscript_link_accept_adjusted";
+    if (row.anchor_state === "moved") return "manuscript_link_accept_moved";
+    if (row.anchor_state !== "resolved") return null;
+    if (row.flags.includes("chapter_changed")) return "manuscript_link_confirm_chapter";
+    if (row.anchor.chapter_title == null && row.resolved_chapter_title != null) return "manuscript_link_store_chapter";
+    return null;
+  }
   function renderReviewItems(report, filtered) {
     var rows = report.links || [];
     if (filtered && reviewFilter) rows = rows.filter(function(row) {
@@ -440,6 +506,7 @@
           }
         });
         item.appendChild(element("p", flags.join(" · "), "ctl-note"));
+        if (row.flags.includes("chapter_changed")) item.appendChild(element("p", chapterWarning(row), "ctl-status warn"));
         if (row.anchor) item.appendChild(element("blockquote", row.anchor.quote));
         if (linkedPanel(row)) {
           var jump = element("button", label("manuscript_link_open_passage"), "ctl"); jump.type = "button";
@@ -452,8 +519,8 @@
         var history = element("button", label("research_revision_linked_version").replace("{revision}", row.claim_revision), "ctl"); history.type = "button";
         history.dataset.researchHistory = "claim"; history.dataset.recordId = row.claim_id;
         history.dataset.recordRevision = String(row.claim_revision); item.appendChild(history);
-        if (canWrite && (row.anchor_state === "moved" || row.anchor_state === "adjusted")) {
-          var acceptLabel = row.anchor_state === "adjusted" ? "manuscript_link_accept_adjusted" : "manuscript_link_accept_moved";
+        var acceptLabel = canWrite && anchorReviewAction(row);
+        if (acceptLabel) {
           var accept = element("button", label(acceptLabel), "ctl");
           accept.type = "button"; accept.dataset.manuscriptLinkAccept = row.link_id;
           accept.dataset.manuscriptLinkAcceptRevision = String(row.revision);
@@ -875,6 +942,16 @@
     });
     return citations;
   }
+  function passageWarnings(associations, report) {
+    // Use the accepted review for both the warning and its old and current headings.
+    var warnings = new Set();
+    associations.forEach(function(association) {
+      var row = report.links.find(function(item) { return item.link_id === association.link_id; });
+      if (row.flags.includes("claim_withdrawn")) warnings.add(label("manuscript_link_claim_withdrawn"));
+      if (row.flags.includes("chapter_changed")) warnings.add(chapterWarning(row));
+    });
+    return Array.from(warnings).join(" · ");
+  }
   async function openPassage(panel, retry) {
     if (!panel || !panel.isConnected || !contextHost || !window.LixityReader) return;
     var owner = {panel: panel, hash: panel.dataset.paragraphSha256, context: context()};
@@ -903,11 +980,8 @@
           var claimItem = element("section", "", "passage-research-claim");
           pinnedRecord(claimItem, "claim", claim.current, claim.versions.map(function(version) {return version.pinned;}));
           claim.versions.forEach(function(version) {
-            var warnings = new Set();
-            version.associations.forEach(function(row) { row.flags.forEach(function(flag) {
-              if (flag === "claim_withdrawn") warnings.add(label("manuscript_link_" + flag));
-            }); });
-            if (warnings.size) claimItem.appendChild(element("p", Array.from(warnings).join(" · "), "ctl-note"));
+            var warnings = passageWarnings(version.associations, report);
+            if (warnings) claimItem.appendChild(element("p", warnings, "ctl-note"));
             var associationTitle = countLabel("passage_research_link_details_count", version.associations.length);
             if (claim.versions.length > 1) associationTitle += " · " + label("research_revision_number").replace("{revision}", version.pinned.revision);
             var associations = passageDetails(associationTitle, "data-passage-research-associations");
@@ -1065,6 +1139,11 @@
       return fragment;
     }
     fragment.appendChild(element("p", countLabel("manuscript_terms_count", occurrences.length), "ctl-note"));
+    var review = terms.filter(function(item) { return item.exclusion_review?.length; });
+    if (review.length) {
+      fragment.append(element("p", label("manuscript_terms_review_exclusions") + " · " +
+        review.map(function(item) { return item.term; }).join(", "), "ctl-note"));
+    }
     if (!occurrences.length) {
       fragment.appendChild(element("p", label("manuscript_terms_no_matches"), "ctl-note"));
       return fragment;
@@ -1368,7 +1447,7 @@
           if (cp) cp.checked = Boolean(item.match_compounds);
           selectTermDossier(item.dossier_id);
           setTermVariants(item.scoped_alternatives);
-          setTermExclusions(item.exclusions);
+          setTermExclusions(item.exclusions, item.exclusion_lines);
         });
         chipsContainer.appendChild(chip);
       });
@@ -1395,28 +1474,37 @@
     });
   }
   var termExclusions = [];
+  var exclusionLines = new Map();
   var exclusionHost = document.getElementById("r-term-exclusions");
-  function setTermExclusions(values) {
+  function setTermExclusions(values, lines) {
     termExclusions = [...(values || [])];
+    if (lines) exclusionLines = new Map(termExclusions.map(function(item, index) { return [item, lines[index]]; }));
     if (!exclusionHost) return;
     exclusionHost.hidden = !termExclusions.length;
-    var heading = element("p", label("manuscript_terms_exclusions"), "form-label");
-    var chips = termExclusions.map(function(item) {
-      var restore = element("button", label("manuscript_terms_restore_match") + " · " +
-        item.source_path + " · " + item.start_line + " · " + (item.start + 1), "ctl");
+    var active = [], paused = [];
+    termExclusions.forEach(function(item) {
+      var line = exclusionLines.get(item);
+      var check = line === null;
+      var action = check ? "manuscript_terms_remove_exclusion" : "manuscript_terms_restore_match";
+      var restore = element("button", label(action) + " · " +
+        item.source_path + " · " + (line ?? item.start_line) + " · " + (item.start + 1), "ctl");
       restore.type = "button";
       restore.addEventListener("click", function() {
         clearTermPreview();
         setTermExclusions(termExclusions.filter(function(entry) { return entry !== item; }));
         (exclusionHost.querySelector("button") || document.getElementById("r-term-preview-btn")).focus();
       });
-      return restore;
+      (check ? paused : active).push(restore);
     });
-    exclusionHost.replaceChildren(heading, ...chips);
+    exclusionHost.replaceChildren();
+    if (paused.length) exclusionHost.append(
+      element("p", label("manuscript_terms_review_exclusions"), "form-label"),
+      element("p", label("manuscript_terms_exclusion_unresolved"), "ctl-note"), ...paused);
+    if (active.length) exclusionHost.append(element("p", label("manuscript_terms_exclusions"), "form-label"), ...active);
   }
   document.getElementById("r-term-name")?.addEventListener("input", function(event) {
     var saved = termsReport?.terms.find(function(item) { return item.term === event.target.value.trim(); });
-    setTermExclusions(saved?.exclusions);
+    setTermExclusions(saved?.exclusions, saved?.exclusion_lines);
   });
   var termPreview = document.getElementById("r-term-preview");
   var termPreviewSerial = 0;
@@ -1441,6 +1529,7 @@
   termsManager?.addEventListener("input", clearEditedTermPreview);
   termsManager?.addEventListener("change", clearEditedTermPreview);
   function showTermPreview(report) {
+    setTermExclusions(termExclusions, report.exclusion_lines);
     var nodes = [element("p", label("manuscript_terms_ambiguous") + " · " +
       report.ambiguous_before + " → " + report.ambiguous_after, "ctl-note")];
     var labels = {added:label("manuscript_terms_preview_added"), removed:label("manuscript_terms_preview_removed"),
@@ -1448,11 +1537,14 @@
     Object.keys(labels).forEach(function(kind) {
       var group = report.groups[kind];
       var panel = element("details", "", "settings-advanced");
-      panel.open = kind !== "retained" && group.count > 0;
+      panel.open = group.count > 0;
       panel.append(element("summary", labels[kind] + " · " + group.count));
       var hits = element("ul", "");
       group.hits.forEach(function(hit) {
-        var row = element("li", [hit.chapter_title, hit.start_line, hit.quote].filter(Boolean).join(" · "));
+        var row = element("li", "");
+        var passage = element("p", "");
+        passage.append(hit.context_before || "", element("mark", hit.quote), hit.context_after || "");
+        row.append(element("span", [hit.chapter_title, hit.start_line].filter(Boolean).join(" · "), "ctl-note"), passage);
         if (kind !== "removed" && hit.exclusion && termExclusions.length < 100) {
           var exclude = element("button", label("manuscript_terms_exclude_match"), "ctl ctl-sm");
           exclude.type = "button";

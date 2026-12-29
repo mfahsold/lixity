@@ -121,6 +121,15 @@ chapters. Check the destination and choose the analysis language before
 confirming. Confirmation creates a new local project with a manuscript copy and
 its own settings.
 
+For Word files, review **Check the text to import** and the conversion notes.
+If Word tracked changes, choose **With all proposed changes** or **Before the
+proposed changes**. Neither choice edits the Word file. Switching views replaces
+the preview. Confirm only after checking the version you want. Lixity imports
+prose, including manual line breaks, with current formatting in either view.
+Word comments, notes, drawings, tables and revision history stay in Word.
+If Lixity cannot identify the intended text, resolve the affected changes or
+embedded content in a separate Word copy before trying again.
+
 If configuration or Research setup fails while creating/importing a project,
 the app reports incomplete setup and keeps the previous project selected. Created
 files remain at the destination named in the message. Correct or save

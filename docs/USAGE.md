@@ -2120,7 +2120,11 @@ and refresh the analysis first. No upload or language model is required.
   Deletions have no current destination. Full-text values follow below.
   Each pair of bars shares a scale within its row.
   The lighter bar is the earlier version. A dash means no measurement.
-- **Rhythm** switches between chapters and explicit scenes. Choose a bar to
+- **Rhythm** switches between chapters, explicit scenes and chapter ranges.
+  Compare two inclusive ranges using their total counted words per sentence
+  and short sentences as a percentage of all counted sentences. A change in
+  that share is given in percentage points. The ranges use the current short
+  sentence limit. Choose a bar in the chapter or scene view to
   read the opening and closing sentences. Each has its own manuscript link.
   Use the arrows to step through the marked passages and close to return
   to the control you used. If a location cannot be verified it stays unavailable.
@@ -2155,6 +2159,12 @@ with its saved reading. For entries that need review, the list
 shows the previous choice and why the passage needs another look. A different
 paragraph occupying the old position is a candidate for review. A saved
 identical paragraph can follow a move when it is unique in both versions.
+
+The [author decision](WORKSPACE.md#review-literary-evidence-across-revisions)
+action on selected text can also record intentional wording, meaning,
+repetition, chronology and translation choices. Setting aside a recurrence
+collapses examples with that exact span in the phrase, motif and ending views.
+Counts remain unchanged. Withdraw the decision to show the example again.
 
 With a verified passage highlighted in view, open **Write** from the
 manuscript toolbar. After saving and closing Write, the reader returns to the

@@ -169,11 +169,12 @@ async function nativeReaderPreferences(browser) {
     await expect(comparison).not.toBeChecked();
     assert.equal(patches.length, 5, 'Loading the portable preferences sends no redundant writes');
 
-    await metric.selectOption('');
-    await expect.poll(() => reader.metric).toBe('');
+    await page.locator('#manuscript-analysis-toggle').click();
+    await expect(metric).toBeHidden();
+    assert.equal(reader.metric, 'function', 'Turning analysis off preserves the preferred metric');
     await openReader(18733);
     await expect(page.locator('#reader-size-value')).toHaveText('24');
-    await expect(metric).toHaveValue('');
+    await expect(metric).toHaveValue('function');
     assert.deepEqual(errors, []);
   } finally {
     releaseFirst();
@@ -307,6 +308,8 @@ async function nativeReaderPreferences(browser) {
       await page.locator('#btn-site-export').click();
       const siteDownload = page.locator('#site-export-download');
       const siteStatus = page.locator('#site-export-status');
+      await expect(page.locator('#site-export-mode')).toHaveValue('chapters');
+      await page.locator('#site-export-mode').selectOption('review');
       await page.locator('#site-export-research').check();
       await page.locator('#site-export-sources').check();
       for (const saved of [false, true]) {

@@ -69,6 +69,113 @@ async function checkSentenceOmission(browser) {
   }
 }
 
+async function checkSaveConflict(browser) {
+  const unchanged = ('Am Kai liegt ein Schiff. '.repeat(30) + '\n\n').repeat(86);
+  const original = '# Kapitel\n\nA quiet morning beside the river.\n\n' + unchanged + 'Mara wartete.\n\n' + unchanged + 'Am Ende.';
+  assert.ok(original.length * 2 > 240000, 'A local edit in a novel must fit the bounded comparison');
+  const external = original.replace('wartete', 'ging');
+  const project = await startEditorProject(original, {prefix:'lixity-conflict-', language:'de'});
+  const page = await browser.newPage({viewport:{width:1440, height:900}});
+  const posts = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && /\/manuscript-(?:edit|compare)$/.test(request.url())) posts.push(request.url());
+  });
+  try {
+    await page.goto(project.base);
+    await page.locator('#manuscript-write').click();
+    await page.locator('.cm-content').click();
+    fs.writeFileSync(project.source, external);
+    await page.keyboard.press(modShortcut('End'));
+    await page.keyboard.insertText(' Mein Entwurf.');
+    const status = page.locator('#manuscript-save-status[data-state=conflict]');
+    await status.filter({hasText:'Dein Entwurf ist gesichert.'}).waitFor();
+    const compare = page.locator('#manuscript-save-notice').getByRole('button', {name:'Fassungen vergleichen'});
+    const later = page.getByRole('button', {name:'Später entscheiden'});
+    for (const width of [840, 1024, 1280, 1380, 1440, 1600, 1920, 390, 320]) {
+      await page.setViewportSize({width, height:width < 840 ? 680 : 900});
+      const layout = await status.evaluate(async node => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+        const message = node.getBoundingClientRect(), host = bounds('#manuscript-editor-host');
+        const buttons = Array.from(node.parentElement.querySelectorAll('button'), button => button.getBoundingClientRect());
+        return {
+          width:message.width, height:message.height, top:message.top, editor:host.top,
+          controls:buttons.length === 2 && buttons.every(b => b.left >= 0 && b.right <= innerWidth &&
+            b.height > 0 && b.bottom <= host.top && (b.top >= message.bottom - 1 || b.left >= message.right - 1)),
+          overflow:document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      assert.ok(layout.width >= Math.min(width * .65, 400) && layout.height < 115 && layout.top >= 0 &&
+        layout.editor < (width < 840 ? 570 : 500) && layout.controls && !layout.overflow,
+      'Conflict and manuscript must fit at ' + width + 'px: ' + JSON.stringify(layout));
+    }
+    await compare.click();
+    const changes = page.locator('#manuscript-comparison-text[open]');
+    const marks = changes.locator('mark');
+    await marks.first().waitFor();
+    assert.ok(await marks.first().evaluate(node => {
+      const body = node.closest('.modal-body'), box = node.getBoundingClientRect();
+      const viewport = body.getBoundingClientRect();
+      return box.top >= viewport.top && box.bottom <= viewport.bottom && body.scrollWidth <= body.clientWidth;
+    }), 'The first change is visible without scrolling or horizontal overflow on a phone');
+    assert.deepEqual((await marks.allTextContents()).slice(0, 2), ['wartete', 'ging']);
+    await changes.locator('.manuscript-comparison-excerpt button').first().click();
+    assert.ok(await page.locator('#manuscript-comparison-base').evaluate(field =>
+      field.value.slice(field.selectionStart, field.selectionEnd) === 'wartete' && field.selectionStart > 60000));
+    assert.equal(await page.locator('#manuscript-comparison .manuscript-comparison-grid small:visible').count(), 0);
+    assert.equal(await page.locator('#manuscript-comparison-metrics').getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#manuscript-comparison-draft').inputValue(), original + ' Mein Entwurf.');
+    await page.locator('#manuscript-comparison-cancel').click();
+    await later.click();
+    assert.match(await status.textContent(), /Speichern pausiert/);
+    assert.ok(await compare.isVisible());
+    assert.ok(await page.locator('.cm-content').evaluate(node => node === document.activeElement));
+    await page.keyboard.insertText(' Weiter.');
+    await page.keyboard.press(modShortcut('s'));
+    await changes.waitFor();
+    assert.match(await page.locator('#manuscript-comparison-draft').inputValue(), /Weiter\./);
+    assert.equal(posts.length, 1, 'Deferring and comparing neither saves nor requests measurements');
+    assert.equal(fs.readFileSync(project.source,'utf8'), external);
+  } finally {
+    await page.close();
+    await project.close();
+  }
+}
+
+async function checkSharedComparison(browser) {
+  const paragraph = 'A quiet morning beside the river.';
+  const original = '## Arrival\n\n' + paragraph + '\n\n## Return\n\n' + paragraph + '\n';
+  const project = await startEditorProject(original, {prefix:'lixity-shared-comparison-'});
+  const page = await browser.newPage();
+  const proposal = {number: 2, title: 'Return', original: paragraph, text: 'A noisy morning.'};
+  const compare = changes => page.evaluate(
+    input => window.LixityManuscriptEditor.openSharedComparison(input), {...proposal, ...changes});
+  try {
+    await page.goto(project.base);
+    await page.locator('#manuscript-write').waitFor();
+    await page.evaluate(() => window.LixityManuscriptEditor.setSharedDirty(true));
+    assert.ok(await page.evaluate(() => window.LixityManuscriptEditor.isDirty()));
+    assert.equal(await compare(), false);
+    await page.evaluate(() => window.LixityManuscriptEditor.setSharedDirty(false));
+    assert.equal(await compare({title: 'Arrival'}), false);
+    assert.ok(await page.locator('#manuscript-editor').isHidden());
+    assert.equal(await compare({original: 'A different morning.'}), false);
+    assert.ok(await page.locator('#manuscript-editor').isHidden());
+    assert.equal(await compare(), true);
+    const expected = '## Arrival\n\n' + paragraph + '\n\n## Return\n\nA noisy morning.\n';
+    assert.equal(await page.locator('#manuscript-comparison-draft').inputValue(), expected);
+    await page.locator('#manuscript-comparison-use').click();
+    assert.equal(fs.readFileSync(project.source, 'utf8'), original);
+    assert.equal(await compare(), false);
+    await page.locator('#manuscript-save').click();
+    await page.locator('#manuscript-save-status[data-state=saved]').waitFor();
+    assert.equal(fs.readFileSync(project.source, 'utf8'), expected);
+  } finally {
+    await page.close();
+    await project.close();
+  }
+}
+
 async function checkLongPassagePreview(browser) {
   const line = 'Mara waited. She must go. Jonas knocked.';
   const prefix = '# Chapter\n\nA quiet morning beside the river.\n\n' + line + '\n\n' +
@@ -102,7 +209,8 @@ async function checkLongPassagePreview(browser) {
     assert.ok(await draft.evaluate(el => el.scrollTop + el.clientHeight >= el.scrollHeight - 2));
     await draft.press('ArrowRight');
     await page.keyboard.type(' soundly');
-    assert.equal(await text.locator('mark').count(), 0, 'Manual edits invalidate the passage preview');
+    assert.deepEqual(await text.locator('mark').allTextContents(), ['waited', 'slept soundly'],
+      'Manual edits replace the initial passage preview with the current bounded diff');
     await page.locator('#manuscript-comparison-use').click();
     assert.equal(await page.evaluate(() => window.LixityManuscriptEditor.currentLine()), prefix.split('\n').length);
     await page.keyboard.type(' again');
@@ -266,6 +374,8 @@ async function holdRead(page, urlPattern) {
   try {
     browser = await (process.argv.includes('--firefox') ? launchFirefox() : launchChromium());
     await checkSentenceOmission(browser);
+    await checkSaveConflict(browser);
+    await checkSharedComparison(browser);
     await checkWorkshopProposal(browser);
     await checkLongPassagePreview(browser);
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
@@ -613,6 +723,7 @@ async function holdRead(page, urlPattern) {
     assert.equal(fs.readFileSync(source, 'utf8'), '# Externally revised while reading\n');
     await page.setViewportSize({width:1440, height:900});
     await page.keyboard.type(' Later edits.');
+    assert.match(await page.locator('#manuscript-save-status[data-state=conflict]').textContent(), /latest edits are in the editor/);
     await page.keyboard.press(modShortcut('s'));
     const conflictDraft = page.locator('#manuscript-comparison-draft');
     await conflictDraft.waitFor({timeout: 5000});

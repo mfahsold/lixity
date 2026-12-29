@@ -27,15 +27,17 @@ for name, text in [('Alpha', 'The archive garden contains amber lanterns.'), ('B
 manuscript = project / 'manuscript' / 'draft.md'; manuscript.parent.mkdir()
 paragraph = 'The archive keeper walks beside the garden and the quiet river.\\n'
 manuscript.write_text('## Synthetic chapter\\n\\n' + paragraph + '\\n## The bridge\\n\\nRain fell on the planks.\\n'
-    '\\n## The landing\\n\\nThe boat waited.\\n\\n' + paragraph, encoding='utf-8')
-dossier = api.create_dossier(project, title='Synthetic term dossier', body='## Notes\\n\\nA note about the river.\\n\\n> The boat waited.')['dossier_id']
+    '\\n## The landing\\n\\n' + 'The boat waited. ' * 6 + '\\n\\n' + paragraph, encoding='utf-8')
+notes = ''.join(f'> Earlier candidate {number}.\\n' for number in range(450))
+dossier = api.create_dossier(project, title='Synthetic term dossier', body='## Notes\\n\\nA note about the river.\\n\\n' + notes + '> The boat waited.')['dossier_id']
 claim = api.create_claim(project, title='Synthetic claim', statement='The garden contains lanterns.', dossier_id=dossier)['claim_id']
 (project / 'lixity.toml').write_text(
     '[terms."quiet river"]\\naliases = ["archive keeper"]\\ndossier_id = ' + json.dumps(dossier)
     + '\\nclaim_id = ' + json.dumps(claim)
     + '\\nscoped_alternatives = [{term = "Signal 7", chapters = [1], note = "Keep the archival name"}, '
       '{term = "estuary: marker", chapters = [3, 9], note = "Retain the historical name"}]\\n'
-    + '[terms.garden]\\n', encoding='utf-8')
+    + '[terms.garden]\\nexclusions = [{source_path = "manuscript/draft.md", paragraph_sha256 = "'
+    + 'a' * 64 + '", start_line = 3, start = 36, end = 42}]\\n', encoding='utf-8')
 LixityServerHandler.workspace_root = str(project); LixityServerHandler.research_dir = str(project)
 LixityServerHandler.source_input = str(manuscript); LixityServerHandler.exports_dir = str(base / 'exports')
 LixityServerHandler.language = 'en'; LixityServerHandler.refresh()
@@ -394,11 +396,25 @@ print(json.dumps(api.ingest(project, source, source_id=sys.argv[2], allow_retent
         const preview = page.locator('#r-term-preview');
         await expect(preview).toContainText('Added matches · 2');
         await expect(preview).toContainText('archive keeper');
+        await expect(preview.locator('mark').first()).toHaveText('archive keeper');
+        await expect(preview.locator('li p').first()).toHaveText('The archive keeper walks beside the garden and the quiet river.');
         await preview.getByRole('button', {name:'Exclude match'}).first().click();
         await expect(preview).toContainText('Added matches · 1');
         await expect(page.locator('#r-term-exclusions').getByRole('button', {name:/Restore match/})).toBeVisible();
         await page.locator('#r-term-exclusions').getByRole('button', {name:/Restore match/}).click();
         await expect(preview).toBeHidden();
+        await page.locator('#r-term-chips').getByRole('button', {name:'quiet river', exact:true}).click();
+        await page.locator('#r-term-preview-btn').click();
+        const retained = preview.locator('details').filter({hasText:'Retained matches · 4'});
+        await expect(retained.getByRole('button', {name:'Exclude match'}).first()).toBeVisible();
+        await expect(retained.locator('mark')).toHaveText(['archive keeper', 'quiet river', 'archive keeper', 'quiet river']);
+        await page.locator('#r-term-chips').getByRole('button', {name:'garden', exact:true}).click();
+        const checks = page.locator('#r-term-exclusions');
+        await expect(checks).toContainText('Review exclusions');
+        await expect(checks).toContainText('Matches stay visible');
+        await checks.getByRole('button', {name:/Remove exclusion/}).click();
+        await expect(checks).toBeHidden();
+        await page.locator('#r-term-chips').getByRole('button', {name:/New term/}).click();
         assert.deepEqual(writes, [], 'Preview must not persist a profile');
         await page.locator('#r-term-name').fill('');
         await expect(preview).toBeHidden();
@@ -501,8 +517,19 @@ print(json.dumps(api.ingest(project, source, source_id=sys.argv[2], allow_retent
         await scan.locator('..').getByText('Anchor existing dossier quotes', {exact:true}).click();
         await scan.click();
         const quotes = page.locator('[data-dossier-quote-results]').first();
+        await expect(quotes).toContainText('Candidates 1–40 of 451');
+        await quotes.getByRole('button', {name:'Next page'}).click();
+        await expect(quotes).toContainText('Candidates 41–80 of 451');
+        await quotes.getByRole('button', {name:'Previous page'}).click();
+        await expect(quotes).toContainText('Candidates 1–40 of 451');
+        await quotes.locator('select').selectOption({label:'441–451'});
+        await expect(quotes).toContainText('Candidates 441–451 of 451');
         await quotes.getByText('The boat waited.', {exact:true}).click();
-        await quotes.getByRole('button', {name:'Link this match'}).click();
+        const matches = quotes.getByRole('button', {name:'Link this match'});
+        await expect(matches).toHaveCount(5);
+        await quotes.getByRole('button', {name:'Show more'}).click();
+        await expect(matches).toHaveCount(6);
+        await matches.last().click();
         const anchorDialog = page.locator('#manuscript-link-dialog');
         await expect(anchorDialog.locator('blockquote')).toHaveText('The boat waited.');
         await expect(anchorDialog.locator('select option')).toHaveCount(2);
@@ -510,7 +537,9 @@ print(json.dumps(api.ingest(project, source, source_id=sys.argv[2], allow_retent
         await anchorDialog.locator('#manuscript-link-retain').check();
         const linked = page.waitForResponse(response => new URL(response.url()).pathname === '/api/research-manuscript-link');
         await anchorDialog.locator('#manuscript-link-save').click();
-        assert.equal((await linked).status(), 200);
+        const accepted = await linked;
+        assert.equal(accepted.status(), 200);
+        assert.equal((await accepted.json()).record.anchor.start, 'The boat waited. '.length * 5);
         await expect(anchorDialog).toBeHidden();
       }
       // A surface teardown can replace the document while its observer is queued.

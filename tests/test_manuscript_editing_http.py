@@ -68,6 +68,45 @@ def test_editor_recovery_query_rejects_unknown_and_duplicate_fields(tmp_path):
         assert server.request("/api/manuscript-edit?recovery=").status == 400
 
 
+def test_shared_chapter_maps_only_the_exact_body_of_the_current_editor_snapshot(tmp_path):
+    source = tmp_path / "book.md"
+    text = "## Arrival\n\nThe boat docks.\n\n## Return\n\nThe boat docks.\n\nShe waves.\n"
+    source.write_bytes(text.replace("\n", "\r\n").encode())
+    with LoopbackServer(make_handler(tmp_path, source_input=source)) as server:
+        route = "/api/manuscript-edit?shared_chapter="
+        assert server.request(route + "0").status == 400
+        assert server.request(route + "3").status == 400
+        assert server.request(route + "2&recovery=example").status == 400
+        assert server.request(route + "2", headers={"Origin": "https://evil.invalid"}).status == 403
+        opened = server.request(route + "2").json
+        assert opened["text"] == text
+        assert opened["shared_chapter"] == {"number": 2, "title": "Return", "start": 7, "end": 9}
+        source.write_text(text.replace("She waves.", "<!-- private -->\n\nShe waves."))
+        changed = server.request(route + "2").json
+        assert changed["revision"] != opened["revision"]
+        assert changed["shared_chapter"] is None
+        assert "shared_chapter" not in server.request("/api/manuscript-edit").json
+
+
+def test_shared_chapter_declines_a_changed_project_during_mapping(tmp_path, monkeypatch):
+    from lixity.server import routes_editing
+
+    source = tmp_path / "book.md"
+    source.write_text("## Return\n\nThe boat docks.\n")
+    map_chapter = routes_editing._shared_chapter_span
+
+    def change_settings(store, text, number):
+        mapped = map_chapter(store, text, number)
+        (tmp_path / "lixity.toml").write_text('language = "de"\n')
+        return mapped
+
+    monkeypatch.setattr(routes_editing, "_shared_chapter_span", change_settings)
+    with LoopbackServer(make_handler(tmp_path, source_input=source)) as server:
+        response = server.request("/api/manuscript-edit?shared_chapter=1")
+        assert response.status == 409
+        assert "text" not in response.json
+
+
 def test_manuscript_compare_endpoint_applies_project_settings_and_origin_guard(tmp_path):
     (tmp_path / "lixity.toml").write_text('short_sentence_max = 2\n', encoding="utf-8")
     source = tmp_path / "book.md"

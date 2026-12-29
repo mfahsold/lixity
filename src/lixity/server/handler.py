@@ -56,6 +56,7 @@ from .discovery import api_index
 from .pdf_context import project_settings_token
 from .routes_analysis_intents import AnalysisIntentRoutesMixin
 from .routes_analysis_review import AnalysisReviewRoutesMixin
+from .routes_collaboration import CollaborationRoutesMixin
 from .routes_editing import MAX_EDITOR_COMPARISON_PAYLOAD_BYTES, EditingRoutesMixin
 from .routes_excerpt import ExcerptRoutesMixin
 from .routes_manuscript_research import ManuscriptResearchRoutesMixin
@@ -81,6 +82,7 @@ class LixityServerHandler(
     EditingRoutesMixin,
     AnalysisIntentRoutesMixin,
     AnalysisReviewRoutesMixin,
+    CollaborationRoutesMixin,
     ProjectRoutesMixin,
     MarkerRoutesMixin,
     MotifRoutesMixin,
@@ -105,6 +107,7 @@ class LixityServerHandler(
         "/api/submission-preview": "_handle_submission_preview",
         "/api/manuscript-view": "_handle_editor_view",
         "/api/editor-bootstrap.js": "_handle_editor_asset",
+        "/api/editor-live.js": "_handle_editor_asset",
         "/api/editor-bundle.js": "_handle_editor_asset",
         DIAGRAM_LIBRARY_ROUTE: "_handle_diagram_library",
         MAP_LIBRARY_ROUTE: "_handle_map_library",
@@ -181,6 +184,7 @@ class LixityServerHandler(
         "submission": "_handle_submission",
         "site-export": "_handle_site_export",
         "collaboration-share": "_handle_collaboration_share",
+        "collaboration-live": "_handle_collaboration_live",
         "site-preflight": "_handle_site_preflight",
         "site-export-report": "_handle_site_export_report",
         "analysis-intents": "_handle_analysis_intents_save",

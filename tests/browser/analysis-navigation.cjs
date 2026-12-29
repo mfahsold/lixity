@@ -474,9 +474,9 @@ async function finish(page, errors, writes) {
           await page.locator('#text-search').press('Enter'); await settle(page);
           assert.equal(await page.locator('#layer-next').isDisabled(), true);
           assert.equal((await page.locator('#layer-position').textContent()).trim(), 'Differing paragraphs · 0');
-          await page.locator('#style-layer').selectOption('');
-          assert.equal(await page.locator('#layer-prev').isDisabled(), true);
-          assert.equal(await page.locator('#layer-next').isDisabled(), true);
+          await page.locator('#manuscript-analysis-toggle').click();
+          assert.equal(await page.locator('#layer-prev').isVisible(), false);
+          assert.equal(await page.locator('#layer-next').isVisible(), false);
           assert.equal(await page.locator('#layer-position').isVisible(), false);
           await finish(page, errors, writes);
         } finally { await page.close(); }
@@ -518,9 +518,10 @@ async function finish(page, errors, writes) {
           assert.equal(await page.locator('#metric-context-no-layer').isVisible(), true,
             'Chapter-only measurements explain why there are no exact paragraph marks');
           await page.locator('#metric-context-read').click(); await settle(page);
-          assert.equal(await page.locator('#style-layer').inputValue(), '',
-            'A chapter-only measurement never displays the previous paragraph metric');
-          assert.equal(await page.locator('#chapters .metric-notable').count(), 0);
+          assert.equal(await page.locator('#manuscript-analysis-toggle').getAttribute('aria-pressed'), 'false',
+            'A chapter-only measurement opens plain reading without unrelated paragraph marks');
+          assert.equal(await page.locator('#chapters .reader-comparison-value:visible').count(), 0);
+          assert.equal(await page.locator('#style-layer').inputValue(), 'asl');
           await openOverview(page);
           await openAnalysisSection(page, 'style');
           await page.locator('#style-tab-dimensions').click();
@@ -813,11 +814,11 @@ async function finish(page, errors, writes) {
           await page.locator('#workbench-overview-back').click();
           await settle(page);
           assert.equal(await page.locator('#chapters').isVisible(), true);
-          await page.locator('#style-layer').selectOption('');
-          const none = await page.locator('#reader-analysis-guide-state').textContent();
-          assert.notEqual(none, off, 'Analysis on without a metric is distinct from Analysis off');
+          assert.equal(await page.locator('#style-layer option[value=""]').count(), 0);
+          const active = await page.locator('#style-layer').inputValue();
+          assert.ok(active, 'Enabling analysis always selects a measurement');
           const reference = page.locator('#reader-metric-reference');
-          assert.equal(await reference.evaluate(link => link.hash), '#measurements');
+          assert.equal(await reference.evaluate(link => link.hash), '#measure-' + active);
           const measures = await page.locator('#style-layer option').evaluateAll(options =>
             options.filter(option => option.value).map(option => ({
               value:option.value, title:option.textContent, unit:option.dataset.unit, hint:option.dataset.hint
@@ -833,7 +834,7 @@ async function finish(page, errors, writes) {
           }
           await page.locator('#style-layer').selectOption('asl');
           const selected = await page.locator('#reader-analysis-guide-state').textContent();
-          assert.notEqual(selected, none);
+          assert.notEqual(selected, off);
           assert.ok(selected.includes(await page.locator('#style-layer option:checked').textContent()));
           await guide.locator('summary').click();
           await guide.locator('[data-analysis-guide-action="choose"]').click();

@@ -5,6 +5,24 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Preserve ordered Word text and manual line breaks. Ask which revision to
+  preview before importing tracked changes and stop on ambiguous content.
+- Keep the working text visible during a save conflict. Open the text differences
+  first, with measurements available separately, including for small changes in long drafts.
+- Save an author decision and its reason on a selected passage. Review changed
+  quotations, chronology and chapter associations in context.
+- Page through all candidate dossier quotations. Follow term exclusions on
+  unique, unchanged paragraphs and show the sentence around a match.
+- Compare both sides of a translation against their previous texts. Record
+  when a translation intentionally departs from the source.
+- Compare sentence rhythm across two selected chapter ranges and open examples.
+  Chapter results without a corresponding paragraph measure open in plain reading.
+
+- Edit selected chapters together in two Lixity workspaces using the optional Rust
+  service. Authors can invite editors and readers, revoke access and compare the
+  shared chapter with the local manuscript before adopting a draft. Concurrent
+  edits to the same paragraph pause for review.
+
 - Keep an in-flight term preview when a delayed field event leaves the draft unchanged.
 
 - Update the Desktop Linux dependency lock for the D-Bus fix and the supported field-offset release.

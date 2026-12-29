@@ -499,7 +499,8 @@ server.serve_forever()
     await expect(reviewHost).toContainText('General artistic choice');
     await expect(reviewHost).toContainText('No affected dossier is recorded');
     await expect(reviewHost).toContainText('Decision is newer than the current dossier.');
-    await expect(page.locator('#rtab-review')).toContainText('They do not establish a contradiction');
+    await expect(page.locator('#research-manuscript-review-section')).toContainText(
+      require('../../src/lixity/locales/en.json').manuscript_link_review_help);
     assert.equal(await reviewHost.locator('img').count(), 0);
     for (const width of [1440, 320]) {
       await page.setViewportSize({width, height: 1000});

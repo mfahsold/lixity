@@ -407,6 +407,38 @@ observations are not successful preflight totals. CLI `--json` emits the report
 on stdout with exit code 1; native HTTP 413 returns it as `preflight` alongside
 `ok:false` and `message`. Success retains `lixity-site-preflight/1`.
 
+## Live editing
+
+The authenticated workspace sends `POST /api/collaboration-live` JSON with
+the current manuscript `project_token`, the confirmed service `origin`, a
+personal `token` and an `action`. This contacts another process and can
+publish text or grant access. Obtain the author's explicit instructions.
+The project must enable collaboration and its saved `review_url` must match.
+The client uses loopback HTTP or verified public HTTPS and rejects redirects.
+Keep tokens out of URLs, logs and project files.
+
+Success returns `ok: true`, `schema_version: lixity-live/1` and a validated
+`live` object. After `status`, include its `room` identifier in every action.
+
+| Action | Additional request fields | Receipt |
+| --- | --- | --- |
+| `status` | None | Room, role, ordered chapter numbers and titles, plus membership for the owner |
+| `publish` | `chapter_numbers`, `expected_source_sha256` | Owner only, initial selection, updated status |
+| `invite` | `id`, `role` (`editor` or `reader`) | Owner only, ID, role, grant identifier and personal token shown once |
+| `revoke` | `id`, `grant` from the current membership | Owner only, withdrawn member ID and grant identifier |
+| `read` | `number`, optional `revision`, owner-only `original: true` | Number, revision, text if changed or requested with original, optional original text |
+| `write` | `number`, `revision`, `text` | Owner or editor, accepted chapter number, revision and text |
+
+The grant identifies a particular invitation. Reusing the same name creates
+a different grant. A stale revoke returns 409. Refresh membership before acting.
+Rust serializes writes against the current chapter revision. On HTTP 409
+with `code: live-conflict`, read the chapter and reconcile competing edits
+before resubmitting. For a missing receipt check the current state first.
+HTTP 401 or 403 requires renewed access. A local context conflict requires
+reopening the current project. Text uses UTF-8, LF and no NUL. The remote
+limit is 4 MiB for all chapters serialized together. See the
+[wire contract and access model](https://github.com/mfahsold/lixity/blob/main/desktop/collaboration/DESIGN.md).
+
 ## Collaborative review file
 
 With project-local `[collaboration]` setting `enabled = true`,

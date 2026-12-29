@@ -569,7 +569,8 @@ class _DashboardRenderer:
                         "scene_rehearsal_summary",
                         "scene_rehearsal_stale_count",
                     )
-                    if self.speech_enabled or not key.startswith("speech_")
+                    if (self.speech_enabled or not key.startswith("speech_"))
+                    and (self.can_edit or not key.startswith(("live_", "collaboration_")))
                 },
                 ensure_ascii=False,
             ),

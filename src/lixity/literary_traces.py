@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Callable
-from typing import Any
+from typing import Any, TypeVar
 
 from . import _json
 from .analyzer import CorpusAnalyzer
@@ -19,9 +19,10 @@ from .research.repository import ResearchConflictError
 from .revision_passages import revision_passages
 from .scenes import scene_report
 from .style_fingerprint import FingerprintThresholds
-from .style_profile import ParagraphProfile
+from .style_profile import ChapterProfile, ParagraphProfile
 from .terms import derive_manuscript_term_occurrences, parse_terms
 from .trace_reviews import (
+    ApprovalChoice,
     Choice,
     Decision,
     Discard,
@@ -41,6 +42,7 @@ METRICS = ("tokens", "asl", "staccato_pct", "filter_density", "sensory_density",
 MARKER_KINDS = ("filter", "sensory", "modal")
 Hit = tuple[int, int, int]
 Index = dict[str, list[Hit]]
+_Example = TypeVar("_Example")
 
 
 def _metrics(text: str, config: CorpusConfig) -> dict[str, Any]:
@@ -48,10 +50,10 @@ def _metrics(text: str, config: CorpusConfig) -> dict[str, Any]:
     return {key: getattr(metrics, key) for key in METRICS}
 
 
-def _sample(hits: list[Hit]) -> list[Hit]:
-    if len(hits) <= MAX_EXAMPLES:
+def _sample(hits: list[_Example], limit: int = MAX_EXAMPLES) -> list[_Example]:
+    if len(hits) <= limit:
         return hits
-    return [hits[round(i * (len(hits) - 1) / (MAX_EXAMPLES - 1))] for i in range(MAX_EXAMPLES)]
+    return [hits[round(i * (len(hits) - 1) / (limit - 1))] for i in range(limit)]
 
 
 def _group(name: str, hits: list[Hit], paragraphs: list[ParagraphProfile]) -> dict[str, Any]:
@@ -213,6 +215,33 @@ def _markers(paragraphs: list[ParagraphProfile], evidence: dict[int, ParagraphEv
             for (kind, context, name), hits in sorted(groups.items(), key=lambda pair: -len(pair[1]))]
 
 
+def _rhythm_chapters(
+    paragraphs: list[ParagraphProfile], chapters: list[ChapterProfile], trends: list[dict[str, int]],
+    evidence: dict[int, ParagraphEvidence], short_limit: int,
+) -> list[dict[str, Any]]:
+    """Keep exact counts for pooling and a bounded sample of mapped sentence spans."""
+    totals: dict[int, Counter[str]] = defaultdict(Counter)
+    examples: dict[int, list[tuple[int, int, int, int]]] = defaultdict(list)
+    for index, (paragraph, row) in enumerate(zip(paragraphs, trends, strict=True)):
+        totals[paragraph.chapter_num].update(row)
+        for span in evidence[index]["layers"]["asl"]["spans"]:
+            if words := span.get("words"):
+                examples[paragraph.chapter_num].append((index, span["start"], span["end"], words))
+    result = []
+    for chapter in chapters:
+        counts = totals[chapter.num]
+        sentences = counts["asl"]
+        hits = examples[chapter.num]
+        result.append({
+            "n": chapter.num, "title": chapter.title, "words": chapter.words,
+            "asl": chapter.asl if sentences else None,
+            "short": 100 * counts["short"] / sentences if sentences else None,
+            "sentences": sentences, "sentence_words": counts["sentenceWords"], "short_sentences": counts["short"],
+            "examples": {"asl": _sample(hits, 3), "short": _sample([hit for hit in hits if hit[3] <= short_limit], 3)},
+        })
+    return result
+
+
 def _scene_rows(text: str, config: CorpusConfig, settings: Any,
                 paragraphs: list[ParagraphProfile]) -> list[dict[str, Any]]:
     edges: dict[str, list[tuple[int, int, int, str]]] = {}
@@ -266,19 +295,22 @@ def _review_source(store: ManuscriptStore, expected: str, source: str) -> str:
     return text
 
 
-def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice, *,
+def record_trace_choice(store: ManuscriptStore, expected: str, choice: Choice | ApprovalChoice, *,
                         verify_context: Callable[[], None] | None = None) -> dict[str, Any]:
     """Resolve a displayed occurrence against the same source and analysis before saving."""
     settings = read_explicit_project_config(store.root)
     text = _review_source(store, expected, choice.source)
-    scope = _json.loads(choice.scope)
-    if not isinstance(scope, list) or len(scope) != 5 or scope[0] not in ("patterns", "markers", "motifs", "ending"):
-        raise ValueError("Invalid literary review scope")
     config, language = resolve_document_config(text, store.language, project_config=store.project_config)
     evidence: dict[int, ParagraphEvidence] = {}
     paragraphs, chapters = profile_document(
         text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True)
     matches_scope = _saved_marker_matcher(paragraphs, evidence)
+    if isinstance(choice, ApprovalChoice):
+        return save_verified_choice(store, choice, paragraphs, settings=settings, verify_context=verify_context,
+                                    matches_scope=matches_scope)
+    scope = _json.loads(choice.scope)
+    if not isinstance(scope, list) or len(scope) != 5 or scope[0] not in ("patterns", "markers", "motifs", "ending"):
+        raise ValueError("Invalid literary review scope")
     current = review_data(store, paragraphs, expected, matches_scope=matches_scope)
     if not current["available"] or choice.analysis != current["analysis"]:
         raise ResearchConflictError("Refresh the literary evidence")
@@ -340,17 +372,13 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
     trends: list[dict[str, int]] = []
     paragraphs, chapters = profile_document(
         text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True, _reader_trends=trends)
-    totals: dict[int, Counter[str]] = defaultdict(Counter)
-    for paragraph, row in zip(paragraphs, trends, strict=True):
-        totals[paragraph.chapter_num].update(row)
     last = chapters[-1].num if chapters else None
     result.update(
         metrics=_metrics(text, config),
         reviews=review_data(store, paragraphs, digest, matches_scope=_saved_marker_matcher(paragraphs, evidence)),
         revisions=[row for row in reversed(revisions) if row["revision"] != digest],
-        chapters=[{"n": ch.num, "title": ch.title, "words": ch.words, "asl": ch.asl if totals[ch.num]["asl"] else None,
-                   "short": (100 * totals[ch.num]["short"] / totals[ch.num]["asl"]
-                             if totals[ch.num]["asl"] else None)} for ch in chapters],
+        chapters=_rhythm_chapters(paragraphs, chapters, trends, evidence, config.short_sentence_max),
+        short_sentence_max=config.short_sentence_max,
         positions=[p.chapter_num for p in paragraphs],
         scenes=_scene_rows(text, config, store.project_config.get("scene_analysis"), paragraphs),
         **_catalogue(store, config, language, paragraphs, evidence, digest, last),

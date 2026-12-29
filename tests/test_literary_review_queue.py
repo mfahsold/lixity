@@ -7,6 +7,8 @@ from typing import Any
 
 import pytest
 
+from lixity import _json
+from lixity.analysis_review import _hash
 from lixity.io import FileUtils
 from lixity.literary_traces import discard_trace_choice, literary_traces, record_trace_choice
 from lixity.manuscript_editing import ManuscriptStore
@@ -14,7 +16,14 @@ from lixity.pipeline import profile_document, resolve_document_config
 from lixity.research.repository import ResearchConflictError
 from lixity.style_fingerprint import FingerprintThresholds
 from lixity.style_profile import ParagraphProfile
-from lixity.trace_reviews import Choice, Discard, review_data, review_path, save_verified_choice
+from lixity.trace_reviews import (
+    ApprovalChoice,
+    Choice,
+    Discard,
+    review_data,
+    review_path,
+    save_verified_choice,
+)
 
 _PASSAGE = "🌊 Signal am Hafen."
 _SCOPE = '["motifs",null,null,"Signal",false]'
@@ -60,6 +69,74 @@ def test_saved_passage_remains_findable_after_moving(tmp_path: Path) -> None:
     discard = Discard(source=digest, analysis=report["analysis"], revision=report["revision"], entry=0)
     with pytest.raises(ValueError, match="Only outdated literary decisions"):
         discard_trace_choice(store, digest, discard)
+
+
+def test_author_approvals_share_the_existing_queue_and_guard_wording_and_context(tmp_path: Path) -> None:
+    text = f"## Dienstag\n\n{_PASSAGE}\n"
+    store = _store(tmp_path, text)
+    digest, paragraphs = _projection(store, text)
+    original = review_data(store, paragraphs, digest)
+    earlier = record_trace_choice(store, digest, _choice(original, digest))
+    path = store.root / review_path("book.md")
+    saved = path.read_bytes()
+    assert b"lixity-trace-reviews/1" in saved
+    choice = ApprovalChoice(schema_version="lixity-author-approval/1", source=digest,
+                            analysis=original["analysis"], paragraph=original["evidence"][0][0],
+                            revision=earlier["revision"], index=0, start=2, end=8,
+                            kind="wording", reason="The sound comes first.", retain=True)
+    with pytest.raises(ValueError, match="consent"):
+        record_trace_choice(store, digest, choice.model_copy(update={"retain": False}))
+    with pytest.raises(ResearchConflictError):
+        record_trace_choice(store, digest, choice.model_copy(update={"paragraph": "0"*64}))
+    assert path.read_bytes() == saved
+    result = record_trace_choice(store, digest, choice)
+    assert b"lixity-trace-reviews/2" in path.read_bytes()
+    assert result["items"][0] == earlier["items"][0]
+    assert result["items"][1]["approval"] == {
+        "kind": "wording", "quote": "Signal", "chapter": "Dienstag", "reason": "The sound comes first.",
+    }
+    with pytest.raises(ResearchConflictError):
+        record_trace_choice(store, digest, choice)
+    chronological = choice.model_copy(update={"kind": "chronology", "revision": result["revision"]})
+    record_trace_choice(store, digest, chronological)
+    before = path.read_bytes()
+    daily = text.replace("Dienstag", "Mittwoch")
+    fresh, paragraphs = _projection(store, daily)
+    items = review_data(store, paragraphs, fresh)["queue"]
+    assert items[1]["state"] == "current"
+    assert items[2]["state"] == "context" and items[2]["hit"] == [0, 2, 8]
+    fresh, paragraphs = _projection(store, daily.replace("Signal", "Ruf"))
+    changed = review_data(store, paragraphs, fresh)
+    assert changed["queue"][1]["state"] == "changed"
+    assert changed["queue"][1]["item"]["approval"]["quote"] == "Signal"
+    assert path.read_bytes() == before
+    fresh, paragraphs = _projection(store, text)
+    current = review_data(store, paragraphs, fresh)
+    discard = Discard(source=fresh, revision=current["revision"], analysis=current["analysis"], entry=1)
+    with pytest.raises(ValueError):
+        discard_trace_choice(store, fresh, discard)
+    removed = discard_trace_choice(store, fresh, discard.model_copy(update={"withdraw_approval": True}))
+    assert len(removed["queue"]) == 2 and removed["items"][1]["approval"]["kind"] == "chronology"
+    assert store.source.read_text(encoding="utf-8") == text
+
+
+def test_inconsistent_retained_quote_cannot_trigger_a_partial_update(tmp_path: Path) -> None:
+    store = _store(tmp_path, _PASSAGE)
+    digest, paragraphs = _projection(store, _PASSAGE)
+    current = review_data(store, paragraphs, digest)
+    approval = ApprovalChoice(schema_version="lixity-author-approval/1", source=digest,
+                              analysis=current["analysis"], paragraph=current["evidence"][0][0],
+                              revision=current["revision"], index=0, start=2, end=8,
+                              kind="wording", reason="", retain=True)
+    record_trace_choice(store, digest, approval)
+    path = store.root / review_path("book.md")
+    damaged = path.read_bytes().replace(b'"Signal"', b'"Beacon"')
+    path.write_bytes(damaged)
+    assert not literary_traces(store, digest)["reviews"]["available"]
+    competing = approval.model_copy(update={"kind": "meaning", "revision": _hash(_json.loads(damaged))})
+    with pytest.raises(ValueError, match="Saved wording"):
+        record_trace_choice(store, digest, competing)
+    assert path.read_bytes() == damaged
 
 
 def _sampled_choice(report: dict[str, Any], hit: list[int] | tuple[int, int, int]) -> Choice:

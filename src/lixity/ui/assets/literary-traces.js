@@ -15,13 +15,20 @@
     return (value > 0 ? "+" : "") + number(value, digits);
   }
   const reviewScopes = new Map();
+  const approvals = new Map();
   const reviewCards = new WeakMap();
   const reviewUpdates = new EventTarget();
   let saving = false;
 
   function indexReviews(rows) {
     reviewScopes.clear();
+    approvals.clear();
     for (const row of rows) {
+      if (row.item.approval && row.hit && row.state !== "context") {
+        const index = row.hit[0];
+        if (!approvals.has(index)) approvals.set(index, []);
+        approvals.get(index).push(row);
+      }
       if (!reviewScopes.has(row.item.scope)) reviewScopes.set(row.item.scope, []);
       reviewScopes.get(row.item.scope).push(row);
     }
@@ -91,6 +98,7 @@
   }
 
   function decisionText(item) {
+    if (item.approval) return label("approval_" + item.approval.kind);
     return decisionLabel(item.status) + (item.role === "review" ? "" : " · " + label(item.role));
   }
 
@@ -290,6 +298,112 @@
     return token === document.body.dataset.manuscriptProjectToken &&
       digest === document.body.dataset.manuscriptSourceSha256;
   }
+  async function report() {
+    if (!pending) pending = requestTraces({literary_traces:"read"}).finally(() => { pending = null; });
+    const result = await pending;
+    if (!result.ok || !current() || result.source_sha256 !== digest || !Array.isArray(result.reviews?.queue)) {
+      throw new Error("Unavailable literary review");
+    }
+    return result;
+  }
+  if (window.LixityManuscriptSelection) window.LixityAuthorApproval = {
+    open(panel, opener) {
+      const selected = window.LixityManuscriptSelection.anchor(node => paragraphContent[node.id]?.[0]);
+      if (!current() || selected?.panel !== panel) return;
+      const {start, end, quote} = selected.anchor;
+      const index = Number(panel.id.slice(2));
+      void approvalDialog([index, start, end], quote, opener);
+    }
+  };
+
+  async function approvalDialog(hit, quote, opener, kind) {
+    if (document.getElementById("author-approval") || saving) return;
+    const dialog = add(document.body, "dialog", null, "lixity-modal");
+    dialog.id = "author-approval";
+    dialog.setAttribute("aria-labelledby","approval-heading");
+    const card = add(dialog,"div",null,"modal-card");
+    const header = add(card,"div",null,"modal-header");
+    add(header,"h2",label("approval")).id = "approval-heading";
+    const body = add(card,"div",null,"modal-body");
+    add(body,"blockquote",quote);
+    const feedback = add(body,"p",uiLabel("triage_loading"),"ctl-note");
+    feedback.setAttribute("role","status");
+    const footer = add(card,"div",null,"modal-footer");
+    const cancel = button(footer,uiLabel("modal_cancel"),() => dialog.close(),"ctl");
+    dialog.onclose = () => {
+      dialog.remove();
+      if (opener?.isConnected) opener.focus({preventScroll:true});
+    };
+    dialog.oncancel = event => { if (cancel.disabled) event.preventDefault(); };
+    dialog.showModal();
+    const [index,start,end] = hit;
+    try {
+      if (!data) {
+        const fresh = await report();
+        if (!dialog.open) return;
+        data ||= fresh;
+        indexReviews(data.reviews.queue);
+      }
+      else if (!await reloadReviewState()) throw new Error();
+      if (!dialog.open) return;
+      const evidence = verifiedPassage(hit);
+      if (!data.reviews.available || evidence?.quote !== quote || !current()) throw new Error();
+      const kinds = ["wording","meaning","repetition","chronology","translation","dismissed"];
+      const type = select(body,label("approval_type"),kinds.map(k => [k,label("approval_" + k)]), sync, kind);
+      const note = add(body,"label",label("approval_reason"),"form-group");
+      const reason = add(note,"textarea",null,"ctl full-width");
+      reason.rows = 3;
+      reason.maxLength = 1000;
+      const agreement = add(body,"label",null,"form-checkbox");
+      const retain = add(agreement,"input");
+      retain.type = "checkbox";
+      add(agreement,"span",label("approval_retain"));
+      body.append(feedback);
+      const drafts = new Map();
+      const revision = data.reviews.revision;
+      function sync() {
+        const existing = data.reviews.queue.find(row => row.item.approval?.kind === type.value &&
+          row.hit?.[0] === index && row.hit[1] === start && row.hit[2] === end);
+        reason.value = drafts.get(type.value) ?? existing?.item.approval.reason ?? "";
+        retain.checked = false;
+        save.disabled = true;
+        feedback.textContent = existing ? label("approval_replace") : "";
+      }
+      reason.oninput = () => drafts.set(type.value, reason.value);
+      retain.onchange = () => { save.disabled = !retain.checked; };
+      const save = button(footer,label("save"),async () => {
+        if (saving || !current() || !retain.checked) return;
+        const choice = {schema_version:"lixity-author-approval/1",source:digest,revision,
+          analysis:data.reviews.analysis,paragraph:evidence.paragraph,index,start,end,
+          kind:type.value,reason:reason.value,retain:true};
+        const controls = [cancel, save, type, reason, retain];
+        controls.forEach(node => { node.disabled = true; });
+        let accepted = false;
+        try {
+          await writeReview({literary_traces:"save",choice},feedback,"saved",() => { accepted = true; });
+          if (accepted) {
+            cancel.textContent = uiLabel("modal_close");
+            cancel.disabled = false;
+            cancel.focus();
+            save.hidden = true;
+          } else if (revision !== data.reviews.revision) {
+            reason.readOnly = true;
+            reason.disabled = false;
+            save.hidden = true;
+            cancel.textContent = uiLabel("modal_close");
+            feedback.textContent = label("approval_conflict");
+          } else {
+            controls.forEach(node => { node.disabled = false; });
+          }
+          feedback.scrollIntoView({block:"nearest"});
+        } finally { cancel.disabled = false; }
+      },"ctl primary");
+      sync();
+      type.focus();
+    } catch {
+      feedback.textContent = uiLabel("triage_unavailable");
+    }
+  }
   for (const [tab, id] of Object.entries(destinations)) {
     const section = document.getElementById(id) || document.getElementById("analysis-measurements");
     if (section) mount(section, tab);
@@ -318,10 +432,7 @@
       const request = ++serial;
       status.textContent = uiLabel("editor_compare_metrics_loading");
       try {
-        const fetchReport = () => window.LixityComponents.postJson((document.body.dataset.api || "") + "/analysis-review",
-          {project_token:token, literary_traces:"read", ...(base ? {base} : {})});
-        if (!base && !data && !pending) pending = fetchReport().finally(() => { pending = null; });
-        const result = await (base ? fetchReport() : data || pending);
+        const result = await (base ? requestTraces({literary_traces:"read",base}) : data || report());
         if (request !== serial || !disclosure.open) return;
         if (!result.ok || !current() || result.source_sha256 !== digest ||
             (base && (result.source_sha256 !== data.source_sha256 || result.base !== base))) throw new Error();
@@ -329,7 +440,7 @@
           status.textContent = label("revisions_hint");
           comparison(result.previous, result.passages);
         } else {
-          data = result;
+          data ||= result;
           indexReviews(data.reviews.queue);
           render();
           rendered = true;
@@ -477,13 +588,103 @@
     show();
   }
 
+  function rhythmTotals(chapters) {
+    // Pool the original counts so a chapter with one sentence gets one sentence's weight.
+    const sum = key => chapters.reduce((total, chapter) => total + chapter[key], 0);
+    const sentences = sum("sentences");
+    if (!sentences) return null;
+    const words = sum("sentence_words"), short = sum("short_sentences");
+    return {sentences, words, short, asl:words / sentences, percentage:100 * short / sentences};
+  }
+
+  function rhythmExamples(host, status, chapters, key, title) {
+    const sample = chapters.flatMap(chapter => chapter.examples[key]);
+    if (!sample.length) return add(host, "p", label("empty"));
+    const examples = sample.length <= 3 ? sample : [sample[0], sample[Math.floor(sample.length / 2)], sample.at(-1)];
+    const hits = examples.map(item => item.slice(0, 3));
+    for (const [index, hit] of hits.entries()) {
+      const evidence = verifiedPassage(hit);
+      if (!evidence) {
+        add(host, "p", uiLabel("evidence_unavailable"));
+        continue;
+      }
+      const card = add(host, "article");
+      const chapter = data.positions[hit[0]];
+      add(card, "strong", uiFormat("publication_chapter", {number:chapter}) + " · " +
+        number(examples[index][3]) + " " + label("tokens"));
+      const quote = Array.from(evidence.quote);
+      add(card, "blockquote", quote.slice(0, 210).join("") + (quote.length > 210 ? "…" : ""));
+      read(status, card, hits, hit, title);
+    }
+  }
+
+  function rhythmRanges(host, status, metric) {
+    const choices = data.chapters.map(chapter => [chapter.n, chapter.n + " · " + chapter.title]);
+    const split = Math.min(5, Math.floor(choices.length / 2));
+    const selectors = add(host, "div", null, "lt-pair");
+    function range(title, first, last) {
+      const group = add(selectors, "div");
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", title);
+      add(group, "strong", title);
+      const controls = add(group, "div", null, "lt-row");
+      const start = select(controls, label("range_start"), choices, update, choices[first][0]);
+      const end = select(controls, label("range_end"), choices, update, choices[last][0]);
+      return () => data.chapters.slice(start.selectedIndex, end.selectedIndex + 1);
+    }
+    const reference = range(label("reference_range"), 0, split - 1);
+    const comparison = range(label("comparison_range"), split, choices.length - 1);
+    const result = add(host, "div");
+    function update() {
+      result.replaceChildren();
+      const left = reference(), right = comparison();
+      if (!left.length || !right.length || left[0].n <= right.at(-1).n && right[0].n <= left.at(-1).n) {
+        return add(result, "p", label("range_invalid"));
+      }
+      const a = rhythmTotals(left), b = rhythmTotals(right);
+      if (!a || !b) return add(result, "p", uiLabel("evidence_unavailable"));
+      const average = add(result, "div", null, "lt-metric");
+      add(average, "span", label("asl"));
+      add(average, "strong", number(a.asl, 2) + " → " + number(b.asl, 2));
+      add(average, "span", difference(b.asl - a.asl, 1));
+      const short = add(result, "div", null, "lt-metric");
+      add(short, "span", label("staccato_pct") + " · ≤ " + data.short_sentence_max + " " + label("tokens"));
+      add(short, "strong", number(a.percentage, 2) + " → " + number(b.percentage, 2));
+      add(short, "span", uiFormat("measurement_percentage_point_change", {value:difference(b.percentage - a.percentage, 1)}));
+      const pair = add(result, "div", null, "lt-pair");
+      function side(chapters, totals, title) {
+        const group = add(pair, "div");
+        const span = chapters.length === 1 ? chapters[0].n : chapters[0].n + "–" + chapters.at(-1).n;
+        add(group, "strong", title + " · " + span);
+        const counted = metric.value === "short" ? label("short_count") + " " + number(totals.short) :
+          label("tokens") + " " + number(totals.words);
+        add(group, "p", counted + " · " + uiLabel("evidence_sentence_unit") + " " + number(totals.sentences), "ctl-note");
+        rhythmExamples(group, status, chapters, metric.value, title);
+      }
+      side(left, a, label("reference_range"));
+      side(right, b, label("comparison_range"));
+    }
+    return update;
+  }
+
   function rhythm(body, status) {
     const options = add(body, "div", null, "lt-row");
-    const scope = select(options, label("scope"), ["chapters","scenes"].map(k => [k,label(k)]), draw);
+    const scopes = ["chapters", "scenes"];
+    if (data.chapters.length > 1) scopes.push("ranges");
+    const scope = select(options, label("scope"), scopes.map(k => [k,label(k)]), draw);
     const metric = select(options, label("metric"), [["asl",label("asl")],["short",label("staccato_pct")]], draw);
     const host = add(body, "div");
+    const ranges = add(body, "div", null, "lt-ranges");
+    let updateRanges;
     function draw() {
       host.replaceChildren();
+      ranges.hidden = scope.value !== "ranges";
+      if (!ranges.hidden) {
+        updateRanges ??= rhythmRanges(ranges, status, metric);
+        status.textContent = label("range_examples");
+        return updateRanges();
+      }
+      status.textContent = label("rhythm_hint");
       const scenes = scope.value === "scenes";
       const items = data[scope.value];
       if (!items.length) return add(host, "p", label("empty"));
@@ -649,7 +850,7 @@
     const tools = add(body, "div", null, "lt-row");
     const filters = [
       ["all", uiLabel("triage_all")], ["recheck", label("recheck")], ["open", label("review")],
-      ["reviewed", decisionLabel("reviewed")], ["keep", label("keep")]
+      ["reviewed", decisionLabel("reviewed")], ["keep", label("keep")], ["approval",label("approval")]
     ];
     let page = 0, rendered = new Map();
     const pageSize = 12;
@@ -673,7 +874,8 @@
       const entries = data.reviews.queue || [];
       const available = data.reviews.available !== false;
       const matches = !available ? [] : entries.filter(entry =>
-        filter.value === "all" || filter.value === (entry.hit ? entry.item.status : "recheck"));
+        filter.value === "all" || (filter.value === "approval" && entry.item.approval) ||
+        filter.value === (entry.hit && entry.state !== "context" ? entry.item.status : "recheck"));
       page = Math.max(0, Math.min(page, Math.ceil(matches.length / pageSize) - 1));
       const first = page * pageSize;
       const visible = matches.slice(first, first + pageSize);
@@ -686,7 +888,7 @@
           number(first + 1, 0) + "–" + number(first + visible.length, 0) + " / " + number(matches.length, 0);
       const nextRows = new Map();
       const view = visible.map(entry => {
-        const key = entry.hit ? JSON.stringify([entry.item.scope, entry.hit]) : JSON.stringify(entry);
+        const key = entry.hit && !entry.item.approval ? JSON.stringify([entry.item.scope, entry.hit]) : JSON.stringify(entry);
         const row = rendered.get(key) || reviewQueueRow(status, feedback, entry);
         nextRows.set(key, row);
         row.refresh?.(entry);
@@ -710,7 +912,8 @@
     let scope;
     try { scope = JSON.parse(item.scope); } catch { scope = null; }
     const tab = Array.isArray(scope) && ["patterns", "markers", "motifs", "ending"].includes(scope[0]) ? scope[0] : null;
-    const name = tab && typeof scope[3] === "string" && scope[3] ? scope[3] : label("queue_evidence");
+    const name = item.approval ? decisionText(item) :
+      tab && typeof scope[3] === "string" && scope[3] ? scope[3] : label("queue_evidence");
     const heading = add(row, "div", null, "lt-row");
     add(heading, "strong", name);
     if (tab) {
@@ -718,16 +921,29 @@
       add(heading, "small", label(tab) + context, "ctl-note");
     }
     const reading = decisionText(item);
+    if (item.approval) {
+      if (!hit) add(row,"blockquote",item.approval.quote);
+      if (item.approval.reason) add(row,"p",item.approval.reason);
+      if (state === "context") {
+        const now = data.chapters.find(ch => ch.n === data.positions[hit[0]]);
+        add(row,"p",label("recheck") + " · " + item.approval.chapter + " → " +
+          (now?.title || data.positions[hit[0]]),"ctl-note");
+      }
+    }
     if (!hit) {
       add(row, "p", label("recheck") + " · " + label("queue_" + state), "ctl-note");
       const previous = uiFormat("triage_previous_decision", {decision:reading, revision:item.source.slice(0, 8)});
       add(row, "p", previous + " · ¶ " + (item.index + 1), "ctl-note");
-      const remove = button(row,label("queue_discard"),async () => {
+    }
+    if (!hit || item.approval) {
+      const action = item.approval ? label("approval_withdraw") : label("queue_discard");
+      const remove = button(row,action,async () => {
         const index = data.reviews.queue.indexOf(entry);
         if (saving || !current() || !data.reviews.available || index < 0) return;
         const discard = {source:digest,analysis:data.reviews.analysis,revision:data.reviews.revision,entry:index};
+        if (item.approval) discard.withdraw_approval = true;
         const focused = document.activeElement === remove;
-        const confirmed = await window.LixityComponents.confirmAction(label("queue_discard_confirm"), label("queue_discard"));
+        const confirmed = await window.LixityComponents.confirmAction(label("queue_discard_confirm"), action);
         if (!confirmed || saving || !current() || !remove.isConnected) return;
         remove.disabled = true;
         try {
@@ -739,7 +955,7 @@
           }
         }
       });
-      return {element:row, refresh:currentEntry => { entry = currentEntry; }};
+      if (!hit) return {element:row, refresh:currentEntry => { entry = currentEntry; }};
     }
     const [index, start, end] = hit;
     const detail = add(row, "p", null, "ctl-note");
@@ -760,10 +976,12 @@
     const excerpt = add(row, "blockquote", (start > radius ? "…" : "") + chars.slice(Math.max(0,start-radius),start).join(""));
     add(excerpt, "mark", chars.slice(start,clipped).join("") + (clipped < end ? "…" : ""));
     excerpt.append(chars.slice(end,end+radius).join("") + (end + radius < chars.length ? "…" : ""));
-    reviewCard(row, {kind:tab === "markers"}, hit, item.scope, {feedback});
+    if (item.approval) {
+      const edit = button(row,label("approval"),() => approvalDialog(hit,passage.quote,edit,item.approval.kind));
+    } else reviewCard(row, {kind:tab === "markers"}, hit, item.scope, {feedback});
     read(status, row, [hit], hit, name);
-    dossierAction(row, hit, () => decisionText(decision(item.scope, hit)));
-    return {element:row, refresh};
+    dossierAction(row, hit, () => [decisionText(decision(item.scope, hit)), item.approval?.reason].filter(Boolean).join(" · "));
+    return {element:row, refresh:currentEntry => { entry = currentEntry; refresh(entry); }};
   }
 
   function queueShortcut(host) {
@@ -934,8 +1152,31 @@
     }
     const nearby = group.nearby?.[data.positions[index]];
     if (nearby?.length) add(card,"p",label("context")+" · "+nearby.map(([w,n])=>n>1?w+" × "+n:w).join(", "),"ctl-note");
-    const review = reviewCard(card,group,hit,scope,{refresh});
+    const note = add(card,"p",null,"ctl-note");
+    const recurrence = ["patterns","motifs","ending"].includes(tab);
+    function showDecisions() {
+      const local = approvals.get(index) || [];
+      const labels = local.filter(({hit,item}) => item.approval.kind !== "dismissed" &&
+        hit[1] <= a && hit[2] >= b).map(({item}) => decisionText(item));
+      note.textContent = labels.join(" · ");
+      note.hidden = !labels.length;
+      const dismissed = recurrence && local.some(({hit,item}) =>
+        item.approval.kind === "dismissed" && hit[1] === a && hit[2] === b);
+      const fold = card.querySelector(":scope > details[data-dismissed]");
+      if (dismissed && !fold) {
+        const content = Array.from(card.childNodes);
+        const collapsed = add(card,"details",null,"panel-disclosure");
+        collapsed.dataset.dismissed = "";
+        add(collapsed,"summary",label("approval_dismissed"));
+        collapsed.append(...content);
+      } else if (!dismissed && fold) {
+        fold.firstElementChild.remove();
+        fold.replaceWith(...fold.childNodes);
+      }
+    }
+    const review = reviewCard(card,group,hit,scope,{refresh:() => {refresh(); showDecisions();}});
     if (review) dossierAction(review,hit,() => decisionText(decision(scope,hit)),group.dossier);
     read(status, card,group.hits,hit,group.name);
+    showDecisions();
   }
 })();

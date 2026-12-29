@@ -30,8 +30,12 @@ function revealPassageScope(target) {
 }
 
 function selectAnalysisMetric(key) {
-  // Chapter-only measurements intentionally clear a previous paragraph layer.
-  window.LixityComponents.changeSelectOption(layer, key || "");
+  if (key === null) return undefined;
+  // A chapter-only result opens plain reading. Keep the chosen paragraph
+  // metric for the next time the author explicitly enables analysis.
+  if (!key) return false;
+  window.LixityComponents.changeSelectOption(layer, key);
+  return true;
 }
 
 function activate(el) {
@@ -50,7 +54,7 @@ function activate(el) {
   if (el.matches("td.z[data-chapter]")) { jumpToChapter(el); return; }
   if (el.hasAttribute("data-line")) { jumpToLine(el); return; }
   var key = el.getAttribute("data-layer");
-  if (el.hasAttribute("data-layer")) selectAnalysisMetric(key);
+  var analysisVisible = selectAnalysisMetric(key);
   var jump = el.getAttribute("data-jump");
   var target = jump ? document.querySelector(jump) : null;
   if (target && el.closest("#analysis-measurements")) {
@@ -62,7 +66,7 @@ function activate(el) {
   var review = el.closest(".character-review, .dialogue-run, .sensory-transition");
   if (target && (key || review) && target.closest("#chapters")) rememberPassageLocation(target);
   if (target) scrollAndFlash(target, {
-    analysisVisible: el.hasAttribute("data-layer") ? true : undefined,
+    analysisVisible: analysisVisible,
     reviewLink: review ? el : null
   });
 }
@@ -721,11 +725,11 @@ document.addEventListener("focusin", scheduleOutlierNavigation);
 
 function jumpToChapter(cell) {
   var key = cell.getAttribute("data-layer");
-  if (cell.hasAttribute("data-layer")) selectAnalysisMetric(key);
+  var analysisVisible = selectAnalysisMetric(key);
   var section = document.getElementById("ch-" + cell.getAttribute("data-chapter"));
   if (!section) return;
   rememberPassageLocation(section);
-  scrollAndFlash(section, {analysisVisible: cell.hasAttribute("data-layer") ? true : undefined});
+  scrollAndFlash(section, {analysisVisible: analysisVisible});
 }
 
 if (layer) {

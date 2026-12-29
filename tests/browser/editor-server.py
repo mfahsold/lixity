@@ -19,7 +19,7 @@ api.link_manuscript_claim(root, root / "book.md", claim, claim_revision=1,
                "start":0,"end":len(quote),"quote":quote},
     expected_project_id=archive.project.id, expected_snapshot=archive.digest,
     expected_source_sha256=hashlib.sha256((root / "book.md").read_bytes()).hexdigest(), allow_retention=True)
-handler = make_handler(root, source_input=root / "book.md")
+handler = make_handler(root, source_input=root / "book.md", language=sys.argv[2] if len(sys.argv) > 2 else "en")
 handler.refresh()
 with LoopbackServer(handler) as server:
     print(json.dumps({"base": server.base}), flush=True)

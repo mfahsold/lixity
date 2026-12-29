@@ -322,6 +322,27 @@ server.serve_forever()
       assert.deepEqual(errors, []);
       await page.close();
     }
+    // Move the entire first passage without changing the saved quotation.
+    const [title, first, moved, second, remaining] = originalBytes.toString('utf8').split('\n\n');
+    const updated = [title, first, 'A different opening.', second, moved, remaining].join('\n\n');
+    fs.writeFileSync(fixture.manuscript, updated);
+    const reviewPage = await browser.newPage({viewport: {width: 320, height: 900}});
+    await reviewPage.goto(fixture.url);
+    await reviewPage.locator('#tab-view-research').click();
+    await reviewPage.locator('[data-rtab="review"]').click();
+    const review = reviewPage.locator('#research-manuscript-review');
+    await expect(review).toContainText('Earlier chapter “First chapter”. Now “Second chapter”.');
+    const confirm = review.getByRole('button', {name:'Confirm link in this chapter'});
+    await expect(confirm).toHaveCount(1);
+    const repin = reviewPage.waitForResponse(response => new URL(response.url()).pathname === '/api/research-manuscript-reanchor');
+    await confirm.click();
+    const result = await repin;
+    assert.equal(result.status(), 200);
+    assert.equal((await result.json()).record.anchor.chapter_title, 'Second chapter');
+    await expect(confirm).toHaveCount(0);
+    await expect(review.locator('blockquote')).toHaveCount(2);
+    assert.equal(fs.readFileSync(fixture.manuscript, 'utf8'), updated);
+    await reviewPage.close();
     const persisted = spawnSync(python, ['-c', `
 import json, sys
 from lixity.research import api

@@ -417,7 +417,11 @@ def test_edition_review_keeps_each_baseline_and_rejects_stale_confirmation(tmp_p
     original_target = target.read_text()
     target.write_text(original_target.replace("The beginning.", "A new beginning."))
     assert [row["state"] for row in call("list")["links"]] == ["both_changed", "source_changed"]
+    both = call("compare")
+    assert "The beginning." in both["previous_translation"] and "A new beginning." in both["translation"]
     target.write_text(original_target)
+    with pytest.raises(ResearchConflictError):
+        call("confirm", token=both["token"], decision="independent")
     newer = call("compare")
     assert "Der Beginn." in newer["previous"] and "Ein neuer Beginn." in newer["original"]
     with pytest.raises(ResearchConflictError):
@@ -437,6 +441,73 @@ def test_edition_review_keeps_each_baseline_and_rejects_stale_confirmation(tmp_p
     restored_report = review(restored, str(restored / "en.md"), settings,
                              {"action": "list", "source": "de", "target": "en"})
     assert restored_report == call("list")
+    original_review, = (tmp_path / "edition-reviews").glob("*.json")
+    assert (restored / "edition-reviews" / original_review.name).read_bytes() == original_review.read_bytes()
+
+
+def test_edition_review_preserves_legacy_evidence_and_explicit_literary_decision(tmp_path):
+    import pytest
+
+    from lixity.edition_review import review
+    from lixity.research.repository import ResearchConflictError
+
+    source, target = tmp_path / "de.md", tmp_path / "en.md"
+    source.write_text("## Beginn\n\nEr wartet.")
+    target.write_text("## Start\n\nHe waits.")
+    settings = {"manuscript_editions": {lang: {"path": lang + ".md", "title": lang, "language": lang}
+                                       for lang in ("de", "en")}}
+
+    def call(action, **fields):
+        return review(tmp_path, str(target), settings, {"source": "de", "target": "en", "action": action,
+                                                       "source_chapter": 1, "target_chapter": 1, **fields})
+
+    token = call("compare")["token"]
+    with pytest.raises(ValueError, match="decision"):
+        call("confirm", token=token, decision="independent")
+    call("confirm", token=token)
+    path, = (tmp_path / "edition-reviews").glob("*.json")
+    record = json.loads(path.read_bytes())
+    assert record["version"] == 5
+    legacy, = record["links"]
+    del legacy["target_body"], legacy["decision"]
+    for version in (1, 2, 3, 4):
+        path.write_text(json.dumps({"version": version, "links": [legacy]}))
+        before = path.read_bytes()
+        assert call("compare")["previous_translation"] is None
+        assert path.read_bytes() == before
+
+    source.write_text("## Beginn\n\nEr bleibt.")
+    target.write_text("## Start\n\nHe waits by the gate.")
+    both = call("compare")
+    assert both["previous_translation"] is None and both["previous"] == "Er wartet."
+    assert call("list")["links"][0]["state"] == "both_changed"
+    with pytest.raises(ValueError, match="decision"):
+        call("confirm", token=both["token"], decision="guess")
+    assert path.read_bytes() == before
+    call("confirm", token=both["token"], decision="independent")
+    with pytest.raises(ResearchConflictError):
+        call("confirm", token=both["token"])
+    row, = call("list")["links"]
+    assert (row["state"], row["decision"]) == ("reviewed", "independent")
+    latest = call("compare")
+    assert latest["previous_translation"] == latest["translation"] == "He waits by the gate."
+    assert latest["decision"] == "independent"
+    kept = path.read_bytes()
+    call("confirm", token=latest["token"], decision="independent")
+    assert path.read_bytes() == kept
+    baseline, = json.loads(kept)["links"]
+    assert baseline.pop("history") == [legacy]
+    target.write_text("## Start\n\nHe stands by the gate.")
+    assert call("list")["links"][0]["state"] == "target_changed"
+    call("confirm", token=call("compare")["token"])
+    data = json.loads(path.read_bytes())
+    assert data["links"][0]["history"] == [legacy, baseline]
+    sample, = call("sample", ids=[0])["sample"]
+    assert "He waits" not in json.dumps(sample)
+    data["links"][0]["target_body"] = "Misattributed translation."
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="does not match"):
+        call("compare")
 
 
 def test_edition_passages_track_split_translation_and_require_reassignment(tmp_path):
@@ -493,6 +564,7 @@ def test_edition_ranges_reader_hints_and_guarded_confirmation(tmp_path):
         assert hint["state"] == "source_changed"
         comparison = call("reader_compare", workspace, id=hint["id"])
         assert comparison["previous"] == preview["original"]
+        assert comparison["previous_translation"] == preview["translation"]
         assert comparison["original"].endswith("Eine rote Lampe.")
     with pytest.raises(ValueError):
         call("confirm", original, token=comparison["token"])
@@ -566,6 +638,7 @@ def test_edition_reader_passage_finds_reviewed_range_by_verified_source_lines(tm
         assert match["state"] == "reviewed"
         assert match["original"] == "Der *Hafen*.\nMit einer Kaimauer.\n\nDie Lampe."
         assert match["translation"] == "The harbour has a quay and a light."
+        assert match["previous_translation"] == match["translation"]
         assert match["source_end"] == 2 and "target_end" not in match
     assert review(tmp_path, str(original), settings, request(original, 2)) == {"comparisons": []}
 

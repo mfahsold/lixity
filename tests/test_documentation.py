@@ -216,6 +216,8 @@ class TestDocumentation(unittest.TestCase):
                              "Classic reports must not ship inactive recording/teleprompter styles")
             self.assertNotIn((assets / "manuscript-reader.js").read_text(encoding="utf-8").strip(), report,
                              "Classic reports must not ship the inactive workspace inspector")
+            self.assertNotIn((assets / "manuscript-links.js").read_text(encoding="utf-8").strip(), report,
+                             "Classic reports have no project to link passages or edit terms in")
             self.assertNotIn((assets / _PASSAGE_NAVIGATION_SCRIPT).read_text(encoding="utf-8").strip(), report,
                              "Classic reports without phrase or sentence locations omit their navigation")
 

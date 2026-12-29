@@ -536,6 +536,17 @@ server.serve_forever()
       await checkEditionSpacing(editionPage, review, review.locator('select, button'), 'chapter-comparison');
       await review.getByRole('button', {name: 'Confirm review'}).click();
       await review.getByRole('button', {name: /Reviewed/}).waitFor();
+      const records = path.join(server.fixture.projects.Beta.root, 'edition-reviews');
+      const record = path.join(records, fs.readdirSync(records).find(name => name.endsWith('.json')));
+      const chapterReview = JSON.parse(fs.readFileSync(record, 'utf8')).links[0];
+      delete chapterReview.target_body;
+      delete chapterReview.decision;
+      const legacy = JSON.stringify({version:1, links:[chapterReview]});
+      fs.writeFileSync(record, legacy);
+      await review.getByRole('button', {name:/Reviewed/}).click();
+      await review.getByText(fixtures.en.labels.edition_review_missing_translation).waitFor();
+      assert.equal(await review.locator('[data-edition-text=previous_translation] .edition-review-text').count(), 0);
+      assert.equal(fs.readFileSync(record, 'utf8'), legacy, 'Reading an old pair does not invent its missing translation');
       await review.getByRole('combobox', {name:'Source chapter · Paragraph'}).selectOption('1');
       await review.getByRole('combobox', {name:'Translated chapter · Paragraph'}).selectOption('1');
       await review.getByRole('button', {name:'Compare chapters', exact:true}).click();
@@ -568,7 +579,7 @@ server.serve_forever()
       await echo.locator('[data-motif-jump]').first().click();
       await editionPage.locator('#motif-selection-bar').getByRole('button', {name:'Compare linked paragraphs'}).click();
       const readerReview = editionPage.locator('#reader-inspector .edition-reader-passage');
-      await readerReview.locator('.edition-review-text').filter({hasText:'Der Fluss ist still.'}).waitFor();
+      await readerReview.locator('[data-edition-text=translation] .edition-review-text').filter({hasText:'Der Fluss ist still.'}).waitFor();
       assert.match(await readerReview.textContent(), /Source · Reviewed/);
       assert.match(await readerReview.textContent(), /The keeper watches the quiet river\./);
       for (const width of [1440, 390, 320]) {
@@ -581,9 +592,11 @@ server.serve_forever()
       }
       await editionPage.setViewportSize({width: 1280, height: 900});
       await readerReview.getByRole('button', {name:'Compare chapters'}).click();
-      await review.locator('.edition-review-text').filter({hasText:'Der Fluss ist still.'}).waitFor();
+      await review.locator('[data-edition-text=translation] .edition-review-text').filter({hasText:'Der Fluss ist still.'}).waitFor();
       const sourceFile = server.fixture.projects.Beta.manuscript;
       const sourceBytes = fs.readFileSync(sourceFile);
+      const translationFile = path.join(server.fixture.projects.Beta.root, 'drafts', 'de.md');
+      const translationBytes = fs.readFileSync(translationFile);
       try {
         fs.writeFileSync(sourceFile, sourceBytes.toString().replace('quiet river', 'rising river'));
         await review.locator('summary').first().click();
@@ -612,7 +625,39 @@ server.serve_forever()
         await editionPage.setViewportSize({width: 1280, height: 900});
         await gaps.getByRole('button', {name:'Compare chapters'}).click();
         await editionPage.waitForFunction(() => document.querySelector('#project-overview select[aria-label="Translated chapter · Paragraph"]')?.value === '2');
-      } finally { fs.writeFileSync(sourceFile, sourceBytes); }
+        fs.writeFileSync(translationFile, translationBytes.toString().replace('Der Fluss ist still.', 'Der Fluss ist laut.'));
+        await review.locator('summary').first().click();
+        await review.locator('summary').first().click();
+        await review.getByRole('button', {name: /§ 1.*Both editions changed/}).click();
+        const grid = review.locator('.edition-review-columns');
+        await grid.locator('[data-edition-text=translation] ins').waitFor();
+        assert.deepEqual(await grid.locator('.edition-review-text').allTextContents(), [
+          'The keeper watches the quiet river.', 'The keeper watches the rising river.',
+          'Der Fluss ist still. Der Fluss ist still.', 'Der Fluss ist laut. Der Fluss ist still.',
+        ]);
+        assert.deepEqual(await grid.locator('del, ins').allTextContents(), ['quiet', 'rising', 'still', 'laut']);
+        for (const width of [1440, 320]) {
+          await editionPage.setViewportSize({width, height:900});
+          await settled(editionPage);
+          const layout = await grid.evaluate(node => {
+            const rects = Array.from(node.children, child => child.getBoundingClientRect());
+            return {rows:new Set(rects.map(r => r.top)).size, columns:new Set(rects.map(r => r.left)).size,
+              fits:rects.every(r => r.left >= 0 && r.right <= innerWidth && r.height > 0) && node.scrollWidth <= node.clientWidth};
+          });
+          assert.deepEqual(layout, width === 1440 ? {rows:2, columns:2, fits:true} : {rows:4, columns:1, fits:true});
+        }
+        const independent = fixtures.en.labels.edition_review_independent;
+        await review.getByRole('button', {name:independent, exact:true}).click();
+        const reviewedPair = review.getByRole('button', {name:/§ 1.*Reviewed.*Independent literary/});
+        await reviewedPair.click();
+        await review.getByText(fixtures.en.labels.edition_review_previous_independent).waitFor();
+        assert.equal(await grid.locator('del, ins').count(), 0);
+        assert.equal(await grid.locator('[data-edition-text=previous_translation] p').textContent(), 'Der Fluss ist laut. Der Fluss ist still.');
+        await editionPage.setViewportSize({width:1280, height:900});
+      } finally {
+        fs.writeFileSync(sourceFile, sourceBytes);
+        fs.writeFileSync(translationFile, translationBytes);
+      }
       await editionPage.locator('[data-project-role="research"] button').click();
       await editionPage.waitForFunction(() => document.getElementById('rtab-dossiers').textContent.includes('Beta synthetic dossier'));
       const managed = server.fixture.managed_url;
@@ -622,7 +667,6 @@ server.serve_forever()
       await editionPage.locator('#tab-view-project').click();
       const picker = editionPage.locator('#project-overview details').filter({has: editionPage.locator('form')});
       await picker.locator('summary').first().click();
-      const translationFile = path.join(server.fixture.projects.Beta.root, 'drafts', 'de.md');
       fs.renameSync(translationFile, translationFile + '.moved');
       async function refreshPicker() {
         await Promise.all([editionPage.waitForResponse(r => r.url().includes('/api/project-structure?')),

@@ -50,6 +50,24 @@ def test_trace_groups_and_offsets(store):
     assert groups["hafen"]["hits"][0] == (0, 4, 9)
 
 
+def test_rhythm_ranges_keep_counts_and_mapped_examples(tmp_path):
+    source = tmp_path / "book.md"
+    opening = "A red fox. Go. And so it stops. Be still."
+    source.write_text(f"## One\n\n{opening}\n\n## Two\n\nNow we can rest.")
+    store = ManuscriptStore(tmp_path, source, language="en", project_config={"short_sentence_max": 2})
+    report = literary_traces(store, sha256(source.read_bytes()).hexdigest())
+    first, second = report["chapters"]
+    assert report["short_sentence_max"] == 2
+    assert (first["sentences"], first["sentence_words"], first["short_sentences"]) == (4, 10, 2)
+    assert (second["sentences"], second["sentence_words"], second["short_sentences"]) == (1, 4, 0)
+    assert len(first["examples"]["asl"]) == 3
+    assert [(p, opening[a:b], words) for p, a, b, words in first["examples"]["short"]] == [
+        (0, "Go.", 1), (0, "Be still.", 2)
+    ]
+    assert not second["examples"]["short"]
+    assert opening not in str(report["chapters"])
+
+
 def test_revision_uses_real_retained_bytes(store):
     snapshot = store.open()
     saved = store.save(store.document, snapshot["revision"], "a" * 32, TEXT + "\nNoch ein Satz.\n")

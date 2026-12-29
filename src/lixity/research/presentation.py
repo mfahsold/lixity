@@ -115,6 +115,17 @@ def term_ambiguity_summary(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _review_chapter(link: dict[str, Any]) -> str:
+    """Show the saved heading alongside the current chapter only when context changed."""
+    number = link.get("resolved_chapter_num")
+    if number is None:
+        return "-"
+    current = f"{number}: {link.get('resolved_chapter_title') or ''}"
+    if "chapter_changed" in link.get("flags", ()):
+        return f"{link['anchor']['chapter_title']} → {current}"
+    return current
+
+
 def manuscript_report(
     command: str, result: dict[str, Any], *, table: bool, review_summary: bool = False,
 ) -> str:
@@ -222,9 +233,7 @@ def manuscript_report(
                          ", ".join(link.get("flags") or []) or "-",
                          link.get("claim_title") or link.get("claim_id", "-"), anchor.get("quote", "")])
             if command == "review-manuscript":
-                number = link.get("resolved_chapter_num")
-                chapter = f"{number}: {link.get('resolved_chapter_title') or ''}" if number is not None else "-"
-                rows[-1].insert(3, chapter)
+                rows[-1].insert(3, _review_chapter(link))
     lines = [_safe(heading, markdown=False), ""]
     cells = [[_safe(getattr(value, "value", value), markdown=False) for value in row] for row in rows]
     if table:

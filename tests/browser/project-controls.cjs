@@ -125,10 +125,15 @@ from contextlib import ExitStack
 from pathlib import Path
 from threading import Event
 from tests.support import LoopbackServer, make_handler
-from tests.test_manuscript_import import _create_synthetic_docx_bytes
+from tests.test_manuscript_import import _create_synthetic_docx_bytes, _word_body
 root = Path(sys.argv[1])
 docx = root / 'preview.docx'
 docx.write_bytes(_create_synthetic_docx_bytes())
+(root / 'revision.docx').write_bytes(_word_body(
+    '<w:p><w:r><w:t>Ich komme</w:t></w:r><w:ins><w:r><w:t> nicht</w:t></w:r></w:ins>'
+    '<w:r><w:t>.</w:t></w:r></w:p><w:p><w:r><w:t>Ich bleibe</w:t><w:br/><w:t>heute hier.</w:t></w:r></w:p>'
+))
+(root / 'unsupported.docx').write_bytes(_word_body('<w:altChunk/>'))
 manuscript = root / 'preview.md'
 manuscript.write_text('## Synthetic chapter\\n\\nMira walked down to the harbour.\\n', encoding='utf-8')
 with ExitStack() as running:
@@ -168,6 +173,44 @@ with ExitStack() as running:
         assert.equal(await page.locator('#import-fpc-loss').evaluate(el => el.scrollWidth <= el.clientWidth), true);
         assert.deepEqual(fs.readFileSync(server.fixture.manuscript), before, 'Preview changes no existing manuscript');
         assert.deepEqual(fs.readFileSync(server.fixture.file), originalDocx, 'Preview preserves the Word source');
+        const file = page.locator('#import-file-input');
+        const submit = page.locator('#btn-submit-import-project');
+        const choice = page.locator('#import-docx-choice');
+        const text = page.locator('#import-docx-text textarea');
+        const source = path.join(screenshotDir, 'revision.docx');
+        const bytes = fs.readFileSync(source);
+        await file.setInputFiles(source);
+        await choice.waitFor({state:'visible'});
+        assert.ok(await submit.isDisabled());
+        assert.equal(await choice.locator('input:checked').count(), 0);
+        assert.equal(await choice.locator('legend').innerText(), labels.import_docx_choice);
+        assert.ok(await choice.evaluate(el => el.scrollWidth <= el.clientWidth));
+        await choice.locator('[value=original]').check();
+        await text.waitFor({state:'visible'});
+        assert.equal(await text.inputValue(), 'Ich komme.\n\nIch bleibe\nheute hier.\n');
+        assert.equal(await notes.innerText(), labels.import_loss_original);
+        await choice.locator('[value=final]').check();
+        await page.waitForFunction(() => document.querySelector('#import-docx-text textarea').value.includes('nicht.'));
+        const selected = await text.inputValue();
+        assert.equal(selected, 'Ich komme nicht.\n\nIch bleibe\nheute hier.\n');
+        assert.equal(await notes.innerText(), labels.import_loss_final);
+        assert.ok(await submit.isEnabled());
+        if (language === 'de' && width === 320) {
+          const target = path.join(screenshotDir, 'checked-word-import');
+          await page.locator('#import-proj-path').fill(target);
+          const creation = page.waitForResponse(r => r.url().endsWith('/api/project-create'));
+          await submit.click();
+          assert.equal((await creation).status(), 200);
+          assert.equal(fs.readFileSync(path.join(target,'manuscript.md'), 'utf8'), selected);
+        } else {
+          await file.setInputFiles(path.join(screenshotDir,'unsupported.docx'));
+          await page.waitForFunction(label => document.querySelector('#import-project-status').textContent === label,
+            labels.import_docx_unsupported);
+          assert.ok(await choice.isHidden());
+          assert.ok(await submit.isDisabled());
+          assert.equal(await page.evaluate(() => importedFileContent), '');
+        }
+        assert.deepEqual(fs.readFileSync(source), bytes);
       } finally {await page.close();}
     }
     console.log('Word import: actual native conversion notes, source locations, and unchanged sources in seven desktop/mobile locales');

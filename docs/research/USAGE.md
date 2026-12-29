@@ -406,7 +406,13 @@ in the review view, also when opened from a dossier's quotation count. The CLI
 `review-manuscript --format text` or `--format table` shows the same current
 chapter; JSON adds `resolved_chapter_num` and `resolved_chapter_title` to each
 review row. These fields describe the uniquely located current passage.
-Existing anchors do not store the original chapter heading. If a changed file
+New anchors retain the heading at confirmation. If the heading changes,
+**Review** shows both headings and asks whether the link still applies.
+Choose **Confirm link in this chapter** after reading the passage.
+Renumbering alone does not reopen a link. Identically titled chapters cannot
+be distinguished by this check. Older anchors have no saved heading. Use
+**Save current chapter title** to confirm a baseline for future review.
+If a changed file
 contains identical copies of the entire paragraph, the original line alone
 cannot choose between them. Ambiguous, missing or changed quotations have
 null chapter fields. Refreshing this view does not write dossier
@@ -872,6 +878,8 @@ The CLI uses `--dossier-id DOSSIER_ID` for the same project setting.
 Use **Anchor existing dossier quotes** in a dossier to compare its Markdown
 blockquotes and typographically quoted text with the open manuscript edition.
 The list shows exact single-paragraph candidates and their line context.
+The range and total cover the full scan. Navigate in pages of 40 quotes
+and reveal more occurrences of the same quote as needed.
 Choose a match and an existing claim from the same dossier, then confirm
 retention in the manuscript-link dialog. The scan does not change dossier
 text or create links. Supporting source links are counted separately from
@@ -879,12 +887,17 @@ manuscript links, against the displayed claim revision.
 
 In the term manager, use **Preview changes** before saving. The added, removed
 and retained lists compare the saved and draft profiles against the same
-manuscript snapshot. Use **Exclude match** to omit a single span. Save the
-profile to keep the exclusion, or choose **Restore match** to remove it. An
-exclusion applies only at the recorded manuscript path, line and span when the
-paragraph fingerprint matches. When changes move or edit that paragraph, review
-the match again. The profile stores the fingerprint and position without the
-quoted words.
+manuscript snapshot. Each match is highlighted in its sentence, with up to 160
+characters on each side. Use **Exclude match** for one occurrence, then save the
+profile. **Restore match** brings it back.
+
+An exclusion follows a unique, unchanged paragraph when earlier lines move.
+It stays with the same manuscript path and exact span. If the paragraph changes
+or has several possible matches, the affected hits remain visible. Check
+**Review exclusions** in the term manager, remove the old exclusion and
+select the intended match in the preview. For identical paragraphs, the
+original line identifies the chosen copy only in the confirmed manuscript
+revision. Project settings retain positions and fingerprints without quoted text.
 
 In the workspace, add chapter-specific variants one at a time. Each variant
 has its own wording, chapter list and note. Open the chapter picker to select

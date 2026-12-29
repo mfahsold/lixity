@@ -1604,6 +1604,9 @@
       linkBtn.title = uiLabel("manuscript_link_hint");
       fragment.appendChild(linkBtn);
     }
+    if (window.LixityAuthorApproval && savedRange && Array.from(savedRange.toString()).length <= 10000) {
+      fragment.appendChild(actionButton("approve", "trace_approval", !compact));
+    }
     if (panel.dataset.markers === "1") {
       (compact ? ["pruefen"] : ["pruefen", "sachcheck", "todo", "achtung"]).forEach(function(kind) {
         var marker = panel.querySelector('[data-marker-kind="' + kind + '"]');
@@ -1671,6 +1674,9 @@
       }));
     } else if (action === "link") {
       linkPassage(panel, range);
+    } else if (action === "approve" && range) {
+      selectPassageRange(range);
+      window.LixityAuthorApproval.open(panel, returnTarget);
     } else if (action === "companion") {
       requestTool("dossier", panel, returnTarget);
       var close = document.getElementById("workspace-reader-close");

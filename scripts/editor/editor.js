@@ -1,4 +1,4 @@
-import {EditorState} from '@codemirror/state';
+import {EditorState, Transaction} from '@codemirror/state';
 import {drawSelection, EditorView, keymap} from '@codemirror/view';
 import {defaultKeymap, history, historyKeymap, isolateHistory, undo, redo} from '@codemirror/commands';
 import {markdown} from '@codemirror/lang-markdown';
@@ -221,6 +221,10 @@ export function mount(parent, text, onChange, language, label, onFormattingChang
       return true;
     },
     replace: text => view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: text}}),
+    // Map the local selection and undo history through other participants' changes.
+    receive: changes => view.dispatch({changes, annotations: [
+      Transaction.addToHistory.of(false), Transaction.remote.of(true),
+    ]}),
     line: line => {const pos = view.state.doc.line(Math.min(Math.max(1, line), view.state.doc.lines)).from;
       view.dispatch({selection: {anchor: pos}, effects: EditorView.scrollIntoView(pos, {y: 'center'})});},
     revealSelection: () => view.dispatch({effects: EditorView.scrollIntoView(view.state.selection.main, {y: 'nearest'})}),

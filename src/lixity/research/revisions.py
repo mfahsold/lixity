@@ -809,6 +809,7 @@ def _batch_anchor_from_text(
             raise ResearchError(
                 "Selection does not match one current displayed manuscript paragraph"
             )
+        updated_anchor = updated_anchor.model_copy(update={"chapter_title": matches[0].chapter_title})
         if _anchor_matches_without_repin(previous.anchor, updated_anchor, explicit_selection=paragraphs):
             return previous.anchor
         return updated_anchor
