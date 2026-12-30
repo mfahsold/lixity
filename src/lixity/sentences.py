@@ -6,6 +6,7 @@ whitespace, but protects
 
 - common abbreviations (titles, ``z.B.``, ``e.g.``, ``usw.`` …) per language,
 - periods between digits (``1.000,50``, ``3.14``, ``8.30``),
+- German ordinal ranges with a lowercase connector (``2. bis 4. Mai``),
 - single-letter initials (``J. R. R. Tolkien``),
 
 and keeps closing quotation/bracket marks with the sentence they close
@@ -22,6 +23,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from unicodedata import category
+
+from .quotation import closes_after_elision, is_apostrophe
 
 # Universal abbreviations (titles, Latin loans, common English forms).
 _ABBREVIATIONS_UNIVERSAL = frozenset(
@@ -112,6 +115,14 @@ _ABBR_RE = re.compile(
 )
 # Period between digits: 1.000 / 3.14 / 8.30
 _DIGIT_PERIOD_RE = re.compile(r"(?<=\d)\.(?=\d)")
+# In "vom 2. bis 4." the first stop is internal. Keep the second as a
+# possible sentence end unless a listed calendar unit or chapter follows.
+_HSPACE = r"[ \t\u00a0\u202f]"
+_DE_ORDINAL_RANGE = re.compile(
+    rf"(?<![\w.,])[0-9]{{1,3}}\.{_HSPACE}+bis{_HSPACE}+[0-9]{{1,3}}(?=\.(?![\w.]))"
+    rf"(?:\.(?={_HSPACE}+(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|"
+    r"Tag(?:e|en)?|Wochen?|Monat(?:e|en)?|Jahr(?:hundert)?(?:e|en)?|Kapiteln?)\b))?"
+)
 # Single-letter initial followed by space and another capital: "J. R. R. Tolkien", "É. Zola"
 _UPPER_ALPHA = r"A-ZÀ-ÖØ-Þ"
 _INITIAL_RE = re.compile(rf"(?<!\w)([{_UPPER_ALPHA}])\.(?=\s+[{_UPPER_ALPHA}])")
@@ -131,6 +142,8 @@ def _protect(text: str, language_key: str) -> str:
     if "." not in text:
         return text
     abbreviations = _ABBREVIATIONS.get(language_key, _ABBREVIATIONS_UNIVERSAL)
+    if language_key == "de" and "bis" in text:
+        text = _DE_ORDINAL_RANGE.sub(lambda m: m.group().replace(".", _MASK), text)
     text = _DIGIT_PERIOD_RE.sub(_MASK, text)
 
     def _spaced_abbr(match: re.Match[str]) -> str:
@@ -151,26 +164,22 @@ def _protect(text: str, language_key: str) -> str:
     return _ABBR_RE.sub(_abbr, text)
 
 
-def _matched_closer_positions(text: str) -> set[int]:
+def _matched_closer_positions(text: str, language_key: str) -> set[int]:
     """Find paired closers without treating a new quotation as a closing mark."""
-    stack: list[str] = []
+    stack: list[int] = []
     closers: set[int] = set()
     previous = 0
     has_newline = "\n" in text
-    n = len(text)
     for match in _PAIR_MARK_RE.finditer(text):
         index, mark = match.start(), match.group()
         if has_newline and _BLOCK_BOUNDARY_RE.search(text, previous, index):
             stack.clear()
         previous = index + 1
-        # An apostrophe within a word is not a quotation delimiter. Combining
-        # marks count as word continuations for callers supplying raw NFD.
-        if mark in "'’" and 0 < index < n - 1 and all(
-            char.isalnum() or category(char).startswith("M")
-            for char in (text[index - 1], text[index + 1])
-        ):
+        if is_apostrophe(text, index, language_key):
             continue
-        if stack and mark in stack[-1]:
+        if language_key == "en" and len(stack) >= 2 and closes_after_elision(text, stack[-2], stack[-1], index):
+            stack.pop()
+        if stack and mark in _QUOTE_PAIRS[text[stack[-1]]]:
             stack.pop()
             closers.add(index)
         elif mark in _QUOTE_PAIRS:
@@ -180,13 +189,13 @@ def _matched_closer_positions(text: str) -> set[int]:
                 text[index - 1].isalnum() or category(text[index - 1]).startswith("M")
             ):
                 continue
-            stack.append(_QUOTE_PAIRS[mark])
+            stack.append(index)
     return closers
 
 
-def _sentence_spans(protected: str) -> list[tuple[int, int]]:
+def _sentence_spans(protected: str, language_key: str) -> list[tuple[int, int]]:
     spans: list[tuple[int, int]] = []
-    matched_closers = _matched_closer_positions(protected)
+    matched_closers = _matched_closer_positions(protected, language_key)
     start = 0
     for boundary in _SPLIT_RE.finditer(protected):
         end = boundary.start() + len(boundary.group(1))
@@ -237,12 +246,12 @@ def split_sentence_spans(text: str, language_key: str = "generic") -> list[tuple
     """Exact codepoint ranges from the shared abbreviation-aware splitter."""
     memo = _sentence_cache.get()
     if memo is None or len(text) > 4096:
-        return _sentence_spans(_protect(text, language_key))
+        return _sentence_spans(_protect(text, language_key), language_key)
     key = (language_key, text)
     cached = memo.get(key)
     if cached is not None:
         return list(cached)
-    spans = _sentence_spans(_protect(text, language_key))
+    spans = _sentence_spans(_protect(text, language_key), language_key)
     if len(memo) < 8192:
         memo[key] = tuple(spans)
     return spans
@@ -250,9 +259,7 @@ def split_sentence_spans(text: str, language_key: str = "generic") -> list[tuple
 
 def split_sentences(text: str, language_key: str = "generic") -> list[str]:
     """Splits prose into sentences (deterministic, abbreviation-aware)."""
-    protected = _protect(text, language_key)
-    return [protected[start:end].replace(_MASK, ".")
-            for start, end in _sentence_spans(protected)]
+    return [text[start:end] for start, end in split_sentence_spans(text, language_key)]
 
 
 def split_prose_sentence_spans(text: str, language_key: str = "generic") -> list[tuple[int, int]]:

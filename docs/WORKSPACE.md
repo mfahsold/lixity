@@ -399,8 +399,27 @@ automatically marks a separate review task as complete.
 
 Open **Rhythm → Chapter ranges** in the comparison selector. Choose two
 non-overlapping ranges, for example chapters 1–5 and 6–20. Compare the
-average sentence length and percentage of short sentences. Each range uses
-all its counted sentences and offers up to three examples to read in context.
+average sentence length and percentage of short sentences. Start with
+**All sentences**, then choose a group under **Recognized quotations**.
+You can read sentences inside or outside quotations, sentences crossing
+a boundary, and sentences with an unclear boundary. An unmarked thought
+or a line of speech can also appear outside recognized quotations.
+
+If you [declared viewpoints](USAGE.md#character-profiles) or
+[assigned registers](USAGE.md#set-chapter-registers), narrow both ranges
+to comparable chapters. For example, if Alex has chapters 1, 3, 7 and 9,
+selecting Alex compares 1 and 3 with 7 and 9 in the ranges above.
+If Alex shares some chapters, **Only Alex** excludes them and **Includes
+Alex** includes them, as in the chapter matrix. **Multiple viewpoints**
+groups all shared chapters. Check
+the chapter numbers on both sides, especially after reordering the draft.
+If a chapter assignment goes stale, Lixity identifies the unavailable
+filter. Correct its chapter assignments and reopen the manuscript.
+If a side has no matching sentences, widen the selection.
+
+The totals and up to three examples per range follow your selection.
+Changing a filter uses the loaded report and leaves project settings,
+saved decisions and the whole-book style reference intact.
 The examples illustrate the measure. They cannot establish a change of voice.
 
 Try **Possible fragments**, **Self-correction cues** and **Explanation cues**
@@ -409,7 +428,32 @@ and English, expand **Expressions checked** to see the forms behind each
 contextual rule. “The last train.” can appear as a possible fragment.
 “Wait.” is excluded along with other single words. Open a highlighted
 passage on each side and decide whether the difference matters.
+For German and English with default quotation settings, choose
+**Possible unmarked speech** to find examples like “Stay, she said.”
+The highlight identifies the possible speech tag. Check the surrounding
+passage before deciding whether anyone speaks. The percentage counts
+sentences with a clue, including possible false matches.
 See [the sampling method](METHODS.md#comparing-two-chapter-ranges).
+
+For a sequence like “I wanted to go. No, I had to go.” the example can
+show the earlier sentence above the marked restart. Only the marked
+sentence counts. Read both sentences before deciding who is speaking.
+
+**Rhythm → Blind review** opens a local rating sheet. Use a short code
+and your own blank JSON file. For each passage answer the question shown,
+or choose **Ambiguous** when two readings are plausible and **Too little
+context** when the passage cannot settle the question. You can mark the
+relevant words and leave a note. **Export sheet** saves a copy that you
+can reopen with your code. Check the saved file before closing.
+
+Give each reader a separately shuffled sheet with the same passages.
+Once everyone has finished, choose **Compare rating sheets** and select
+two to six completed files. The comparison separates agreement, disagreement
+and uncertain answers. An absent agreement coefficient means it could
+not be calculated. Reader codes distinguish the files. They provide no
+access control. Keep the files private, including notes and marked text.
+The [review protocol](https://github.com/mfahsold/lixity/blob/main/tests/fixtures/voice_cues/README.md)
+explains how to prepare a set and compare ratings with engine results.
 
 The [development workspace](USAGE.md#literary-traces-in-the-local-workspace)
 lets you compare sampled motifs and closing echoes, explore variable phrases,
@@ -1275,6 +1319,21 @@ the underlying coverage and scores have not changed.
 
 ## Settings and interpretation
 
+Select a word in the manuscript and choose **Add to word bank**. Check
+the entry in **Project → Settings → Word bank** and choose **Apply**.
+You can edit or remove forms there. Enter each spelling on a separate line
+for the current language, including any plurals or other inflections.
+For example, approving *Starfell* leaves *starfell* and *Starfell-West*
+open for review. The word still counts in repetitions and frequency lists.
+
+Use **Save word list (.txt)** for a copy or **Open LanguageTool report**
+to review an existing JSON check file up to 4 MiB. Lixity groups exact
+spelling matches under **Approved words** and keeps grammar alerts under
+**Review**. The report shows its own passages, which may differ from
+your latest draft. This action runs no external checker, sends no request
+to LanguageTool and changes neither your manuscript nor system dictionaries.
+See [Project word bank](USAGE.md#project-word-bank).
+
 In **Project → Settings → Analysis**, expand **Adjust highlights** to inspect controls
 and explanations. **Apply** submits changes; restoring defaults only changes
 the form. Choose a review profile to fill in the thresholds, then adjust any
@@ -1552,7 +1611,9 @@ publication and register settings persist in the selected root. Language and
 thresholds are session-only unless you select **Save analysis defaults for
 this project**. Export and research revision saves are separate actions.
 **Genre profile** orients the pacing panel with descriptive ranges for one
-fiction category. **Excerpts** sets the defaults for the excerpt dialog, the
+fiction category. Its short-sentence reference always uses up to six
+words. Your own short-sentence limit applies to the chapter and range
+measurements. **Excerpts** sets the defaults for the excerpt dialog, the
 CLI and the API. Both are written to the selected project root when you apply
 them.
 

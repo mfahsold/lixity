@@ -46,6 +46,7 @@ from ..research import api as research_api
 from ..research.repository import Repository, ResearchError
 from ..speech_direction import VoiceProfileInUse, check_profile_removals
 from ..speech_profiles import requires_audio_migration
+from ..word_bank import parse_word_bank, review_word_bank
 from ..workspace import (
     AmbiguousManuscriptError,
     ConfiguredManuscriptMissingError,
@@ -364,6 +365,42 @@ class ProjectRoutesMixin(ResponseMixin):
             prepared.commit()
         return True
 
+    @staticmethod
+    def _apply_language_lists(root: Path | None, changes: dict[str, Any], payload: dict[str, Any]) -> None:
+        """Merge edited languages with the other editions in this root only."""
+        if "word_bank" not in changes and "starter_preset" not in payload:
+            return
+        if root is None:
+            raise ValueError("Language lists require a selected project")
+        saved = read_explicit_project_config(root, maximum_bytes=MAX_CONFIG_BYTES)
+        if "word_bank" in changes:
+            changes["word_bank"] = {
+                **parse_word_bank(saved.get("word_bank", {})), **parse_word_bank(changes["word_bank"]),
+            }
+        if "starter_preset" in payload:
+            changes[CUE_PATTERNS_BY_LANGUAGE] = apply_starter_preset(saved, payload["starter_preset"])
+
+    def _handle_word_bank_review(self, payload: dict[str, Any]) -> None:
+        """Review a local check file against the selected project's saved spellings."""
+        with self._workspace_lock:
+            root = self.get_author_project_root()
+            try:
+                if root is None:
+                    raise ValueError("Select a project before reviewing spellings")
+                token = project_settings_token(root, self.source_input)
+                if not token or token != payload.get("project_token"):
+                    self._error("Reload the selected project", 409, error_code="stale-context")
+                    return
+                settings = read_explicit_project_config(root, maximum_bytes=MAX_CONFIG_BYTES)
+                result = review_word_bank(settings.get("word_bank", {}), payload.get("language", ""), payload.get("report"))
+                if project_settings_token(root, self.source_input) != token:
+                    self._error("Reload the selected project", 409, error_code="stale-context")
+                    return
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._error(str(exc))
+                return
+            self._json({"ok": True, **result})
+
     def _handle_settings(self, payload: dict[str, Any]) -> None:
         publication_save = "site_publications" in payload
         if publication_save:
@@ -396,12 +433,7 @@ class ProjectRoutesMixin(ResponseMixin):
             title = validate_project_title(payload["title"]) or None if "title" in payload else self.title
             title_custom = title is not None if "title" in payload else self.title_custom
             thresholds = replace(self.thresholds, **apply_config_to_thresholds(payload))
-            if "starter_preset" in payload:
-                if root is None:
-                    raise ValueError("Sentence starters require a project")
-                changes[CUE_PATTERNS_BY_LANGUAGE] = apply_starter_preset(
-                    read_explicit_project_config(root), payload["starter_preset"],
-                )
+            self._apply_language_lists(root, changes, payload)
             audio_profile_removal = self._audio_profile_removal(root, changes)
             active_edition = None
             if root is not None and self.source_input and (save_defaults or "title" in payload):
@@ -421,6 +453,8 @@ class ProjectRoutesMixin(ResponseMixin):
             if root is None:
                 changes.pop("title", None)
             prepared = prepare_project_settings(root, changes) if changes else None
+            if "word_bank" in changes and prepared and len(prepared.content) > MAX_CONFIG_BYTES:
+                raise ValueError("Word bank exceeds the project configuration size limit")
             if "project_token" in payload and project_settings_token(root, self.source_input) != current_token:
                 if publication_save:
                     self._log.warning("Publication profiles stage=save_rejected reason=context_changed")

@@ -126,3 +126,86 @@ def test_guard_is_rechecked_immediately_before_replacement(manuscript, tmp_path,
     assert destination.is_symlink()
     assert not list(tmp_path.glob("sync_tmp_*"))
     assert not capsys.readouterr().out
+
+
+def test_profile_pattern_preview_uses_actual_profiles_without_exposing_or_changing_text(tmp_path, capsys):
+    from lixity.language import get_language_profile
+
+    source = tmp_path / "draft.md"
+    source.write_text("## PrivateTitle\n\nMara has left. She has gone.\n\n"
+                      "## PrivateEnd\n\nMara came. She found him.\n", encoding="utf-8")
+    config = tmp_path / "lixity.toml"
+    config.write_text('manuscript = "draft.md"\nlanguage = "en"\n', encoding="utf-8")
+    before = {path: path.read_bytes() for path in tmp_path.iterdir()}
+    args = ["profile", "--project", str(tmp_path)]
+    assert main(args) == 0
+    current = json.loads(capsys.readouterr().out)
+    pattern = get_language_profile("en").praeteritum_regex
+    assert main([*args, "--preview-past-regex", pattern]) == 0
+    response = capsys.readouterr()
+    assert not response.err and not any(word in response.out for word in ("Mara", "Private", "draft.md", pattern))
+    result = json.loads(response.out)
+    assert result["meta"]["schema_version"] == "tense-pattern-preview/1"
+    assert result["meta"]["language"] == "en"
+    assert result["overrides"] == ["praeteritum_regex"]
+    assert result["current"]["method"] == "lexical"
+    assert result["proposed"]["method"] == "custom"
+    assert result["chapters"]["total"] == result["paragraphs"]["total"] == 2
+    assert result["paragraphs"]["by_field"]["present_hits"] > 0
+    assert {path: path.read_bytes() for path in tmp_path.iterdir()} == before
+
+    # Compare against an independently loaded configuration in this synthetic project.
+    config.write_text(config.read_text() + "[cue_patterns_by_language.en]\npraeteritum_regex = " +
+                      json.dumps(pattern) + "\n", encoding="utf-8")
+    assert main(args) == 0
+    proposed = json.loads(capsys.readouterr().out)
+    for name in ("chapters", "paragraphs"):
+        for field in ("present_hits", "past_hits", "dominant"):
+            expected = sum(a[field] != b[field] for a, b in zip(current[name], proposed[name], strict=True))
+            assert result[name]["by_field"][field] == expected
+        for field in ("present_hits", "past_hits"):
+            assert result["proposed"][field] == sum(row[field] for row in proposed[name])
+            assert result["current"][field] == sum(row[field] for row in current[name])
+
+
+def test_profile_pattern_preview_retains_unsupplied_pattern_and_allows_explicit_empty(tmp_path, capsys):
+    (tmp_path / "draft.md").write_text("## Unpublished\n\nOrange violet.\n", encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text(
+        'manuscript = "draft.md"\nlanguage = "de"\n[cue_patterns_by_language.de]\n'
+        'praesens_regex = "orange"\npraeteritum_regex = "violet"\n', encoding="utf-8",
+    )
+    args = ["profile", "--project", str(tmp_path), "--preview-present-regex", "", "--json"]
+    assert main(args) == 0
+    response = capsys.readouterr()
+    assert "orange" not in response.out.lower() and "violet" not in response.out.lower()
+    result = json.loads(response.out)
+    assert result["current"] == {"method": "custom", "present_hits": 1, "past_hits": 1, "flagged": 0}
+    assert result["proposed"] == {"method": "custom", "present_hits": 0, "past_hits": 1, "flagged": 0}
+    assert result["paragraphs"]["changed"] == result["chapters"]["changed"] == 1
+    assert main([*args, "--preview-past-regex", ""]) == 0
+    assert json.loads(capsys.readouterr().out)["proposed"]["past_hits"] == 0
+
+
+@pytest.mark.parametrize("extra", [["--layer", "asl"], ["--tense-model", "en_test"], ["--output", "lixity.toml"]])
+def test_pattern_preview_rejects_conflicting_options(manuscript, extra, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["profile", str(manuscript), "--preview-past-regex", "", *extra])
+    assert exc.value.code == 2
+    response = capsys.readouterr()
+    assert not response.out and "preview" in response.err
+
+
+@pytest.mark.parametrize(("config", "pattern", "reason"), [
+    ('language = "en"\ntense_model = "en_missing"', ".", "tense_model"),
+    ('language = "generic"', ".", "unavailable"),
+    ('language = "en"', "[sensitive", "regex"),
+])
+def test_failed_pattern_preview_withholds_private_data(tmp_path, capsys, config, pattern, reason):
+    source = tmp_path / "draft.md"
+    source.write_text("## Confidential\n\nPrivateSentence.\n", encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text(config + "\n", encoding="utf-8")
+    assert main(["profile", str(source), "--preview-past-regex", pattern]) == 1
+    output = capsys.readouterr()
+    assert not output.out
+    assert reason in output.err
+    assert not any(word in output.err for word in ("sensitive", "Confidential", "PrivateSentence", "Traceback"))

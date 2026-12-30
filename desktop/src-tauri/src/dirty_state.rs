@@ -16,6 +16,7 @@ pub(crate) struct QuitAttempt(Arc<()>);
 pub enum DirtySource {
     Editor,
     Research,
+    VoiceReview,
     UnsavedTake,
 }
 
@@ -23,18 +24,20 @@ pub enum DirtySource {
 pub struct WindowDirtyFlags {
     pub editor: bool,
     pub research: bool,
+    pub voice_review: bool,
     pub unsaved_take: bool,
 }
 
 impl WindowDirtyFlags {
     pub fn any(self) -> bool {
-        self.editor || self.research || self.unsaved_take
+        self.editor || self.research || self.voice_review || self.unsaved_take
     }
 
     fn set(&mut self, source: DirtySource, dirty: bool) {
         match source {
             DirtySource::Editor => self.editor = dirty,
             DirtySource::Research => self.research = dirty,
+            DirtySource::VoiceReview => self.voice_review = dirty,
             DirtySource::UnsavedTake => self.unsaved_take = dirty,
         }
     }
@@ -331,12 +334,14 @@ mod tests {
         let reg = DirtyRegistry::default();
         reg.set_dirty("main", DirtySource::Editor, true);
         reg.set_dirty("main", DirtySource::Research, true);
+        reg.set_dirty("main", DirtySource::VoiceReview, true);
         reg.set_dirty("main", DirtySource::UnsavedTake, true);
         assert_eq!(
             reg.window_dirty_flags("main"),
             WindowDirtyFlags {
                 editor: true,
                 research: true,
+                voice_review: true,
                 unsaved_take: true,
             }
         );
@@ -348,13 +353,18 @@ mod tests {
             WindowDirtyFlags {
                 editor: false,
                 research: true,
+                voice_review: true,
                 unsaved_take: true,
             }
         );
 
         reg.set_dirty("main", DirtySource::Research, false);
+        reg.set_dirty("main", DirtySource::UnsavedTake, false);
         assert!(reg.is_window_dirty("main"));
         assert!(reg.any_dirty());
+        reg.set_dirty("main", DirtySource::VoiceReview, false);
+        assert!(!reg.any_dirty());
+        reg.set_dirty("main", DirtySource::VoiceReview, true);
 
         reg.clear_window_dirty("main");
         assert!(!reg.is_window_dirty("main"));

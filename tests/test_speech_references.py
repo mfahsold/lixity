@@ -442,6 +442,10 @@ def test_reference_set_rejects_malformed_probe_and_hash_mismatch(tmp_path):
     with pytest.raises(ValueError, match="Malformed voice probe"):
         _save_set(tmp_path, parts, probe=probe)
     probe = _probe()
+    probe["method_version"] = "lixity-voice-probe-method/999"
+    with pytest.raises(ValueError, match="Unsupported voice probe method"):
+        _save_set(tmp_path, parts, probe=probe)
+    probe = _probe()
     probe["schema_version"] = "lixity-voice-probe-script/0"
     with pytest.raises(ValueError, match=r"Unsupported|mismatched"):
         _save_set(tmp_path, parts, probe=probe)

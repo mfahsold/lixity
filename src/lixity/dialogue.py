@@ -14,7 +14,7 @@ from __future__ import annotations
 import itertools
 import math
 import re
-from bisect import bisect_left, bisect_right
+from bisect import bisect_left
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -22,6 +22,9 @@ from functools import partial
 from statistics import median
 from typing import Any
 
+from .dialogue_tags import AttributionWindow, attribution_windows, overlaps_any
+from .dialogue_tags import dialogue_tag_pattern as dialogue_tag_pattern
+from .dialogue_tags import find_dialogue_tag_spans as find_dialogue_tag_spans
 from .language import (
     ResolvedLanguage,
     compile_word_pattern,
@@ -51,51 +54,6 @@ DIALOGUE_PARAGRAPH_SHARE = DEFAULT_DIALOGUE_PARAGRAPH_SHARE
 # Shared length thresholds in counted words per recognized quoted span.
 SHORT_TURN_MAX_WORDS = DEFAULT_SHORT_TURN_MAX_WORDS
 LONG_TURN_MIN_WORDS = DEFAULT_LONG_TURN_MIN_WORDS
-
-# Curated speech-attribution verbs per language for dialogue-tag density heuristics.
-_DIALOGUE_TAG_VERBS: dict[str, str] = {
-    "en": (
-        r"\b(?:said|says|asked|asks|replied|replies|answered|answers|whispered|whispers|"
-        r"murmured|murmurs|muttered|mutters|shouted|shouts|yelled|yells|called|calls|"
-        r"cried|cries|laughed|laughs|sighed|sighs|snapped|snaps|added|adds|"
-        r"continued|continues|explained|explains|insisted|insists|noted|notes|"
-        r"told|tells|demanded|demands|groaned|groans|breathed|breathes)\b"
-    ),
-    "de": (
-        r"\b(?:sagte|sagten|sagt|fragte|fragten|fragt|antwortete|antworteten|antwortet|"
-        r"flüsterte|flüsterten|flüstert|murmelte|murmelten|murmelt|rief|riefen|ruft|"
-        r"schrie|schrien|schreit|entgegnete|entgegneten|erwiderte|erwiderten|"
-        r"meinte|meinten|lachte|lachten|seufzte|seufzten|brummte|brummten|"
-        r"zischte|zischten|fügte|fuhr|knurrte|hauchte|stöhnte)\b"
-    ),
-    "fr": (
-        r"\b(?:dit|dirent|demanda|demandèrent|répondit|répondirent|murmura|murmurèrent|"
-        r"chuchota|chuchotèrent|cria|crièrent|lança|lancèrent|ajouta|ajoutèrent|"
-        r"reprit|souffla|soupira|grommela)\b"
-    ),
-    "es": (
-        r"\b(?:dijo|dijeron|preguntó|preguntaron|respondió|respondieron|contestó|contestaron|"
-        r"susurró|susurraron|murmuró|murmuraron|gritó|gritaron|añadió|añadieron|"
-        r"exclamó|exclamaron|replicó|replicaron|musitó|suspiró)\b"
-    ),
-    "it": (
-        r"\b(?:disse|dissero|chiese|chiesero|rispose|risposero|sussurrò|sussurrarono|"
-        r"mormorò|mormorarono|gridò|gridarono|aggiunse|aggiunsero|replicò|esclamò|sospirò)\b"
-    ),
-    "pt": (
-        r"\b(?:disse|disseram|perguntou|perguntaram|respondeu|responderam|sussurrou|"
-        r"murmurou|gritou|gritaram|acrescentou|acrescentaram|exclamou|replicou|suspirou)\b"
-    ),
-    "nl": (
-        r"\b(?:zei|zeiden|zegt|vroeg|vroegen|vraagt|antwoordde|antwoordden|fluisterde|"
-        r"fluisterden|mompelde|mompelden|riep|riepen|schreeuwde|voegde|zuchtte)\b"
-    ),
-}
-
-_DIALOGUE_TAG_PATTERNS: dict[str, re.Pattern[str]] = {
-    lang: re.compile(pattern, re.IGNORECASE | re.UNICODE)
-    for lang, pattern in _DIALOGUE_TAG_VERBS.items()
-}
 
 _MANNER_ADVERB_REGEXES: dict[str, str] = {
     "en": r"\b[a-z]{3,}ly\b",
@@ -139,11 +97,6 @@ _NON_MANNER_ADVERBS: dict[str, frozenset[str]] = {
     "it": frozenset({"solamente", "veramente", "finalmente", "mente"}),
     "pt": frozenset({"somente", "realmente", "finalmente", "mente"}),
 }
-
-
-def dialogue_tag_pattern(language_key: str) -> re.Pattern[str] | None:
-    """Return the compiled speech-attribution verb pattern for a language, if any."""
-    return _DIALOGUE_TAG_PATTERNS.get(language_key)
 
 
 MIN_CHARACTER_VOICE_TURNS = 3
@@ -218,7 +171,7 @@ def find_indirect_speech_spans(
     for pattern in patterns:
         for match in pattern.finditer(clean):
             start, end = match.span()
-            if end > start and clean.find("\n\n", start, end) < 0 and not _overlaps_any(start, end, quoted_spans):
+            if end > start and clean.find("\n\n", start, end) < 0 and not overlaps_any(start, end, quoted_spans):
                 candidates.append((start, end))
     candidates.sort()
     deduped: list[tuple[int, int]] = []
@@ -407,64 +360,6 @@ class DialogueReport(_DialogueDetails, _CorpusCounts):
         }
 
 
-def _tag_window_start(clean: str, start: int, ends: Sequence[int]) -> int:
-    left = max(0, start - 50)
-    boundary = clean.rfind("\n\n", max(0, left - 1), start)
-    if boundary >= 0:
-        left = boundary + 2
-    previous = bisect_right(ends, start) - 1
-    if previous >= 0:
-        left = max(left, ends[previous])
-    for sep in (".", "!", "?"):
-        left = max(left, clean.rfind(sep, left, start) + 1)
-    return left
-
-
-def _tag_window_end(clean: str, end: int, starts: Sequence[int]) -> int:
-    right = min(len(clean), end + 60)
-    boundary = clean.find("\n\n", end, right + 1)
-    if boundary >= 0:
-        right = boundary
-    following = bisect_left(starts, end)
-    if following < len(starts):
-        right = min(right, starts[following])
-    for sep in (".", "!", "?"):
-        pos = clean.find(sep, end, right)
-        if pos >= 0:
-            right = pos
-    return right
-
-
-def find_dialogue_tag_spans(
-    clean: str,
-    quoted_spans: Sequence[tuple[int, int]],
-    tag_re: re.Pattern[str] | None,
-    *,
-    unclear_spans: Sequence[tuple[int, int]] = (),
-) -> list[tuple[int, int]]:
-    """Find unique speech tags near resolved quotes and outside uncertain ranges."""
-    if tag_re is None or not quoted_spans:
-        return []
-    # Custom quote patterns can overlap, so ends need their own ordering.
-    starts = sorted(start for start, _ in quoted_spans)
-    ends = sorted(end for _, end in quoted_spans)
-    seen_spans: set[tuple[int, int]] = set()
-    for start, end in quoted_spans:
-        after_end = _tag_window_end(clean, end, starts)
-        match = tag_re.search(clean, end, after_end) if end < after_end else None
-        if match is None:
-            before_start = _tag_window_start(clean, start, ends)
-            if before_start < start:
-                match = tag_re.search(clean, before_start, start)
-        if match is not None:
-            seen_spans.add(match.span())
-    return sorted((start, end) for start, end in seen_spans if not _overlaps_any(start, end, unclear_spans))
-
-
-def _overlaps_any(start: int, end: int, spans: Sequence[tuple[int, int]]) -> bool:
-    return any(start < q_end and end > q_start for q_start, q_end in spans)
-
-
 def _count_adverbial_tags(
     clean: str,
     tag_spans: Sequence[tuple[int, int]],
@@ -501,7 +396,7 @@ def _count_adverbial_tags(
         for match in adverb_re.finditer(clean, win_start, win_end):
             if match.group(0).lower() in exclusions:
                 continue
-            if _overlaps_any(match.start(), match.end(), quoted_spans):
+            if overlaps_any(match.start(), match.end(), quoted_spans):
                 continue
             count += 1
             break
@@ -678,10 +573,7 @@ def _turn_stats(
         region = clean[start:end]
         quotation = projection.slice_analysis(start, end)
         region_spans = quotation.quote_ranges
-        tag_spans = find_dialogue_tag_spans(
-            region, region_spans, _DIALOGUE_TAG_PATTERNS.get(language.key),
-            unclear_spans=quotation.unclear,
-        )
+        tag_spans = projection.tags_between(start, end)
         dialogue_tags += len(tag_spans)
         adverbial_tags += _count_adverbial_tags(region, tag_spans, region_spans, language.key)
         excluded = merge_quotation_spans((*region_spans, *quotation.unclear))
@@ -711,7 +603,7 @@ def _turn_details(stats: _TurnStats, config: CorpusConfig, language: str) -> _Di
     short = sum(1 for w in stats.turn_word_counts if 1 <= w <= config.short_turn_max_words)
     dialogue_asl = stats.dialogue_words / stats.dialogue_sentences if stats.dialogue_sentences else 0.0
     narration_asl = stats.narration_words / stats.narration_sentences if stats.narration_sentences else 0.0
-    tags = language in _DIALOGUE_TAG_PATTERNS
+    tags = dialogue_tag_pattern(language) is not None
     adverbial = tags and language in _MANNER_ADVERB_PATTERNS
     indirect = indirect_speech_available(language)
     return _DialogueDetails(
@@ -832,61 +724,54 @@ def dialogue_report(
     )
 
 
+def _name_pattern(name: str, *, case_sensitive: bool = False) -> re.Pattern[str]:
+    """Whole-word pattern for one name or alias group (case-insensitive by default)."""
+    flags = re.UNICODE if case_sensitive else re.IGNORECASE | re.UNICODE
+    return re.compile(rf"(?<!\w)(?:{name})(?!\w)", flags)
+
+
 def _compile_character_patterns(
     names: Mapping[str, str] | Sequence[str],
     *,
     case_sensitive: bool = False,
 ) -> dict[str, list[re.Pattern[str]]]:
     patterns: dict[str, list[re.Pattern[str]]] = {}
-    flags = re.UNICODE if case_sensitive else re.IGNORECASE | re.UNICODE
     entries = names.items() if isinstance(names, Mapping) else ((name, name) for name in names)
     for pattern, label in entries:
-        compiled = re.compile(rf"(?<!\w)(?:{pattern})(?!\w)", flags)
-        patterns.setdefault(label, []).append(compiled)
+        patterns.setdefault(label, []).append(_name_pattern(pattern, case_sensitive=case_sensitive))
     return patterns
 
 
 def _attribute_turn_speaker(
     clean: str,
-    span: tuple[int, int],
-    prev_end: int,
-    next_start: int,
+    window: AttributionWindow,
     patterns: Mapping[str, Sequence[re.Pattern[str]]],
+    unclear: Sequence[tuple[int, int]],
 ) -> str | None:
-    """Return the unique configured character in the adjacent attribution window, if any."""
-    start, end = span
-    para_start = clean.rfind("\n\n", 0, start)
-    para_start = 0 if para_start < 0 else para_start + 2
-    para_end = clean.find("\n\n", end)
-    if para_end < 0:
-        para_end = len(clean)
-
-    post_lo = end
-    post_hi = min(para_end, next_start, end + 60)
-    if post_lo < post_hi:
-        post_win = clean[post_lo:post_hi]
-        post_hits = [
-            label
-            for label, pats in patterns.items()
-            if any(pat.search(post_win) for pat in pats)
-        ]
-        if len(post_hits) == 1:
-            return post_hits[0]
-        if len(post_hits) > 1:
-            return None
-
-    pre_lo = max(para_start, prev_end, start - 60)
-    pre_hi = start
-    if pre_lo < pre_hi:
-        pre_win = clean[pre_lo:pre_hi]
-        pre_hits = [
-            label
-            for label, pats in patterns.items()
-            if any(pat.search(pre_win) for pat in pats)
-        ]
-        if len(pre_hits) == 1:
-            return pre_hits[0]
-    return None
+    """Require one named speaker across supported contexts on both sides."""
+    candidates: set[str] = set()
+    for low, high, tag in ((window.left, window.start, window.before), (window.end, window.right, window.after)):
+        if low >= high or overlaps_any(low, high, unclear):
+            continue
+        context = clean[low:high]
+        if tag is not None:
+            names = {label: hit for label, pats in patterns.items() for pat in pats if (hit := pat.search(context))}
+            if len(names) > 1:
+                return None
+            for label, hit in names.items():
+                # Allow "said Mara" but avoid crediting the listener in "she said to Mara".
+                precedes = low + hit.end() <= tag.start()
+                follows = low + hit.start() >= tag.end() and not re.search(r"\w", clean[tag.end():low + hit.start()])
+                if precedes or follows:
+                    candidates.add(label)
+        elif high == window.start:
+            # A speaker label must contain only the configured name before the colon.
+            name, colon, opener = context.rpartition(":")
+            if colon and not re.search(r"\w", opener):
+                candidates.update(
+                    label for label, pats in patterns.items() if any(p.fullmatch(name.strip()) for p in pats)
+                )
+    return next(iter(candidates)) if len(candidates) == 1 else None
 
 
 @dataclass
@@ -940,14 +825,13 @@ def _record_speakers(
     quoted_spans = projection.analysis.quote_ranges
     speakers_in_chapter: set[str] = set()
     prev_speaker: str | None = None
-    for idx, (span, raw_tokens) in enumerate(zip(quoted_spans, turn_tokens, strict=True)):
-        prev_end = quoted_spans[idx - 1][1] if idx > 0 else 0
-        next_start = quoted_spans[idx + 1][0] if idx + 1 < len(quoted_spans) else len(clean)
-        speaker = _attribute_turn_speaker(clean, span, prev_end, next_start, patterns)
+    tag_re = dialogue_tag_pattern(language)
+    for window, raw_tokens in zip(attribution_windows(clean, quoted_spans, tag_re), turn_tokens, strict=True):
+        speaker = _attribute_turn_speaker(clean, window, patterns, projection.analysis.unclear)
         if speaker is None:
             prev_speaker = None
             continue
-        turn_text = clean[span[0]:span[1]]
+        turn_text = clean[window.start:window.end]
         tokens = [token.lower() for token in raw_tokens]
         if not tokens:
             prev_speaker = None

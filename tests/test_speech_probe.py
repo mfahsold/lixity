@@ -567,3 +567,45 @@ def test_probe_requires_manuscript_prose_and_reports_unsavable_status():
         assert probe.parts == ()
         assert probe.warnings[0].code == "insufficient_source"
         assert "not savable" in probe.warnings[0].message
+
+
+def test_repeated_visible_sentence_does_not_make_a_ready_script_from_hidden_markdown():
+    text = "## Start\n\n" + "\n\n".join(
+        f"Mara [reads the note](https://example.test/hidden-path/{i}) on the table. `secret_{i}`"
+        for i in range(40)
+    )
+    probe = build_voice_probe_script(text, project_config={"terms": {"hidden": {}, "note": {}}})
+    assert probe.status == "insufficient_source"
+    assert [(s.words, s.text) for p in probe.parts for s in p.sentences] == [
+        (7, "Mara reads the note on the table.")
+    ]
+    assert "note" in probe.covered_terms
+    for private in ("hidden", "example.test", "secret_"):
+        assert private not in json.dumps(probe.to_dict())
+
+
+@pytest.mark.parametrize(
+    ("lang", "passage", "flags"),
+    [
+        ("de", "„Ich suche meine roten Handschuhe.\n\nSie lagen auf dem Tisch.“", [True, True]),
+        ("fr", "Elle part de chez elle.\n— Nous irons au grand marché.", [False, True]),
+        ("en", "“The blue train left the station.\n\n## End\n\nWe found a new home.”", [False, False]),
+    ],
+)
+def test_voice_probe_uses_document_quotation_boundaries(lang, passage, flags):
+    probe = build_voice_probe_script("## Start\n\n" + passage, language=lang)
+    assert [s.dialogue for p in probe.parts for s in p.sentences] == flags
+
+
+def test_voice_probe_normalizes_before_eligibility_and_term_matching():
+    import unicodedata
+
+    text = "## Start\n\nDie Käserei schließt.\n\nSie geht zur [Käserei](https://example.test) zurück."
+    for form in ("NFC", "NFD"):
+        probe = build_voice_probe_script(
+            unicodedata.normalize(form, text), language="de", project_config={"terms": {"Käserei": {}}},
+        )
+        assert [(s.words, s.text, s.start_line) for p in probe.parts for s in p.sentences] == [
+            (5, "Sie geht zur Käserei zurück.", 5),
+        ]
+        assert _provenance(probe)["Käserei"]["kind"] == "configured_term"

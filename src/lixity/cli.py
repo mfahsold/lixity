@@ -1609,15 +1609,61 @@ def _print_scenes_arc_rich(
             con.print(safe_text(f"  {idx}. {q_text}"))
 
 
+def _cmd_profile(
+    args: argparse.Namespace, text: str, config: CorpusConfig, resolved: ResolvedLanguage,
+) -> int:
+    """Render a profile, a paragraph layer or a read-only comparison of project rules."""
+    from .paragraph_evidence import ParagraphEvidence, available_paragraph_layers
+    from .pipeline import TENSE_PREVIEW_SCHEMA, preview_tense_patterns, profile_document
+    from .style_fingerprint import paragraph_layer_projection, prepare_paragraph_layer
+
+    fp_thresholds = _thresholds_from_args(args, getattr(args, "_project_config", None))
+    if args.preview_present_regex is not None or args.preview_past_regex is not None:
+        payload = _meta_payload(resolved.key, **preview_tense_patterns(
+            text, config, fp_thresholds, present=args.preview_present_regex, past=args.preview_past_regex,
+        ))
+        payload["meta"]["schema_version"] = TENSE_PREVIEW_SCHEMA
+        print(_json(payload, indent=True))
+        return EXIT_OK
+    evidence: dict[int, ParagraphEvidence] | None = {} if args.evidence else None
+    paragraphs, chapters = profile_document(text, config, fp_thresholds, evidence=evidence)
+    if args.layer is not None:
+        measurement_available = args.layer in available_paragraph_layers(resolved, config=config)
+        measurements = prepare_paragraph_layer(paragraphs, args.layer) if measurement_available else {}
+        payload = _meta_payload(
+            resolved.key,
+            **paragraph_layer_projection(paragraphs, args.layer, only_notable=args.only_notable,
+                                         measurements=measurements),
+        )
+        payload["meta"]["schema_version"] = "paragraph-layer/1"
+        if evidence is not None:
+            payload["meta"]["schema_version"] = "paragraph-layer-evidence/1"
+            for row in payload["paragraphs"]:
+                row["evidence"] = evidence[row["index"]]
+        if args.json:
+            print(_json(payload, indent=True))
+        else:
+            _print_paragraph_layer(payload, args.file, resolved.key, resolved.labels,
+                                   paragraphs=paragraphs, measurements=measurements,
+                                   measurement_available=measurement_available)
+        return EXIT_OK
+    payload = _meta_payload(
+        resolved.key,
+        chapters=[c.__dict__ for c in chapters],
+        paragraphs=[p.public_fields() for p in paragraphs],
+    )
+    print(_json(payload, indent=True))
+    return EXIT_OK
+
+
 def _cmd_analysis_report(
     args: argparse.Namespace, text: str, config: CorpusConfig, resolved: ResolvedLanguage,
 ) -> int:
     """Render the shared document analysis reports without choosing a destination."""
     from .analyzer import CorpusAnalyzer
     from .formatters import ReportFormatter
-    from .paragraph_evidence import ParagraphEvidence, available_paragraph_layers
-    from .pipeline import fingerprint_document, profile_document
-    from .style_fingerprint import paragraph_layer_projection, prepare_paragraph_layer
+    from .pipeline import fingerprint_document
+
     if args.command == "scenes":
         from .api import scenes
 
@@ -1631,6 +1677,7 @@ def _cmd_analysis_report(
             print(_json(report, indent=True))
         else:
             from .diversity import MIN_TOKENS_LD
+            from .dramaturgy import scene_cue_value
             from .format import num, safe_text
             from .style_fingerprint import FEATURE_UNITS, FEATURES
 
@@ -1684,10 +1731,13 @@ def _cmd_analysis_report(
                 print(f"  L2 · {labels['scene_quote_lengths']} · {quote_bins}")
                 if quote_blocks["unresolved_ranges"]:
                     print(f"    {labels['scene_quote_unresolved']}")
-                print(
-                    f"  {labels['scene_filter_per_1000']}: {num(item['filter_per_1000'], resolved.key, 2)} · "
-                    f"{labels['scene_sensory_per_1000']}: {num(item['sensory_per_1000'], resolved.key, 2)}"
-                )
+                cues = [
+                    f"{labels['scene_' + key]}: {num(value, resolved.key, 2)}"
+                    for key in ("filter_per_1000", "sensory_per_1000")
+                    if (value := scene_cue_value(item, key)) is not None
+                ]
+                if cues:
+                    print("  " + " · ".join(cues))
                 transition = item.get("transition_cue")
                 if transition and transition != "unavailable":
                     print(
@@ -1787,36 +1837,7 @@ def _cmd_analysis_report(
         return EXIT_OK
 
     if args.command == "profile":
-        fp_thresholds = _thresholds_from_args(args, getattr(args, "_project_config", None))
-        evidence: dict[int, ParagraphEvidence] | None = {} if args.evidence else None
-        paragraphs, chapters = profile_document(text, config, fp_thresholds, evidence=evidence)
-        if args.layer is not None:
-            measurement_available = args.layer in available_paragraph_layers(resolved, config=config)
-            measurements = prepare_paragraph_layer(paragraphs, args.layer) if measurement_available else {}
-            payload = _meta_payload(
-                resolved.key,
-                **paragraph_layer_projection(paragraphs, args.layer, only_notable=args.only_notable,
-                                             measurements=measurements),
-            )
-            payload["meta"]["schema_version"] = "paragraph-layer/1"
-            if evidence is not None:
-                payload["meta"]["schema_version"] = "paragraph-layer-evidence/1"
-                for row in payload["paragraphs"]:
-                    row["evidence"] = evidence[row["index"]]
-            if args.json:
-                print(_json(payload, indent=True))
-            else:
-                _print_paragraph_layer(payload, args.file, resolved.key, resolved.labels,
-                                       paragraphs=paragraphs, measurements=measurements,
-                                       measurement_available=measurement_available)
-            return EXIT_OK
-        payload = _meta_payload(
-            resolved.key,
-            chapters=[c.__dict__ for c in chapters],
-            paragraphs=[p.public_fields() for p in paragraphs],
-        )
-        print(_json(payload, indent=True))
-        return EXIT_OK
+        return _cmd_profile(args, text, config, resolved)
 
     if args.command == "style":
         fp_thresholds = _thresholds_from_args(args, getattr(args, "_project_config", None))
@@ -2322,6 +2343,12 @@ def _add_output_options(p: argparse.ArgumentParser, name: str) -> None:
             "--evidence", action="store_true",
             help="With --layer, include literal counted spans (JSON: paragraph-layer-evidence/1)",
         )
+        for tense in ("present", "past"):
+            p.add_argument(
+                f"--preview-{tense}-regex", metavar="PATTERN",
+                help=f"Preview a {tense} pattern without saving. Either pattern changes both tense counts "
+                     "to independent matching. An empty pattern disables its matches. JSON summary on stdout.",
+            )
     p.add_argument("-o", "--output", help="PDF target file" if name == "pdf" else "Write report text or JSON to a file instead of stdout")
     if name == "pdf":
         from .pdf_export import PDF_LAYOUTS
@@ -3292,6 +3319,13 @@ _COMMANDS_WITH_PARSER = {
 def _validate_output_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     if getattr(args, "min_chapters", None) is not None and args.min_chapters < 2:
         parser.error("--min-chapters must be at least 2")
+    if args.command == "profile" and (args.preview_present_regex is not None or args.preview_past_regex is not None):
+        if args.layer is not None or args.only_notable or args.evidence:
+            parser.error("Use a tense pattern preview separately from --layer, --only-notable and --evidence")
+        if args.tense_model is not None or args.tense_scope is not None:
+            parser.error("A tense pattern preview cannot use --tense-model or --tense-scope")
+        if args.output is not None:
+            parser.error("A read-only tense pattern preview writes JSON to stdout. Omit --output.")
     if args.command == "profile" and args.only_notable and args.layer is None:
         parser.error("--only-notable requires --layer")
     if args.command == "profile" and args.evidence and args.layer is None:

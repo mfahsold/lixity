@@ -5,6 +5,7 @@ from hashlib import sha256
 import pytest
 
 from lixity._json import dumps_bytes
+from lixity.analyzer import CorpusAnalyzer
 from lixity.literary_traces import discard_trace_choice, literary_traces, record_trace_choice
 from lixity.manuscript_editing import ManuscriptStore
 from lixity.research.repository import ResearchConflictError
@@ -50,6 +51,23 @@ def test_trace_groups_and_offsets(store):
     assert groups["hafen"]["hits"][0] == (0, 4, 9)
 
 
+def test_range_report_measures_only_explicit_scene_parts_again(store, monkeypatch):
+    measured = []
+    measure = CorpusAnalyzer.measure_unit
+
+    def observe(self, text, **kwargs):
+        measured.append(text.strip())
+        return measure(self, text, **kwargs)
+
+    monkeypatch.setattr(CorpusAnalyzer, "measure_unit", observe)
+    report = literary_traces(store, sha256(TEXT.encode()).hexdigest())
+    assert measured == ["Der Hafen riecht nach Salz. Ich sehe das Boot.", "„Ich sehe das Licht.“"]
+    first, second, whole = report["scenes"]
+    assert [first["words"], second["words"]] == [9, 4]
+    assert whole["asl"] == report["chapters"][1]["asl"]
+    assert whole["anchors"][0][0] == 2
+
+
 def test_rhythm_ranges_keep_counts_and_mapped_examples(tmp_path):
     source = tmp_path / "book.md"
     opening = "A red fox. Go. And so it stops. Be still."
@@ -66,6 +84,77 @@ def test_rhythm_ranges_keep_counts_and_mapped_examples(tmp_path):
     ]
     assert not second["examples"]["short"]
     assert opening not in str(report["chapters"])
+
+
+def test_range_contexts_group_mapped_sentences_before_sampling(tmp_path):
+    source = tmp_path / "book.md"
+    opening = 'I ran. “Under the pier.” “Go.” He rested. “Outside the house,” he said. “You go.” “No.”'
+    source.write_text(f"## One\n\n{opening}\n\nA `code` because she left.\n\n"
+                      "## Two\n\n“Under a tree. Now we wait.\n\n## Three\n\nWe rest.")
+    settings = {
+        "short_sentence_max": 2,
+        "characters": {"Sam": {"pov_in_chapters": [1, 2]}, "Alex": {"pov_in_chapters": [2]}},
+        "register_profiles": {"letter": {}}, "chapter_registers": {"One": "letter"},
+    }
+    store = ManuscriptStore(tmp_path, source, language="en", project_config=settings)
+    report = literary_traces(store, sha256(source.read_bytes()).hexdigest())
+    first, second, third = report["chapters"]
+    assert report["range_cue_language"] == "en" and report["range_cue_model"] is None
+    assert [row["pov_characters"] for row in report["chapters"]] == [["Sam"], ["Alex", "Sam"], []]
+    assert [row["register"] for row in report["chapters"]] == ["letter", None, None]
+    assert (first["sentences"], first["mapped_sentences"]) == (8, 7)
+    inside = first["contexts"]["in_quotation"]
+    outside = first["contexts"]["outside_quotation"]
+    crossing = first["contexts"]["overlaps_quotation"]
+    assert (inside["sentences"], inside["sentence_words"], inside["short_sentences"]) == (4, 7, 3)
+    assert (outside["sentences"], outside["sentence_words"], outside["short_sentences"]) == (2, 4, 2)
+    assert (crossing["sentences"], crossing["sentence_words"], crossing["short_sentences"]) == (1, 5, 0)
+    assert first["contexts"]["unresolved"] is None
+    assert second["contexts"]["unresolved"]["sentences"] == 2
+    assert third["contexts"]["in_quotation"] is None
+    assert len(inside["examples"]["asl"]) == 3
+    assert [opening[a:b] for _, a, b, _ in outside["examples"]["asl"]] == ["I ran.", "He rested."]
+    assert [opening[a:b] for _, a, b, *_ in inside["examples"]["fragment"]] == ["“Under the pier.”"]
+    for row in report["chapters"]:
+        groups = [part for part in row["contexts"].values() if part]
+        assert sum(part["sentences"] for part in groups) == row["mapped_sentences"]
+        for cue, count in row["cue_counts"].items():
+            assert sum(part["cue_counts"][cue] for part in groups) == count
+    assert opening not in str(report["chapters"])
+
+
+@pytest.mark.parametrize("stale", ["pov", "register"])
+def test_stale_chapter_declaration_disables_only_its_filter(tmp_path, stale):
+    source = tmp_path / "book.md"
+    source.write_text("## First\n\nWe arrived.\n\n## Last\n\nWe left.")
+    settings = {
+        "characters": {"Alex": {"pov_in_chapters": [1, 3] if stale == "pov" else [1]}},
+        "register_profiles": {"letter": {}},
+        "chapter_registers": {"3" if stale == "register" else "1": "letter"},
+    }
+    store = ManuscriptStore(tmp_path, source, language="en", project_config=settings)
+    report = literary_traces(store, sha256(source.read_bytes()).hexdigest())
+    assert report["unavailable_range_filters"] == [stale]
+    first = report["chapters"][0]
+    assert first["pov_characters"] == ([] if stale == "pov" else ["Alex"])
+    assert first["register"] == (None if stale == "register" else "letter")
+    assert first["contexts"]["outside_quotation"]["sentences"] == 1
+    assert not store.directory.exists()
+
+
+def test_range_declarations_use_structural_chapters_even_when_rhythm_omits_blockquotes(tmp_path):
+    source = tmp_path / "book.md"
+    source.write_text("## Letter\n\n> Come back.\n\n## Home\n\nMara waited.\n\n## Away\n\nShe left.")
+    settings = {
+        "characters": {"Alex": {"pov_in_chapters": [1, 3]}},
+        "register_profiles": {"letter": {}, "scene": {}},
+        "chapter_registers": {"Letter": "letter", "2": "scene"},
+    }
+    store = ManuscriptStore(tmp_path, source, language="en", project_config=settings)
+    report = literary_traces(store, sha256(source.read_bytes()).hexdigest())
+    assert [(row["n"], row["pov_characters"], row["register"]) for row in report["chapters"]] == [
+        (2, [], "scene"), (3, ["Alex"], None),
+    ]
 
 
 @pytest.mark.parametrize(("language", "opening", "correction", "reason"), [
@@ -85,8 +174,9 @@ def test_range_cues_count_sentences_and_map_first_form(tmp_path, language, openi
     report = literary_traces(ManuscriptStore(tmp_path, source, language=language), sha256(source.read_bytes()).hexdigest())
     first, second = report["chapters"]
     assert first["sentences"] == first["mapped_sentences"] == 6
-    assert first["cue_counts"] == {"fragment": 1, "correction": 4, "explanation": 4}
-    assert second["cue_counts"] == {"fragment": 0, "correction": 0, "explanation": 0}
+    extra = {"unmarked": 0} if language in ("de", "en") else {}
+    assert first["cue_counts"] == {**extra, "fragment": 1, "correction": 4, "explanation": 4}
+    assert second["cue_counts"] == {**extra, "fragment": 0, "correction": 0, "explanation": 0}
     for key, form in (("correction", correction), ("explanation", reason)):
         examples = first["examples"][key]
         assert len(examples) == 3 and examples[0][1] == prose.index(sentence)
@@ -105,7 +195,7 @@ def test_range_cues_expose_unmapped_sentences_and_unavailable_profiles(tmp_path)
     report = literary_traces(ManuscriptStore(tmp_path, source, language="en"), digest)
     first, second = report["chapters"]
     assert (first["sentences"], first["mapped_sentences"]) == (2, 1)
-    assert first["cue_counts"] == {"fragment": 1, "correction": 0, "explanation": 0}
+    assert first["cue_counts"] == {"unmarked": 0, "fragment": 1, "correction": 0, "explanation": 0}
     assert second["cue_counts"]["correction"] == 1
     neutral = literary_traces(ManuscriptStore(tmp_path, source, language="generic"), digest)
     assert neutral["range_cues"] == {} and neutral["chapters"][0]["cue_counts"] == {}
@@ -381,6 +471,20 @@ def test_variable_windows_and_motif_context(store):
     assert ("blauer", 1) in nearby[1] and ("rote", 1) in nearby[2]
 
 
+def test_frame_uses_all_fills_and_keeps_each_original_span(store):
+    a = "Hafen ohne Schiffe. Hafen voller Boote. Hafen ohne Schiffe."
+    b = "Hafen ohne Schiffe. Hafen voller Boote. Hafen voller Schiffe."
+    text = f"## A\n\n{a}\n\n## B\n\n{b}"
+    store.source.write_text(text)
+    result = literary_traces(store, sha256(text.encode()).hexdigest())
+    frames = {row["name"]: row for row in result["patterns"]}
+    assert "hafen … boote" not in frames
+    hits = frames["hafen … schiffe"]["hits"]
+    assert [(a, b)[i][start:end] for i, start, end in hits] == [
+        "Hafen ohne Schiffe", "Hafen ohne Schiffe", "Hafen ohne Schiffe", "Hafen voller Schiffe",
+    ]
+
+
 def test_configured_motif_search_forms_keep_declared_ownership(tmp_path):
     text = "## Hafen\n\nDer Kutter legt an. Die Kiste kippt.\n"
     source = tmp_path / "book.md"
@@ -400,7 +504,7 @@ def test_configured_motif_search_forms_keep_declared_ownership(tmp_path):
 def test_named_term_and_regex_share_a_single_motif_and_review_scope(tmp_path):
     text = (
         "## Start\n\nDas Boot kam heim. Ein Fisch sprang.\n\n"
-        "## Mitte\n\nDer Kutter ging unter.\n\n"
+        "## Mitte\n\nDer Kutter ging unter. [Siehe](https://example.test/Boot) `Kutter`\n\n"
         "## Ende\n\nDas Schiff fuhr weiter.\n"
     )
     source = tmp_path / "book.md"
@@ -485,3 +589,49 @@ def test_trace_backup_and_isolation(tmp_path):
     project_backup.restore(tmp_path / "bundle", restored)
     path = review_path("first.md")
     assert (restored / path).read_bytes() == (root / path).read_bytes()
+
+
+def test_motifs_use_counted_chapter_prose_with_exact_reader_ranges(tmp_path):
+    paragraph = "Rain. A [cafe\u0301](https://phantom.invalid) `phantom` opens."
+    body = paragraph + "\n\nRain again."
+    source = tmp_path / "book.md"
+    source.write_text(f"## First\n\n{body}\n\n## Last\n\n{body}")
+    store = ManuscriptStore(tmp_path, source, language="en", project_config={"motif_regexes": {
+        "Hidden": "phantom", "Coffee": "café", "Opening": "^Rain", "Cross": r"opens\.\s+Rain",
+    }})
+    result = literary_traces(store, sha256(source.read_bytes()).hexdigest())
+    groups = {g["name"]: g for g in result["motifs"]}
+    assert groups.keys().isdisjoint({"Hidden", "phantom", "https", "invalid", "cafe"})
+    for name in ("Coffee", "café"):
+        assert groups[name]["count"] == 2
+        for index, a, b in groups[name]["hits"]:
+            assert index in (0, 2) and paragraph[a:b] == "cafe\u0301"
+        assert ("opens", 1) in groups[name]["nearby"][1]
+        assert ("phantom", 1) not in groups[name]["nearby"][1]
+    assert groups["Opening"]["count"] == 2
+    assert groups["Cross"]["count"] == groups["Cross"]["unmapped"] == 2
+    assert groups["Cross"]["hits"] == []
+
+
+def test_trace_tokens_use_project_capture_with_original_offsets(tmp_path):
+    source = tmp_path / "book.md"
+    source.write_text("## A\n\nThe foxes run.\n\n## B\n\nThe foxes run.")
+    store = ManuscriptStore(tmp_path, source, language="en",
+                            project_config={"word_regex": r"\b(fox|run)(?:es)?\b"})
+    groups = {g["name"]: g for g in literary_traces(store, sha256(source.read_bytes()).hexdigest())["motifs"]}
+    assert "foxes" not in groups
+    assert groups["fox"]["hits"] == [(0, 4, 7), (1, 4, 7)]
+
+
+def test_scene_anchors_keep_the_original_counted_paragraph_ordinal(tmp_path):
+    source = tmp_path / "book.md"
+    phrase = "The wing opened."
+    final = "A cafe\u0301 opened."
+    source.write_text(f"## First\n\n> {phrase}\n\n---\n\n{phrase}\n\n---\n\n{final}")
+    store = ManuscriptStore(tmp_path, source, language="en")
+    scenes = literary_traces(store, sha256(source.read_bytes()).hexdigest())["scenes"]
+    # The opening blockquote has no reader row. It cannot borrow the identical
+    # sentence from the next scene, or shift the following decomposed accent.
+    assert [scene["anchors"] for scene in scenes] == [
+        [], [[0, 0, len(phrase)]] * 2, [[1, 0, len(final)]] * 2,
+    ]

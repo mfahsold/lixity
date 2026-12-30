@@ -9,18 +9,19 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import unicodedata
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
 from typing import Any, Literal
 
-from .characters import _name_pattern, resolve_character_settings
-from .language import ResolvedLanguage, compile_pattern, compile_word_pattern
-from .markdown_parser import prose_text
-from .pipeline import document_paragraph_texts, resolve_document_config
-from .quotation import scan_quotations
+from .characters import Names, _mention_spans, resolve_character_settings
+from .dialogue import _compile_character_patterns
+from .language import ResolvedLanguage, compile_word_pattern
+from .markdown_parser import parse_markdown_blocks
+from .models import CorpusConfig
+from .pipeline import resolve_document_config
+from .quotation_projection import project_quotations
 from .sentences import split_sentence_spans
 from .speech_controls import (
     merge_pronunciation_spans,
@@ -28,10 +29,11 @@ from .speech_controls import (
     pronunciation_spans,
 )
 from .speech_profiles import AudioProfile, AudioSettings, parse_audio_settings
+from .style_profile import ParagraphProfiler, ParagraphText
 from .terms import derive_manuscript_term_occurrences, parse_terms
 
 PROBE_SCHEMA = "lixity-voice-probe-script/1"
-PROBE_METHOD_VERSION = "lixity-voice-probe-method/1"
+PROBE_METHOD_VERSION = "lixity-voice-probe-method/2"
 DURATION_METHOD = "word_count_at_130_wpm"
 MIN_PROBE_SECONDS = 120
 MAX_PROBE_SECONDS = 180
@@ -124,6 +126,7 @@ class ProbeSentence:
     paragraph_index: int = field(default=0, repr=False)
     paragraph_start: int = field(default=0, repr=False)
     paragraph_end: int = field(default=0, repr=False)
+    tokens: tuple[tuple[int, int, str], ...] = field(default=(), repr=False)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -265,10 +268,6 @@ def _settings_sha256(settings: Mapping[str, Any]) -> str:
     # Exclude the project-local manuscript path. source_sha256 binds its bytes.
     relevant = {key: value for key, value in settings.items() if key != "manuscript"}
     return _canonical_sha256(relevant)
-
-
-def _word_count(text: str, word_re: re.Pattern[str]) -> int:
-    return sum(1 for match in word_re.finditer(text) if match.group(0))
 
 
 def _estimated_seconds(words: int) -> int:
@@ -416,20 +415,12 @@ def _configured_matches(
     return matches
 
 
-def _character_matches(sentences: Sequence[ProbeSentence], settings: Mapping[str, Any]) -> list[list[_TermMatch]]:
+def _character_matches(sentences: Sequence[ProbeSentence], names: Names) -> list[list[_TermMatch]]:
     matches: list[list[_TermMatch]] = [[] for _ in sentences]
-    resolved = resolve_character_settings(None, settings)
-    names = resolved.names
-    entries = names.items() if isinstance(names, Mapping) else ((name, name) for name in names)
-    patterns = [(label, _name_pattern(pattern)) for pattern, label in entries]
+    patterns = _compile_character_patterns(names)
     for index, sentence in enumerate(sentences):
-        for label, pattern in patterns:
-            right = -1
-            for match in pattern.finditer(sentence.text):
-                start, end = match.span()
-                if start < right or end <= start:
-                    continue
-                right = end
+        for label, aliases in patterns.items():
+            for start, end in _mention_spans(sentence.text, aliases):
                 _add_match(
                     matches[index], term=str(label), kind="character", score=950,
                     start=start, end=end,
@@ -438,42 +429,42 @@ def _character_matches(sentences: Sequence[ProbeSentence], settings: Mapping[str
 
 
 def _build_sentences(
-    text: str,
-    config: Any,
-    resolved: ResolvedLanguage,
-) -> list[ProbeSentence]:
+    text: str, config: CorpusConfig, resolved: ResolvedLanguage,
+) -> tuple[list[ParagraphText], list[ProbeSentence]]:
+    """Use one NFC prose projection for the script, quotation context and term offsets."""
+    blocks = parse_markdown_blocks(text, config, _quote_lines=True)
+    projection = project_quotations(blocks, config, resolved)
     word_re = compile_word_pattern(resolved.word_regex)
-    dialogue_pattern = compile_pattern(config.dialogue_regex) if config.dialogue_regex is not None else None
+    group = 1 if word_re.groups else 0
+    paragraphs: list[ParagraphText] = []
     sentences: list[ProbeSentence] = []
-    source_order = 0
-    for paragraph_index, paragraph in enumerate(document_paragraph_texts(text, config)):
-        dialogue_spans = scan_quotations(
-            paragraph.text, resolved.key, pattern=dialogue_pattern,
-        ).spans
-        for start, end in split_sentence_spans(paragraph.text, resolved.key):
-            value = paragraph.text[start:end].strip()
-            offset = paragraph.text.find(value, start, end)
-            if offset < 0:
-                offset = start
-            words = _word_count(value, word_re)
-            if not 4 <= words <= MAX_SENTENCE_WORDS:
-                continue
-            dialogue = any(
-                span.start < offset + len(value) and offset < span.end for span in dialogue_spans
+    for paragraph in ParagraphProfiler(config, sample_text=text).text_blocks(blocks):
+        bounds = projection.blocks.get(paragraph.start_line)
+        if bounds is None:
+            continue
+        clean = projection.text[slice(*bounds)]
+        ranges = projection.slice_analysis(*bounds).quote_ranges
+        paragraphs.append(replace(paragraph, text=clean))
+        for start, end in split_sentence_spans(clean, resolved.key):
+            value = clean[start:end]
+            tokens = tuple(
+                (m.start(group), m.end(group), m[group]) for m in word_re.finditer(value) if m[group]
             )
+            if not 4 <= len(tokens) <= MAX_SENTENCE_WORDS:
+                continue
             sentences.append(ProbeSentence(
-                words=words,
+                words=len(tokens),
                 start_line=paragraph.start_line,
                 end_line=paragraph.end_line,
                 text=value,
-                dialogue=dialogue,
-                source_order=source_order,
-                paragraph_index=paragraph_index,
-                paragraph_start=offset,
-                paragraph_end=offset + len(value),
+                dialogue=any(left < end and start < right for left, right in ranges),
+                source_order=len(sentences),
+                paragraph_index=len(paragraphs) - 1,
+                paragraph_start=start,
+                paragraph_end=end,
+                tokens=tokens,
             ))
-            source_order += 1
-    return sentences
+    return paragraphs, sentences
 
 
 def _generic_matches(
@@ -483,24 +474,16 @@ def _generic_matches(
     explicit_forms: set[str],
 ) -> list[list[_TermMatch]]:
     matches: list[list[_TermMatch]] = [[] for _ in sentences]
-    word_re = compile_word_pattern(resolved.word_regex)
     counts: Counter[str] = Counter()
     display: dict[str, str] = {}
-    token_spans: list[list[tuple[int, int, str]]] = []
     for sentence in sentences:
-        spans: list[tuple[int, int, str]] = []
-        for match in word_re.finditer(sentence.text):
-            token = match.group(0)
-            if not token:
-                continue
+        for _, _, token in sentence.tokens:
             key = token.casefold()
             counts[key] += 1
             display.setdefault(key, token)
-            spans.append((match.start(), match.end(), token))
-        token_spans.append(spans)
     blacklist = resolved.function_words | resolved.stopwords
     for index, sentence in enumerate(sentences):
-        for start, end, token in token_spans[index]:
+        for start, end, token in sentence.tokens:
             key = token.casefold()
             if key in explicit_forms or (key in suppressed_forms and key not in explicit_forms):
                 continue
@@ -672,19 +655,8 @@ def _annotate_sentences(
     sentences: Sequence[ProbeSentence], sentence_terms: Sequence[tuple[str, ...]],
 ) -> list[ProbeSentence]:
     return [
-        ProbeSentence(
-            words=sentence.words,
-            start_line=sentence.start_line,
-            end_line=sentence.end_line,
-            text=sentence.text,
-            terms=sentence_terms[index],
-            dialogue=sentence.dialogue,
-            source_order=sentence.source_order,
-            paragraph_index=sentence.paragraph_index,
-            paragraph_start=sentence.paragraph_start,
-            paragraph_end=sentence.paragraph_end,
-        )
-        for index, sentence in enumerate(sentences)
+        replace(sentence, terms=terms, tokens=())
+        for sentence, terms in zip(sentences, sentence_terms, strict=True)
     ]
 
 
@@ -692,7 +664,7 @@ def _deduplicate_sentences(sentences: Sequence[ProbeSentence]) -> list[ProbeSent
     seen: set[str] = set()
     unique: list[ProbeSentence] = []
     for sentence in sorted(sentences, key=lambda value: value.source_order):
-        key = unicodedata.normalize("NFC", sentence.text)
+        key = sentence.text
         if key in seen:
             continue
         seen.add(key)
@@ -1042,22 +1014,9 @@ def build_voice_probe_script(
     try:
         config, resolved = resolve_document_config(text, requested_language, project_config=settings)
         terms = parse_terms(settings.get("terms"))
-        resolve_character_settings(None, settings)
+        characters = resolve_character_settings(None, settings)
         audio = parse_audio_settings(settings.get("audio"), language=resolved.key)
-        prose = prose_text(text, config, _front_matter=False)
-        paragraphs = document_paragraph_texts(text, config)
-    except (TypeError, ValueError):
-        return _empty_script(
-            settings=settings, source_sha256=source_digest, language=requested_language,
-            target_seconds=target_seconds, status="invalid_configuration",
-        )
-    if not prose.strip():
-        return _empty_script(
-            settings=settings, source_sha256=source_digest, language=resolved.key,
-            target_seconds=target_seconds, status="insufficient_source",
-        )
-    try:
-        sentences = _build_sentences(text, config, resolved)
+        paragraphs, sentences = _build_sentences(text, config, resolved)
     except (TypeError, ValueError):
         return _empty_script(
             settings=settings, source_sha256=source_digest, language=resolved.key,
@@ -1074,7 +1033,7 @@ def build_voice_probe_script(
     sentence_matches = _generic_matches(sentences, resolved, suppressed_forms, explicit_forms)
     match_groups = (
         _audio_matches(sentences, audio),
-        _character_matches(sentences, settings),
+        _character_matches(sentences, characters.names),
         _configured_matches(paragraphs, sentences, terms, source_digest),
     )
     for group in match_groups:

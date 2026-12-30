@@ -7,6 +7,8 @@ const {spawn} = require('node:child_process');
 const {createInterface} = require('node:readline');
 const {once} = require('node:events');
 const {launchChromium} = require('../../scripts/browser_tools.cjs');
+const {awaitHeld} = require('./support/await-held.cjs');
+const statusRoute = url => url.pathname === '/api/research/status' && url.searchParams.get('view') === 'summary';
 const root = path.resolve(__dirname, '../..');
 const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'lixity-selection-'));
 const firstPassage = '😀 The archive opened in 1924. The courtyard stayed quiet. <img src=x onerror=window.selectionInjected=true>';
@@ -211,7 +213,7 @@ server.serve_forever()
         });
         await page.locator('#r-link-rationale').fill('Submitted rationale.');
         await page.locator('#r-link-evidence-btn').click();
-        await started;
+        await awaitHeld(started, 'the evidence write');
         assert.equal(await page.locator('#r-link-evidence-btn').isDisabled(), true,
           'A pending save cannot submit duplicate evidence');
         const accepted = page.waitForResponse(response => response.url().endsWith('/api/research-evidence-link') && response.request().method() === 'POST');
@@ -228,25 +230,25 @@ server.serve_forever()
         let finishStatus, statusRequested, statusReads = 0;
         const statusGate = new Promise(resolve => {finishStatus = resolve;});
         const statusStarted = new Promise(resolve => {statusRequested = resolve;});
-        await page.route(fixture.url + '/api/research/status', async route => {
+        await page.route(statusRoute, async route => {
           if (++statusReads !== 1) return route.continue();
           const response = await route.fetch(), data = await response.json();
           data.project_id = 'synthetic-old-project';
           statusRequested(); await statusGate; await route.fulfill({json: data});
         });
         const oldStatus = page.evaluate(() => refreshResearchProjectInfo());
-        await statusStarted;
+        await awaitHeld(statusStarted, 'the superseded status summary');
         await page.evaluate(() => refreshResearchProjectInfo());
         finishStatus(); await oldStatus;
         assert.equal(await page.locator('#r-link-passage-id').inputValue(), fixture.passage,
           'A superseded project-status read cannot discard the current evidence draft');
-        await page.unroute(fixture.url + '/api/research/status');
+        await page.unroute(statusRoute);
       }
-      await page.route(fixture.url + '/api/research/status', route => route.abort());
+      await page.route(statusRoute, route => route.abort());
       await page.evaluate(() => refreshResearchProjectInfo());
       assert.equal(await page.locator('#r-link-passage-id').inputValue(), fixture.passage,
         'An unavailable status read does not discard an evidence draft');
-      await page.unroute(fixture.url + '/api/research/status');
+      await page.unroute(statusRoute);
       assert.equal(await page.evaluate(() => Boolean(window.selectionInjected)), false);
       assert.equal(await page.locator('.research-source-doc-rendered img, #research-evidence-draft img').count(), 0);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -261,14 +263,14 @@ server.serve_forever()
         'A changed internal passage target cannot keep another passage preview');
       assert.equal(await page.locator('#r-link-passage-id').inputValue(), fixture.other_passage,
         'Invalidating the preview preserves the changed internal target');
-      await page.route(fixture.url + '/api/research/status', async route => {
+      await page.route(statusRoute, async route => {
         const response = await route.fetch();
         const data = await response.json(); data.project_id = 'synthetic-other-project';
         await route.fulfill({json: data});
       });
       await page.evaluate(() => refreshResearchProjectInfo());
       assert.equal(await page.locator('#r-link-passage-id').inputValue(), '', 'Changing project invalidates the old evidence target');
-      await page.unroute(fixture.url + '/api/research/status');
+      await page.unroute(statusRoute);
       await page.evaluate(() => refreshResearchProjectInfo());
       await page.locator('[data-rtab=sources]').click();
       await page.evaluate(() => refreshResearchSources(null, null, true));
@@ -300,7 +302,7 @@ server.serve_forever()
           data.passages = [{id: fixture.passage, start: 0, end: 22, verbatim: data.text}];
           requested(); await gate; await route.fulfill({json: data});
         });
-        await details.click(); await started;
+        await details.click(); await awaitHeld(started, 'the passage detail request');
         await details.click(); await details.click();
         await page.waitForFunction(() => {
           const doc = document.querySelector('.research-source-doc-rendered');

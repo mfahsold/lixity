@@ -350,6 +350,9 @@ class PacingReport:
     sticky_available: bool = True
     sticky_items: list[dict[str, Any]] = field(default_factory=list)
     rhythm_profile: dict[str, Any] = field(default_factory=lambda: compute_rhythm_profile([]))
+    # Unrounded values over chapter sentences, independent of the project's short limit.
+    reference_asl: float | None = None
+    reference_short_pct: float | None = None
     _sticky_sentence_keys: tuple[str | None, ...] = field(default=(), repr=False, compare=False)
 
     @property
@@ -382,6 +385,17 @@ class PacingReport:
         }
 
 
+_MeasuredSentence = tuple[tuple[int, int], list[str]]
+
+
+def _measured_sentences(prose: QuotedProse, word_re: re.Pattern[str]) -> list[_MeasuredSentence]:
+    """Use exactly the token-bearing sentences for both rhythm and closing cues."""
+    return [
+        (span, tokens) for span in prose.sentence_spans
+        if (tokens := word_re.findall(prose.text[slice(*span)]))
+    ]
+
+
 def _scene_stats(
     scene: QuotedProse,
     index: int,
@@ -395,34 +409,26 @@ def _scene_stats(
     sticky_glue_pct: float,
     sticky_min_words: int,
     include_sticky_identity: bool = False,
-    premeasured_words: tuple[int, int] | None = None,
+    premeasured: tuple[int, int, list[_MeasuredSentence]] | None = None,
 ) -> tuple[SceneStats, list[float], list[dict[str, Any]]] | None:
-    scene_text, quotation = scene.text, scene.analysis
-    words = len(word_re.findall(scene_text)) if premeasured_words is None else premeasured_words[0]
-    if not words:
-        return None
-    dialogue_words = (
-        sum(scene.quoted_counts(word_re))
-        if premeasured_words is None else premeasured_words[1]
-    )
-    sentence_spans: list[tuple[int, int]] = []
-    sentences: list[str] = []
-    sentence_tokens: list[list[str]] = []
-    for start, end in scene.sentence_spans:
-        sentence = scene_text[start:end]
-        tokens = word_re.findall(sentence)
-        if tokens:
-            sentence_spans.append((start, end))
-            sentences.append(sentence)
-            sentence_tokens.append([word.lower() for word in tokens])
-    sentence_lengths = [len(tokens) for tokens in sentence_tokens]
+    scene_text = scene.text
+    if premeasured is None:
+        words = len(word_re.findall(scene_text))
+        if not words:
+            return None
+        dialogue_words = sum(scene.quoted_counts(word_re))
+        measured = _measured_sentences(scene, word_re)
+    else:
+        words, dialogue_words, measured = premeasured
+    sentence_lengths = [len(tokens) for _, tokens in measured]
     short = sum(1 for length in sentence_lengths if length <= short_sentence_max)
 
     glue_pcts: list[float] = []
     sticky_count = 0
     sticky_items: list[dict[str, Any]] = []
     if function_words:
-        for sentence, tokens in zip(sentences, sentence_tokens, strict=True):
+        for span, words_in_sentence in measured:
+            tokens = [word.lower() for word in words_in_sentence]
             measurement = measure_function_words(
                 tokens, function_words, min_words=sticky_min_words, min_pct=sticky_glue_pct,
             )
@@ -435,33 +441,26 @@ def _scene_stats(
                     "words": measurement.words,
                     "glue_words": measurement.function_words,
                     "glue_pct": round(measurement.pct, 2),
-                    "preview": sentence.strip()[:80],
+                    "preview": scene_text[slice(*span)].strip()[:80],
                 }
                 if include_sticky_identity:
-                    item["_sentence_key"] = sha256(sentence.strip().encode("utf-8")).hexdigest()
+                    item["_sentence_key"] = sha256(scene_text[slice(*span)].strip().encode("utf-8")).hexdigest()
                 sticky_items.append(item)
 
-    exit_sentence = sentences[-1] if sentences else ""
-    entry_span = sentence_spans[0] if sentence_spans else (0, 0)
-    exit_span = sentence_spans[-1] if sentence_spans else (0, 0)
-    entry_hook_type = _classify_span_hook(scene_text, entry_span, quotation, filter_verbs_re)
-    exit_hook_type = _classify_span_hook(scene_text, exit_span, quotation, filter_verbs_re)
-    exit_hook_score, _, _ = _hook_score(
-        exit_sentence,
-        exit_hook_type == "dialogue",
-        word_re,
-        hook_short_sentence=hook_short_sentence,
+    entry_hook_type, exit_hook_type, exit_hook_score = scene_hooks(
+        scene, [span for span, _ in measured], filter_verbs_re, word_re,
+        hook_short_sentence, closing_words=sentence_lengths[-1] if measured else 0,
     )
 
     stats = SceneStats(
         index=index,
         words=words,
-        sentences=len(sentences),
+        sentences=len(measured),
         asl=(sum(sentence_lengths) / len(sentence_lengths)) if sentence_lengths else 0.0,
         dialogue_pct=(dialogue_words / words * 100.0) if words else 0.0,
         staccato_pct=(short / len(sentence_lengths) * 100.0) if sentence_lengths else 0.0,
         sticky_sentences=sticky_count,
-        sticky_sentence_pct=(sticky_count / len(sentences) * 100.0) if (sentences and function_words) else 0.0,
+        sticky_sentence_pct=(sticky_count / len(measured) * 100.0) if (measured and function_words) else 0.0,
         entry_hook_type=entry_hook_type,
         exit_hook_type=exit_hook_type,
         exit_hook_score=exit_hook_score,
@@ -489,15 +488,27 @@ def _classify_span_hook(
     return classify_scene_hook(text[start:end], is_dialogue=in_quote, filter_verbs_re=filter_verbs_re)
 
 
-def _hook_score(
-    closing: str,
-    is_dialogue: bool,
-    word_re: re.Pattern[str],
-    *,
-    hook_short_sentence: int = HOOK_SHORT_SENTENCE,
-) -> tuple[int, int, str]:
-    """Return the cue score, word count and terminal character."""
-    words = len(word_re.findall(closing))
+def scene_hooks(
+    scene: QuotedProse, spans: Sequence[tuple[int, int]], filter_verbs_re: FilterMatcher,
+    word_re: re.Pattern[str], hook_short_sentence: int, *, closing_words: int | None = None,
+) -> tuple[str, str, int]:
+    """Use the same token-bearing boundaries for scene reports and pacing."""
+    if not spans:
+        return "unknown", "unknown", 0
+    entry = _classify_span_hook(scene.text, spans[0], scene.analysis, filter_verbs_re)
+    exit_type = _classify_span_hook(scene.text, spans[-1], scene.analysis, filter_verbs_re)
+    if closing_words is None:
+        closing_words = len(word_re.findall(scene.text[slice(*spans[-1])]))
+    score, _, _ = _closing_hook(scene, spans[-1], closing_words, hook_short_sentence)
+    return entry, exit_type, score
+
+
+def _closing_hook(
+    prose: QuotedProse, span: tuple[int, int], words: int, hook_short_sentence: int,
+) -> tuple[int, bool, str]:
+    """Score only the closing sentence used by the rhythm measurements."""
+    closing = prose.text[slice(*span)]
+    is_dialogue = _span_overlaps_quotation(span, prose.analysis)
     terminal = closing.rstrip("\"'»«“”\u2018\u2019)]")[-1:] if closing else ""
     score = 0
     if words and words <= hook_short_sentence:
@@ -506,7 +517,7 @@ def _hook_score(
         score += 1
     if is_dialogue:
         score += 1
-    return score, words, terminal
+    return score, is_dialogue, terminal
 
 
 def _chapter_flow_stats(
@@ -599,6 +610,7 @@ def pacing_report(
         if not words:
             continue
         dialogue_words = sum(chapter.quoted_counts(word_re))
+        measured = _measured_sentences(chapter, word_re)
         raw_scenes, scene_breaks = split_scenes(body)
         explicit_breaks += scene_breaks
         scenes: list[SceneStats] = []
@@ -618,7 +630,7 @@ def pacing_report(
                 sticky_min_words=config.sticky_min_words,
                 include_sticky_identity=_include_sticky_identity,
                 # A chapter with a divider can have different token boundaries per scene.
-                premeasured_words=(words, dialogue_words) if not scene_breaks else None,
+                premeasured=(words, dialogue_words, measured) if not scene_breaks else None,
             )
             if scene_result is not None:
                 stats, scene_glue_pcts, scene_sticky_items = scene_result
@@ -638,26 +650,14 @@ def pacing_report(
             if chapter_glue_pcts
             else 0.0
         )
-        asl = (
-            sum(scene.asl * scene.sentences for scene in scenes) / scene_sentences
-            if scene_sentences
-            else 0.0
-        )
-        staccato = (
-            sum(scene.staccato_pct * scene.sentences for scene in scenes) / scene_sentences
-            if scene_sentences
-            else 0.0
-        )
-
-        sentence_spans = chapter.sentence_spans
-        closing_span = sentence_spans[-1] if sentence_spans else (0, 0)
-        closing = clean[closing_span[0]:closing_span[1]]
-        closing_is_dialogue = bool(sentence_spans and _span_overlaps_quotation(closing_span, chapter.analysis))
-        hook, closing_words, terminal = _hook_score(
-            closing,
-            closing_is_dialogue,
-            word_re,
-            hook_short_sentence=config.hook_short_sentence,
+        sentence_lengths = [len(tokens) for _, tokens in measured]
+        short = sum(length <= config.short_sentence_max for length in sentence_lengths)
+        asl = sum(sentence_lengths) / len(measured) if measured else 0.0
+        staccato = short / len(measured) * 100.0 if measured else 0.0
+        closing_span = measured[-1][0] if measured else (0, 0)
+        closing_words = sentence_lengths[-1] if measured else 0
+        hook, closing_is_dialogue, terminal = _closing_hook(
+            chapter, closing_span, closing_words, config.hook_short_sentence,
         )
         repeated_runs, adjacent_pairs, linked_pairs = _chapter_flow_stats(
             chapter.parts,
@@ -668,13 +668,12 @@ def pacing_report(
         )
         overlap_pct = (linked_pairs / adjacent_pairs * 100.0) if adjacent_pairs else 0.0
 
-        sentence_lengths = [length for start, end in sentence_spans if (length := len(word_re.findall(clean[start:end])))]
         all_corpus_sentence_lengths.extend(sentence_lengths)
         chapter_rhythm = compute_rhythm_profile(
             sentence_lengths, short_sentence_max=config.short_sentence_max
         )
         if sentence_lengths:
-            m = sum(sentence_lengths) / len(sentence_lengths)
+            m = asl
             var = sum((sl - m) ** 2 for sl in sentence_lengths) / len(sentence_lengths)
             cv = (math.sqrt(var) / m) if m > 0.0 else 0.0
             window = min(15, max(3, len(sentence_lengths) // 3)) if len(sentence_lengths) >= 6 else len(sentence_lengths)
@@ -736,7 +735,12 @@ def pacing_report(
         for item in sticky_items:
             key = item.pop("_sentence_key")
             sticky_keys.append(key if counts[item["chapter_num"], key] == 1 else None)
+    n = len(all_corpus_sentence_lengths)
     return PacingReport(
+        reference_asl=sum(all_corpus_sentence_lengths) / n if n else None,
+        reference_short_pct=(
+            sum(length <= SHORT_SENTENCE_MAX for length in all_corpus_sentence_lengths) / n * 100 if n else None
+        ),
         language=resolved.key,
         chapters=len(chapter_list),
         scenes=total_scenes,

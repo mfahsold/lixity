@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
+from .diversity import DEFAULT_STRATIFIED_WINDOW
 from .diversity import (
     hd_d as hd_d_value,
 )
@@ -27,9 +28,6 @@ from .diversity import (
     mtld as mtld_value,
 )
 from .diversity import (
-    stratified_mattr,
-)
-from .diversity import (
     yules_k as yules_k_value,
 )
 from .filter_cues import FilterMatcher
@@ -39,11 +37,15 @@ from .language import (
     compile_word_pattern,
     count_nominal_matches,
     resolve_language,
+    unavailable_style_features,
 )
 from .language_data import FIRST_PERSON_PLURAL, READABILITY
 from .markdown_parser import (
     before_appendix,
+    chapter_body_line_offsets,
     legacy_whitespace_text,
+    prose_text,
+    reuse_chapter_spans,
     split_chapters,
     strip_html_comments,
 )
@@ -131,8 +133,6 @@ class CorpusAnalyzer:
             self.lang.function_words if self.config.nominal_regex is None else frozenset()
         )
         self._adjective_re = compile_pattern(self.lang.adjective_regex)
-        self._praesens_re = compile_pattern(self.lang.praesens_regex)
-        self._praeteritum_re = compile_pattern(self.lang.praeteritum_regex)
         self._sensory_re = compile_pattern(self.lang.sensory_regex)
         self._modals = frozenset(w.lower() for w in self.lang.lexicon.get("modals", ()))
         self._starters = frozenset(unicodedata.normalize("NFC", w).lower() for w in self.lang.first_person_starters)
@@ -151,8 +151,6 @@ class CorpusAnalyzer:
         # instance-local and the predicates depend only on the fixed language
         # configuration, therefore results are identical with or without it.
         self._token_kind_cache: dict[str, tuple[bool, bool]] = {}
-        self._verb_cache: dict[str, bool] = {}
-        self._desc_cache: dict[str, bool] = {}
         self._fast_cues = (
             self.config.sensory_regex is None
             and self.config.nominal_regex is None
@@ -198,19 +196,7 @@ class CorpusAnalyzer:
         hit = self._token_kind_cache.get(token)
         if hit is not None:
             return hit
-        if self.lang.praesens_regex or self.lang.praeteritum_regex:
-            if self._tense._protect_finite_forms:
-                is_verb = (
-                    token in self._tense._curated_present_words
-                    or token in self._tense._curated_past_words
-                    or self._tense._is_single_productive_past(token)
-                )
-            else:
-                is_verb = bool(
-                    self._praesens_re.fullmatch(token) or self._praeteritum_re.fullmatch(token)
-                )
-        else:
-            is_verb = False
+        is_verb = self._tense.is_verb_token(token)
         if self.lang.adjective_regex or self.lang.nominal_regex:
             if self._fast_cues:
                 _s, is_n, is_a = self._classify_cue_token(token)
@@ -227,23 +213,19 @@ class CorpusAnalyzer:
             is_desc = False
         result = (is_verb, is_desc)
         self._token_kind_cache[token] = result
-        self._verb_cache[token] = is_verb
-        self._desc_cache[token] = is_desc
         return result
 
-    def _is_verb(self, token: str) -> bool:
-        """Deterministic POS heuristic: matches present or past tense inflection patterns."""
-        hit = self._verb_cache.get(token)
-        if hit is not None:
-            return hit
-        return self._token_kinds(token)[0]
-
-    def _is_desc(self, token: str) -> bool:
-        """Deterministic POS heuristic: matches descriptive adjective or nominal morphology."""
-        hit = self._desc_cache.get(token)
-        if hit is not None:
-            return hit
-        return self._token_kinds(token)[1]
+    def _category_mattr(self, tokens: Sequence[str]) -> tuple[float | None, float | None]:
+        """Preserve both ordered subsequences, including words matching both rules."""
+        verbs: list[str] = []
+        descriptive: list[str] = []
+        for token in tokens:
+            is_verb, is_desc = self._token_kinds(token)
+            if is_verb:
+                verbs.append(token)
+            if is_desc:
+                descriptive.append(token)
+        return mattr_value(verbs, DEFAULT_STRATIFIED_WINDOW), mattr_value(descriptive, DEFAULT_STRATIFIED_WINDOW)
 
     @staticmethod
     def _entropy(counts: Counter[str]) -> float:
@@ -478,8 +460,7 @@ class CorpusAnalyzer:
         c_passive_cnt = len(self._passive_re.findall(cl_b))
         c_modal_cnt = sum(1 for t in c_lower if t in self._modals)
         c_sensory_dens = self._density(c_sensory_cnt, n_cw)
-        c_verb_mattr = stratified_mattr(c_lower, self._is_verb)
-        c_desc_mattr = stratified_mattr(c_lower, self._is_desc)
+        c_verb_mattr, c_desc_mattr = self._category_mattr(c_lower)
         c_long_words = sum(1 for t in c_words if len(t) > lw_min)
         c_long_pct = (c_long_words / n_cw * 100.0) if n_cw else 0.0
         c_guiraud = len(set(c_lower)) / math.sqrt(n_cw) if n_cw else 0.0
@@ -568,15 +549,21 @@ class CorpusAnalyzer:
         return not self._detect_per_input and self._tense.reusable_paragraph_counts
 
     def _corpus_chapters(
-        self, main_text: str, freqs: Counter[str], n_tokens: int, lw_min: int,
+        self, main_text: str, prose: QuotedProse, lw_min: int,
         read_chapter: Callable[[str], QuotedProse] | None,
         paragraph_hits: Mapping[str, tuple[int, int]] | None,
     ) -> list[ChapterMetrics]:
-        """Measure each chapter against the same manuscript vocabulary."""
+        """Pool the measured partitions so a chapter is always a subset of the JSD reference."""
         chapters: list[ChapterMetrics] = []
+        frequencies: list[Counter[str]] = []
+        reference: Counter[str] = Counter()
+        chapter_parts: list[str] = []
         for number, title, body in split_chapters(main_text, self._chapter_config):
+            projection = (read_chapter(body) if read_chapter else
+                          quoted_prose(body, self.config, language=self.lang, chapter_body=True))
+            chapter_parts.extend(projection.parts)
             chapter, c_lower = self._chapter_metrics(
-                number, title, body, lw_min, projection=read_chapter(body) if read_chapter else None,
+                number, title, body, lw_min, projection=projection,
                 paragraph_hits=paragraph_hits,
             )
             if chapter is None:
@@ -586,12 +573,32 @@ class CorpusAnalyzer:
                 chapter = ChapterMetrics(num=number, title=title, words=0,
                                          sentences=0, asl=0.0, dialog_pct=0.0, ttr=0.0,
                                          dominance="neutral")
-            chapter.jsd, chapter.jsd_top_words = self._jsd_chapter(
-                Counter(c_lower), freqs, len(c_lower), n_tokens
-            )
             chapters.append(chapter)
+            frequencies.append(Counter(c_lower))
+            reference.update(frequencies[-1])
+
+        # A document introduction can belong to the book without being a
+        # chapter. Apply the same rule to it in isolation, including ^ and $.
+        extra = len(prose.parts) - len(chapter_parts)
+        if chapters and extra > 0:
+            if prose.parts[extra:] == tuple(chapter_parts):
+                intro = "\n\n".join(prose.parts[:extra])
+            else:
+                # A restrictive token rule may also skip chapters mid-book.
+                # Only a verified source prefix belongs to the introduction.
+                offset = chapter_body_line_offsets(main_text, self._chapter_config).get(chapters[0].num)
+                if offset is None:
+                    return chapters
+                prefix = "".join(main_text.splitlines(keepends=True)[:offset])
+                intro = prose_text(prefix, self._chapter_config)
+            if intro:
+                reference.update(word.lower() for word in self._word_re.findall(intro))
+        total = reference.total()
+        for chapter, counts in zip(chapters, frequencies, strict=True):
+            chapter.jsd, chapter.jsd_top_words = self._jsd_chapter(counts, reference, chapter.words, total)
         return chapters
 
+    @reuse_chapter_spans()
     def analyze_text(
         self, full_text: str, *, projection: QuotedProse | None = None,
         _read_chapter: Callable[[str], QuotedProse] | None = None,
@@ -622,7 +629,8 @@ class CorpusAnalyzer:
         dialog_words = sum(prose.quoted_counts(self._word_re))
         total_paras, avg_para_len, single_line_paras = self._paragraph_stats(prose.parts)
         filter_cnt, sensory_cnt, nominal_cnt, adjective_cnt = self._count_cue_tokens(prose_main)
-        chapters = self._corpus_chapters(main_text, freqs, n_tokens, lw_min, _read_chapter, _paragraph_hits)
+        chapters = self._corpus_chapters(main_text, prose, lw_min, _read_chapter, _paragraph_hits)
+        verb_mattr, desc_mattr = self._category_mattr(lower_tokens)
 
         metrics = CorpusMetrics(
             raw_words=len(cleaned_full.split()),
@@ -670,8 +678,8 @@ class CorpusAnalyzer:
             filter_density=self._density(filter_cnt, n_tokens),
             sensory_density=self._density(sensory_cnt, n_tokens),
             sensory_count=sensory_cnt,
-            verb_mattr=stratified_mattr(lower_tokens, self._is_verb),
-            desc_mattr=stratified_mattr(lower_tokens, self._is_desc),
+            verb_mattr=verb_mattr,
+            desc_mattr=desc_mattr,
             hd_d=hd_d_value(lower_tokens),
             mtld=mtld_value(lower_tokens),
             mattr=mattr_value(lower_tokens),
@@ -680,6 +688,7 @@ class CorpusAnalyzer:
         metrics._starter_hits = starter_hits
         metrics._readability_syllables = reading.syllables
         metrics._readability_long_words = reading.long_words
+        metrics._unavailable_style_features = unavailable_style_features(self.lang, self.config)
         return metrics
 
     def analyze_file(self, filepath: str) -> CorpusMetrics:

@@ -1148,10 +1148,10 @@ _DE_WERDEN = r"(?:werde|wirst|wird|werden|werdet|wurde|wurdest|wurden|wurdet)"
 _DE_SEIN = r"(?:bin|bist|ist|sind|seid|war|warst|waren|wart)"
 # Finite modal verbs start another predicate. Keep coordinated time phrases
 # such as "gestern und heute" eligible for the same passive auxiliary.
-_DE_MODAL_PAST = r"(?:konn|könn|muss|müss|woll|soll|durf|dürf|moch|möch)te(?:n|st|t)?"
+GERMAN_MODAL_PAST = r"(?:konn|könn|muss|müss|woll|soll|durf|dürf|moch|möch)te(?:n|st|t)?"
 _DE_MODAL_PRESENT = r"(?:kann|will|soll|darf|mag)(?:st)?|musst?"
 _DE_PREDICATE_BOUNDARY = (
-    rf"(?:{_DE_WERDEN}|{_DE_SEIN}|{_DE_MODAL_PAST}|{_DE_MODAL_PRESENT}|aber|"
+    rf"(?:{_DE_WERDEN}|{_DE_SEIN}|{GERMAN_MODAL_PAST}|{_DE_MODAL_PRESENT}|aber|"
     r"hätte(?:n|st|t)?|ha(?:be|st|t|ben|tte|tten))\b"
 )
 _DE_PASSIVE_GAP = rf"(?:(?!{_DE_PREDICATE_BOUNDARY})[^\W_]+[ \t]+){{0,14}}?"

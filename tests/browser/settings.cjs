@@ -340,6 +340,40 @@ server.serve_forever()
       assert.equal(await hiddenWords.inputValue(),'');
       await starters.selectOption('0');
       assert.deepEqual((await apply()).starter_preset,{en:['i']});
+      await page.locator('#tab-view-analysis').click();
+      const prose=page.locator('#chapters .ptext .ptext-inner > p').first();
+      await prose.scrollIntoViewIfNeeded();
+      await prose.evaluate(p=>{
+        const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+        while(walker.nextNode()){
+          const node=walker.currentNode, i=node.data.indexOf('bird');
+          if(i>=0){getSelection().setBaseAndExtent(node,i,node,i+4);return;}
+        }
+        throw Error('Expected the synthetic word');
+      });
+      await page.locator('#manuscript-selection-tools [data-reader-action=word-bank]').click({timeout:5000});
+      const bank=page.locator('#set-word-bank');
+      await bank.waitFor({state:'visible', timeout:5000});
+      assert.equal(await bank.inputValue(),'bird');
+      await bank.fill('bird\nStarfell');
+      assert.equal(await page.locator('#word-bank-open').isDisabled(),true);
+      assert.deepEqual((await apply()).word_bank,{en:['bird','Starfell']});
+      await page.locator('#settings-word-bank > summary').click();
+      assert.equal(await bank.inputValue(),'bird\nStarfell');
+      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#word-bank-download').click()]);
+      assert.equal(fs.readFileSync(await download.path(),'utf8'),'bird\nStarfell\n');
+      const matches=['misspelling','grammar'].map(issueType=>({message:'<b>Alert</b>',length:8,
+        context:{text:'In Starfell.',offset:3,length:8},rule:{issueType,category:{id:'TYPOS'}}}));
+      await page.locator('#word-bank-report').setInputFiles({name:'review.json',mimeType:'application/json',
+        buffer:Buffer.from(JSON.stringify({language:{code:'en'},matches}))});
+      await page.waitForFunction(()=>document.querySelectorAll('#word-bank-results mark').length===2,null,{timeout:5000});
+      assert.equal(await page.locator('#word-bank-results details[open] li').count(),1);
+      assert.equal(await page.locator('#word-bank-results details:not([open]) li').count(),1);
+      assert.equal(await page.locator('#word-bank-results b').count(),0);
+      assert.equal(await page.locator('#settings-word-bank').evaluate(p=>p.scrollWidth<=p.clientWidth+1),true);
+      await page.locator('#settings-word-bank').screenshot({path:path.join(artifacts,'word-bank-'+width+'.png')});
+      await bank.fill('');
+      assert.deepEqual((await apply()).word_bank,{en:[]});
       assert.deepEqual(fs.readFileSync(project.source), originals.source);
       assert.deepEqual(errors,[]);
       await page.close();

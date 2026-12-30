@@ -170,6 +170,25 @@ same-origin framing. Project selection stays with the enclosing workspace.
 Research-link review uses `research-manuscript-review-local/1`. See
 [editing limits and recovery](WORKSPACE.md#write-a-manuscript).
 
+## Project word bank
+
+`POST /api/settings` accepts a fresh `project_token` and a `word_bank`
+table. Each supplied language replaces its saved list. Omitted languages
+retain their lists. A stale selection or configuration returns 409. See
+[Project word bank](USAGE.md#project-word-bank) and the discovery field
+`word_bank_schema`. The table belongs only to the selected root.
+
+`POST /api/word-bank-review` takes the same token, a concrete `language`
+and a `report` object in [LanguageTool check format](https://languagetool.org/http-api/languagetool-swagger.json).
+The response includes `schema_version: "word-bank-review/1"`, `total`
+and zero-based `approved_indices` into `report.matches`. All remaining
+matches stay in review. The reported language must match the selected
+language. Only `misspelling` alerts in `TYPOS` with a verified whole
+form and matching lengths qualify. The context offset and length refer
+to UTF-16 code units in the supplied context. The service reads the
+project configuration. It never writes the report or checks whether
+its text is still current in the manuscript.
+
 ## Word import preview
 
 `POST /api/manuscript-import-preview` inspects a `.docx` file and returns the
@@ -531,6 +550,16 @@ and [methods](METHODS.md) explain these changes. Current contracts include:
 
 ### 3.1.1 Opt-in paragraph layers
 
+For a read-only comparison, `profile --preview-past-regex PATTERN` or
+`--preview-present-regex PATTERN` (or both) writes JSON to stdout.
+`about` advertises `profile.tense_pattern_preview`. Under
+`meta.schema_version = "tense-pattern-preview/1"`, `overrides` lists the
+field names. `current` and `proposed` report the method, present and past
+hits and flagged paragraph counts. For both `chapters` and `paragraphs`,
+`total`, `changed` and `by_field` count rows. One row can change several
+fields. Output omits source text and regex values. Use separately from
+layer selection, grammatical models and file output.
+
 **Since v0.7.3:** `profile --layer KEY --json` has
 `meta.schema_version: "paragraph-layer/1"`. Default `profile`/`profile --json`
 keeps numeric schema 2; this is a separate opt-in projection, not a replacement.
@@ -604,7 +633,10 @@ field of `paragraph-evidence/1`. Effective cues use the same finite-form
 precedence and German perfect-construction ownership as the counters. These
 are observations for review. Consumers can ignore `tense`. Never reconstruct
 a missing span from the count. A configured grammatical model also returns
-its existing `tense.grammar` observation.
+its existing `tense.grammar` observation. In development builds the optional
+`groups[].in_relative_clause` boolean indicates that all components of the
+verb group lie within parser-marked relative clauses. Older observations
+omit the field. This annotation leaves tense counts and scope unchanged.
 
 **Optional tense context.** In full evidence, `tense.context.schema_version`
 is `tense-context/1`. Older reports and summaries can omit this object.
@@ -1561,6 +1593,9 @@ scene/register settings without project discovery. The unfiltered response is
 `id`, `group`, sample counts, 16 `features`, approximate `standard_errors`,
 `targets` and `data_support`. Additive v1 fields include:
 
+- Optional `data_support.unavailable_cues` lists unsupported summary keys
+  (`filter_per_1000`, `sensory_per_1000`). Ignore the numeric placeholders
+  for those keys in displays, comparisons and aggregations.
 - `quote_block_limits` (`short_max_words`, `long_min_words`) and per-item
   `quote_blocks` (`short`, `medium`, `long`, `words`, `unresolved_ranges`).
 - `within_scene_limits` (`min_words`, `min_sentences`, `asl_delta_words`,
@@ -1792,6 +1827,16 @@ Store and disclose it only within the project's authorized scope.
 
 ## Literary traces
 
+`POST /api/voice-review` compares two to six completed JSON rating sheets
+as an array of strings in `sheets`. It reads no project records. The
+normal 5 MiB request limit applies. Each sheet uses a distinct reviewer
+code and the same set of passage IDs. The response's `agreement` object
+has schema `voice-review/1` with `consensus`, per-sheet `responses`,
+pairwise `pairs` and unresolved IDs in `for_review`. File numbers start
+at one. A null coefficient is unavailable. Invalid or inconsistent sheets
+return 400 with `invalid-review-sheets`. See the
+[sheet specification](https://github.com/mfahsold/lixity/blob/main/tests/fixtures/voice_cues/README.md).
+
 For a selected local manuscript, POST `project_token` and
 `literary_traces: "read"` to `/api/analysis-review`. The read-only
 `lixity-literary-traces/1` response includes the displayed source digest,
@@ -1806,6 +1851,10 @@ Witnesses are included when the scene projection maps to the reader's chapter
 paragraphs. Check the current evidence and source before opening one.
 Missing retained text yields `previous: null`. A stale manuscript or unknown
 revision returns 409.
+Configured motif expressions are evaluated across each counted chapter.
+The optional `unmapped` count includes matches without one exact reader
+range. These matches contribute to `count` and `chapters` and have no
+selectable `hits`. The latter list is also subject to sampling.
 A configured term group can include `search_forms`. It maps each declared
 alias or chapter-scoped alternative to `true` when only one project term
 declares that form, counting canonical names and forms without regard to case.
@@ -1816,14 +1865,39 @@ Current chapter rows include `sentences`, `sentence_words`, `short_sentences`
 and up to three `examples` per measure (`asl`, `short`). Each example gives
 paragraph index, start, end and word count. The report's `short_sentence_max`
 is the limit for that edition.
+Chapter rows can include `pov_characters` (declared names, empty when
+unassigned), `register` (assigned name or null) and `contexts`.
+The four context keys are `in_quotation`, `outside_quotation`,
+`overlaps_quotation` and `unresolved`. An empty group is null. Each
+populated group provides `sentences`, `sentence_words`, `short_sentences`,
+`cue_counts` and `examples` in the chapter format. Group sentence counts
+sum to `mapped_sentences`. An unclear quotation boundary can have a valid
+text position. Sentences without a verified position belong to no group.
+When an assignment cannot be resolved, `unavailable_range_filters` lists
+`pov` or `register`. Ignore the affected field across all chapters and
+show the author which assignments to check. The other filters remain usable.
+
 The optional `range_cues` object lists candidate forms for `fragment`,
-`correction` and `explanation`. The optional `range_cue_method` identifies
-`context/1` for German and English, `literal/1` for the other five language
+`correction` and `explanation`. German and English with default quotation
+settings also expose `unmarked` for possible speech outside quotations.
+For a detached two-word tag the sample end includes the tag, while
+the word count describes the preceding sentence alone. The optional `range_cue_method` identifies
+`context/6` for lexical German and English checks, `context/7` for those
+languages with local grammatical analysis, `literal/1` for the other five language
 profiles and `unavailable` for the generic profile with empty lists.
+The resolved profile is `range_cue_language`. The optional
+`range_cue_model` identifies the local grammar model used for fragment
+evidence or is null. Earlier `context/1` reports used the selected tense
+markers as predicate evidence. Methods `context/2` and `context/3`
+evaluated each sentence in isolation. For the newer methods, optional
+`correction_context` aligns with the sampled `examples.correction` rows
+in a chapter or quotation group. Each entry is either null or the earlier
+sentence as `[paragraph_index, start, end]` in reader coordinates.
 Reports without the field used literal matching where lists were present.
 Recompute both sides under the same rules before comparing them. Pool
 chapter `cue_counts` by key and divide by the sum of `mapped_sentences`
-for these three measures. A zero denominator means unavailable. Their
+for these three measures. Within a context use that group's `sentences`
+as the denominator. A zero denominator means unavailable. Their
 `examples` append the cue's start and end within the displayed paragraph
 to the four sentence fields. See [chapter ranges](METHODS.md#comparing-two-chapter-ranges).
 The current report also includes `reviews` with anchors, items, the

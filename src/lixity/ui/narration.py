@@ -10,6 +10,7 @@ from unicodedata import normalize
 from ..characters import MAX_CHARACTER_NAME_CHARS
 from ..dialogue import DIALOGUE_PARAGRAPH_SHARE, LONG_TURN_MIN_WORDS, SHORT_TURN_MAX_WORDS
 from ..diversity import DEFAULT_STRATIFIED_WINDOW, MIN_TOKENS_LD
+from ..dramaturgy import scene_cue_value
 from ..format import pct as format_pct
 from ..models import CorpusMetrics
 from ..motifs import MAX_DISPLAY_OCCURRENCES
@@ -356,8 +357,8 @@ def _scene_cues(
     if item.get("transition_cue") not in (None, "unavailable"):
         cells.append((L("scene_transition"), _scene_transition(item["transition_cue"], L)))
     cells.extend(
-        (L("scene_" + key), N(item[key]))
-        for key in ("filter_per_1000", "sensory_per_1000") if item.get(key) is not None
+        (L("scene_" + key), N(value))
+        for key in ("filter_per_1000", "sensory_per_1000") if (value := scene_cue_value(item, key)) is not None
     )
     if item.get("pov_characters"):
         cells.append((L("scene_pov"), esc(", ".join(item["pov_characters"]))))

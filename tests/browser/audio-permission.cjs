@@ -41,7 +41,9 @@ server.workspaces = WorkspaceRegistry(LixityServerHandler)
 print(json.dumps({'url':f'http://127.0.0.1:{server.server_port}', 'source':str(source)}), flush=True)
 server.serve_forever()
 `, artifacts);
-  const browser = await launchChromium({args: ['--use-fake-device-for-media-stream']});
+  // Keep the synthetic capture clock independent of a sleeping or absent output device.
+  // Chromium still supplies the input stream and runs the real AudioWorklet.
+  const browser = await launchChromium({args: ['--use-fake-device-for-media-stream', '--disable-audio-output']});
   const manuscript = fs.readFileSync(server.fixture.source);
   try {
     for (const width of [1440, 320]) {

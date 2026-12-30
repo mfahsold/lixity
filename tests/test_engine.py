@@ -482,6 +482,18 @@ class TestReportFormatter(unittest.TestCase):
         self.assertIn('"asl":', json_str)
         self.assertIn('"ttr":', json_str)
 
+    def test_tokens_without_measurable_sentences_do_not_display_zero_lix_or_asl(self):
+        config = CorpusConfig(word_regex=r"(\w+)\.\s+(?=\w)")
+        metrics = CorpusAnalyzer(config).analyze_text("## One\n\nAlpine. Alpine.")
+        self.assertEqual((metrics.tokens, metrics.total_sentences), (1, 0))
+        markdown = ReportFormatter.format_markdown_report(metrics)
+        console = Console(file=io.StringIO(), width=200)
+        ReportFormatter.print_rich_report(metrics, console=console)
+        for label in ("LIX (readability index)", "Average sentence length (ASL)"):
+            self.assertIn("| **–** |", next(line for line in markdown.splitlines() if label in line))
+            self.assertIn("–", next(line for line in console.file.getvalue().splitlines() if label in line))
+        self.assertIn("| 01 | One | 1 | 0 | – |", markdown)
+
     def test_empty_manuscript_metrics_and_formatting(self):
         for lang in ("en", "de"):
             analyzer = CorpusAnalyzer(CorpusConfig(language=lang))

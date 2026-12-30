@@ -441,7 +441,7 @@
   "chr_pov_missing": "Hoofdstukken zonder gedeclareerde POV",
   "genre_corridor_title": "Genrereferentiecorridor",
   "genre_corridor_metric": "Kenmerk",
-  "genre_corridor_note": "Niet-voorschrijvend oriëntatiebereik (geen kwaliteitsscore).",
+  "genre_corridor_note": "De bereiken dienen als leidraad. De zinslengte en het aandeel korte zinnen zijn gebaseerd op alle gemeten zinnen in de hoofdstukken. Kort betekent hier maximaal zes woorden.",
   "genre_corridor_observed": "Waargenomen",
   "genre_corridor_range": "Corridor",
   "genre_corridor_position": "Positie",

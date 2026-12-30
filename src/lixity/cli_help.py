@@ -94,12 +94,12 @@ COMMAND_HELP: dict[str, tuple[str, str, tuple[str, ...]]] = {
     'profile': (
         'USAGE.md#lixity-profile',
         (
-            'Without --layer, output is the paragraph profile as JSON. With --layer, output is a text '
-            'explanation unless --json is supplied. Tense cues and differences support review; they are '
-            'not confirmed errors.'
+            'The default output is a paragraph profile in JSON. With --layer, use --json for structured '
+            'evidence. Preview either tense pattern to check the impact on both counts before editing project settings.'
         ),
         ('lixity profile manuscript.md --language en',
-         'lixity profile manuscript.md --layer asl --evidence --json'),
+         'lixity profile manuscript.md --layer asl --evidence --json',
+         r"lixity profile manuscript.md --language en --preview-past-regex '\b(was|were)\b'"),
     ),
     'excerpt': (
         'AGENTS.md',

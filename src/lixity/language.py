@@ -12,6 +12,7 @@ from unicodedata import normalize
 
 from .language_data import FIRST_PERSON_PLURAL, LANGUAGE_PATTERNS, LEXICON, PROFILE_DATA, STYLE_DATA
 from .models import CUE_REGEX_FIELDS, CorpusConfig
+from .quotation import quotation_capture_group as quotation_capture_group
 from .status import LANGUAGE_CHOICES as LANGUAGE_CHOICES
 from .status import LANGUAGE_CODES as LANGUAGE_CODES
 from .workspace_labels import analysis_labels_for, workspace_labels_for
@@ -52,9 +53,35 @@ class LanguageProfile:
     sensory_regex: str = ""
     custom_cues: frozenset[str] = frozenset()
 
+    def has_rule(self, field: str, config: CorpusConfig | None = None) -> bool:
+        """An explicitly disabled rule measures zero even if the profile has no default."""
+        return (bool(getattr(self, field)) or field in self.custom_cues
+                or (config is not None and getattr(config, field) is not None))
+
+    def has_tense_rules(self, config: CorpusConfig) -> bool:
+        return self.has_rule("praesens_regex", config) and self.has_rule("praeteritum_regex", config)
+
 
 # The effective profile after config overrides is structurally the same object.
 ResolvedLanguage = LanguageProfile
+
+
+def unavailable_style_features(
+    language: ResolvedLanguage, config: CorpusConfig | None = None,
+) -> frozenset[str]:
+    """Features without a language rule. An explicitly empty rule measures zero."""
+    return frozenset(name for name, supported in (
+        ("function_word_pct", bool(language.function_words)),
+        ("dialog_pct", language.has_rule("dialogue_regex", config)),
+        ("filter_density", language.has_rule("filter_verbs_regex", config)),
+        ("sensory_density", language.has_rule("sensory_regex", config)),
+        ("modal_density", bool(language.lexicon.get("modals"))),
+        ("nominalization_density", language.has_rule("nominal_regex", config)),
+        ("passive_density", language.has_rule("passive_regex", config)),
+        ("adjective_density", language.has_rule("adjective_regex", config)),
+        ("first_person_start_rate", language.has_rule("first_person_starters", config)),
+    ) if not supported)
+
 
 # Built-in single-word cue expressions use these boundaries, independently of
 # the configurable word counts used as their denominators.
@@ -142,11 +169,6 @@ def compile_word_pattern(pattern: str) -> "re.Pattern[str]":
             "use noncapturing (?:...) groups for other alternatives or structure"
         )
     return compiled
-
-
-def quotation_capture_group(pattern: "re.Pattern[str]") -> int:
-    """Use the first capture for quoted text, or the entire match without captures."""
-    return 1 if pattern.groups else 0
 
 
 def quotation_texts(pattern: "re.Pattern[str]", text: str) -> Iterator[str]:

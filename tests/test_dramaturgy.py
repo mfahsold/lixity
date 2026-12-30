@@ -174,6 +174,22 @@ def test_genre_reference_corridors_non_prescriptive() -> None:
         resolve_genre_corridor("nonexistent_genre")
 
 
+@pytest.mark.parametrize("divider", ["", "## Second\n\n", "***\n\n"])
+def test_genre_metrics_pool_sentences_independently_of_chapter_structure(divider):
+    text = "## One\n\n“Wait.”\n\n" + divider + "Together " + "we " * 17 + "ran."
+    stats = api.pacing(text, language="en", genre="literary")["genre_corridor"]["metrics"]
+    assert stats["asl"]["observed"] == 10
+    assert stats["staccato_pct"]["observed"] == 50
+    assert stats["dialogue_pct"]["observed"] == 5
+
+
+def test_genre_keeps_its_six_word_reference_when_project_uses_three():
+    result = api.pacing("## One\n\nThe wind pushes me forward.", language="en",
+                        genre="literary", short_sentence_max=3)
+    assert result["pacing"]["chapter_list"][0]["staccato_pct"] == 0
+    assert result["genre_corridor"]["metrics"]["staccato_pct"]["observed"] == 100
+
+
 def test_pipeline_api_cli_and_mcp_integration(tmp_path, capsys) -> None:
     cfg = CorpusConfig(language="en", genre_corridor="literary")
     analysis = analyze_document(MANUSCRIPT, cfg, resolve_thresholds())

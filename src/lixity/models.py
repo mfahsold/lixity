@@ -210,11 +210,11 @@ class CorpusConfig(BaseModel):
     )
     praesens_regex: str | None = Field(
         default=None,
-        description="Regex for present-tense markers (None = language profile default).",
+        description="Regex for present-tense markers. Setting either tense regex switches both to independent matching.",
     )
     praeteritum_regex: str | None = Field(
         default=None,
-        description="Regex for past-tense markers (None = language profile default).",
+        description="Regex for past-tense markers. Setting either tense regex switches both to independent matching.",
     )
     tense_model: str | None = Field(
         default=None, pattern=r"^(?:(?:de|en|fr|es|it|pt|nl)_[a-z0-9_]+|stanza:(?:it_markit|fr_gsd))$", max_length=100,
@@ -410,6 +410,7 @@ class CorpusMetrics(BaseModel):
     _starter_hits: tuple[int, int] | None = PrivateAttr(default=None)
     _readability_syllables: int | None = PrivateAttr(default=None)
     _readability_long_words: int | None = PrivateAttr(default=None)
+    _unavailable_style_features: frozenset[str] | None = PrivateAttr(default=None)
 
     raw_words: int = Field(description="Total word count including appendix and directories.")
     clean_words: int = Field(description="Cleaned word count of pure narrative prose.")

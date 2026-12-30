@@ -51,6 +51,20 @@ class QuoteRequest(StrictModel):
 
 
 class AnalysisReviewRoutesMixin(ResponseMixin):
+    def _handle_voice_review(self, payload: dict[str, Any]) -> None:
+        """Compare complete blind sheets without loading a manuscript or retaining ratings."""
+        from ..voice_review import compare_sheets
+
+        try:
+            if payload.keys() != {"sheets"}:
+                raise ValueError("Expected rating sheets only")
+            agreement = compare_sheets(payload["sheets"])
+        except (ValueError, RecursionError):
+            self._error("Check the rating sheets, reviewer codes and matching passages",
+                        error_code="invalid-review-sheets")
+            return
+        self._json({"ok": True, "agreement": agreement})
+
     def _literary_traces(self, payload: dict[str, Any]) -> None:
         request = self._validate_model(TracesRequest, payload, error_message="Invalid traces request")
         if request is None:

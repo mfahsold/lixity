@@ -772,11 +772,12 @@ def test_passage_decision_matches_reader_evidence_and_retained_source(project, l
     assert history["anchor"]["start"] == first["start"]
 
 
-def test_english_rule_revision_marks_saved_decision_stale_without_rewriting_it(project, monkeypatch):
+@pytest.mark.parametrize("old_policy", [None, "en-tense-review/verb-groups-and-order-1"])
+def test_english_rule_revision_marks_saved_decision_stale_without_rewriting_it(project, monkeypatch, old_policy):
     import lixity.analysis_review as review_module
 
     with monkeypatch.context() as old:
-        old.setattr(review_module, "_ENGLISH_REVIEW_POLICY", None)
+        old.setattr(review_module, "_ENGLISH_REVIEW_POLICY", old_policy)
         prior = review_analysis(project)
         save(project, prior)
     before = files(project)
@@ -829,3 +830,23 @@ def test_hiding_a_frequent_word_preserves_reviewed_evidence(project):
     assert current["analysis_sha256"] == saved["analysis_sha256"]
     assert current["observations"][0]["status"] == "kept"
     assert current["completed"] == 1
+
+
+@pytest.mark.parametrize(("language", "model", "changed"), [
+    ("de", None, True), ("de", "de_test", False), ("en", None, False), ("en", "en_test", True),
+])
+def test_boundary_and_component_policy_rechecks_only_affected_tense_reviews(
+    project, monkeypatch, language, model, changed,
+):
+    from lixity import analysis_review as review
+    from lixity import grammatical_tense
+
+    # Isolate method identity from changes to the measured values.
+    monkeypatch.setattr(grammatical_tense, "model_identity", lambda model: {"model": model})
+    monkeypatch.setattr(grammatical_tense, "analyze_verbs", lambda *_: ())
+    args = {"language": language, "tense_model": model}
+    with monkeypatch.context() as old:
+        old.setattr(review, "_GERMAN_ANCHOR_POLICY", review._LEXICAL_ANCHOR_POLICY)
+        old.setattr(review, "_ENGLISH_GRAMMAR_REVIEW_POLICY", review._ENGLISH_REVIEW_POLICY)
+        prior = review_analysis(project, **args)
+    assert (review_analysis(project, **args)["analysis_sha256"] != prior["analysis_sha256"]) is changed

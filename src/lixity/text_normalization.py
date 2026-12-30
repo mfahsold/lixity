@@ -19,8 +19,20 @@ class CountingText:
     # Normalized start/end, original start/end, unchanged cluster/run.
     _segments: tuple[tuple[int, int, int, int, bool], ...] = ()
 
+    # Optional indices in the displayed text before removing inline markup.
+    _offsets: tuple[int, ...] = ()
+
     def source_span(self, start: int, end: int) -> tuple[int, int] | None:
-        """Return an exact original range, or None for invalid/ambiguous cuts."""
+        """Map only complete clusters that are contiguous in the display."""
+        span = self._before_normalization(start, end)
+        if span is None or not self._offsets:
+            return span
+        a, b = span
+        if a >= b or self._offsets[a] < 0 or self._offsets[b - 1] - self._offsets[a] != b - a - 1:
+            return None
+        return self._offsets[a], self._offsets[b - 1] + 1
+
+    def _before_normalization(self, start: int, end: int) -> tuple[int, int] | None:
         if type(start) is not int or type(end) is not int or not 0 <= start <= end <= len(self.text):
             return None
         if not self._segments:

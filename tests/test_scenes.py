@@ -31,6 +31,46 @@ SETTINGS = {"scene_analysis": {
 
 
 class SceneContracts(unittest.TestCase):
+    def test_generic_scene_summaries_do_not_present_unsupported_densities_as_zero(self):
+        from lixity.language import get_language_profile
+        from lixity.ui.narration import render_scenes_panel
+
+        source = "## One\n\nI see rain."
+        scenes = api.scenes(source, "generic")["scenes"]
+        labels = get_language_profile("generic").labels
+        html = render_scenes_panel(scenes, labels, "generic")
+        with tempfile.TemporaryDirectory() as root:
+            manuscript = Path(root, "scene.md")
+            manuscript.write_text(source)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(main(["scenes", str(manuscript), "--language", "generic"]), 0)
+        for key in ("scene_filter_per_1000", "scene_sensory_per_1000"):
+            self.assertNotIn(labels[key], output.getvalue())
+            self.assertNotIn(labels[key], html)
+
+    def test_generic_scene_cues_exclude_unmeasured_reference_values_and_prompts(self):
+        source = "\n\n".join(f"## Chapter {i}\n\n" + "I see rain. " * 40 for i in range(1, 5))
+        groups = {"assignments": {f"{i}:1": "voice" for i in range(1, 5)},
+                  "groups": {"voice": {"targets": {"passive_density": [0, 3], "dialog_pct": [0, 5]}}}}
+        config = {"scene_analysis": groups, "filter_verbs_regex": r"\bsee\b"}
+        scenes = api.scenes(source, "generic", project_config=config)["scenes"]
+        first = scenes["items"][0]
+        self.assertIsNone(first["features"]["passive_density"])
+        self.assertEqual(first["targets"]["passive_density"]["position"], "unavailable")
+        self.assertEqual(scenes["baselines"]["voice"]["passive_density"]["n"], 0)
+        self.assertEqual(first["targets"]["dialog_pct"]["position"], "within")
+        self.assertEqual(first["sensory_per_1000"], 0.0)
+        self.assertEqual(first["data_support"]["unavailable_cues"], ["sensory_per_1000"])
+        self.assertIsNone(scenes["arc_quarters"][0]["mean_sensory_per_1000"])
+        self.assertFalse(any(q["kind"] == "filter_heavy_scene" for q in scenes["arc_questions"]))
+
+        config.update({"passive_regex": "", "sensory_regex": ""})
+        control = api.scenes(source, "generic", project_config=config)["scenes"]
+        self.assertEqual(control["items"][0]["targets"]["passive_density"]["position"], "within")
+        self.assertEqual(control["arc_quarters"][0]["mean_sensory_per_1000"], 0.0)
+        self.assertTrue(any(q["kind"] == "filter_heavy_scene" for q in control["arc_questions"]))
+
     def test_implicit_breaks_use_two_paragraph_windows_and_scene_offsets(self):
         orchard = "apple apricot cherry plum peach pear quince melon kiwi mango"
         harbor = "ferry vessel anchor dock rope quay boat pier beacon coast"
@@ -580,6 +620,8 @@ class SceneContracts(unittest.TestCase):
         self.assertEqual(first["sentences"], 0)
         self.assertIsNone(first["features"]["asl"])
         self.assertIsNone(first["features"]["sentence_cv"])
+        for field in ("staccato_pct", "kaskade_pct", "start_entropy", "first_person_start_rate"):
+            self.assertIsNone(first["features"][field])
         self.assertEqual(first["targets"]["asl"]["position"], "unavailable")
         # Baseline excludes the sentenceless scene and uses only the two measured chapters.
         self.assertEqual(report["baselines"]["group_a"]["asl"]["n"], 2)

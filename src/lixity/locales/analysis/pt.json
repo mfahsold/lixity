@@ -441,7 +441,7 @@
   "chr_pov_missing": "Capítulos sem PdV declarado",
   "genre_corridor_title": "Corredor de referência de gênero",
   "genre_corridor_metric": "Métrica",
-  "genre_corridor_note": "Faixa de orientação não prescritiva (não é uma nota de qualidade).",
+  "genre_corridor_note": "Os intervalos são indicativos. A extensão das frases e a percentagem de frases curtas têm por base todas as frases medidas nos capítulos. Aqui uma frase curta tem até seis palavras.",
   "genre_corridor_observed": "Observado",
   "genre_corridor_range": "Corredor",
   "genre_corridor_position": "Posição",

@@ -1,0 +1,164 @@
+[
+  {
+    "annotations": "2dbeefdb3877bd70752a11fe26a340dcb50984cbf48cfe3c8cbfe53bff744911",
+    "fn": 174,
+    "fp": 0,
+    "source": "2dbeefdb3877bd70752a11fe26a340dcb50984cbf48cfe3c8cbfe53bff744911",
+    "tn": 72,
+    "tp": 2,
+    "work": "Der blonde Eckbert.json"
+  },
+  {
+    "annotations": "48687dfedfc52c36fdf1de8eec7787baf224264fe80058f2e31d5df560dea3a1",
+    "fn": 53,
+    "fp": 0,
+    "source": "48687dfedfc52c36fdf1de8eec7787baf224264fe80058f2e31d5df560dea3a1",
+    "tn": 161,
+    "tp": 3,
+    "work": "Krambambuli.json"
+  },
+  {
+    "annotations": "b39bd65207010540c72ed35cb0fc706d597525da1b94be7ce113df529389979f",
+    "fn": 49,
+    "fp": 0,
+    "source": "b39bd65207010540c72ed35cb0fc706d597525da1b94be7ce113df529389979f",
+    "tn": 142,
+    "tp": 1,
+    "work": "Das Erdbeben in Chili.json"
+  },
+  {
+    "annotations": "3a52508a80806b68b14ccc21b33951c7c4c830614416e188ad873521eb9b6965",
+    "fn": 205,
+    "fp": 0,
+    "source": "3a52508a80806b68b14ccc21b33951c7c4c830614416e188ad873521eb9b6965",
+    "tn": 517,
+    "tp": 7,
+    "work": "Die Verwandlung.json"
+  },
+  {
+    "annotations": "97c23c58701b4c71e62967c710d423a1abcd30afd6fe8b1e0a4bc693dae76cac",
+    "fn": 949,
+    "fp": 0,
+    "source": "3c07acdad93b3fffab80c1cd05f5a64787837a3a046dcffb82d9f23d25b72cf4",
+    "tn": 651,
+    "tp": 80,
+    "work": "AlicesAdventuresInWonderland"
+  },
+  {
+    "annotations": "0fe87b0bbfeb9b2837a43245436d82be74758c86ac250cf3637ecc4e92f8b2e3",
+    "fn": 2185,
+    "fp": 1,
+    "source": "12be42dbe622193a4519cb0fd08fcda3b593ba3bf000c68849453977994cec60",
+    "tn": 2783,
+    "tp": 126,
+    "work": "TheAgeOfInnocence"
+  },
+  {
+    "annotations": "d5b95f316a562b170be3de5b6ef13e8e216ba0bdbd307d5d0ba9ff721fae3f0c",
+    "fn": 1140,
+    "fp": 8,
+    "source": "70e6caa8b14d81c3675f774158abfe674e091b73dafc784ef33c13f08a3de603",
+    "tn": 2252,
+    "tp": 112,
+    "work": "TheAwakening"
+  },
+  {
+    "annotations": "8976e6c96a016e0bd3a846f1ace0a1ecb1b17280ead7023a09495e0a7ba4c0e5",
+    "fn": 2122,
+    "fp": 7,
+    "source": "31581b513dfd3a1eea64cf5a8f509c7184038f21787397525ec989f7257f7d31",
+    "tn": 1643,
+    "tp": 219,
+    "work": "TheInvisibleMan"
+  },
+  {
+    "annotations": "db6d480b169114efe10ef1d3b7a87489a1221dce298d8d5da35ede6b375d0676",
+    "fn": 3930,
+    "fp": 1,
+    "source": "1293f3b0b9b0088233049391be644421e8226cae54db1dec6c6c22760afe3e9d",
+    "tn": 2499,
+    "tp": 135,
+    "work": "ThePictureOfDorianGray"
+  },
+  {
+    "annotations": "673d2b10888ffb0bce565f3ba6ac37165d86395c7a2fd8bd51f4492c7bf01ed2",
+    "fn": 1877,
+    "fp": 8,
+    "source": "f64ea9c167a8bda40b1d2c79516759b3c15c50d5f1808fe4a1a2bacd8188ea5f",
+    "tn": 845,
+    "tp": 205,
+    "work": "TheSignOfTheFour"
+  },
+  {
+    "annotations": "0a81f83d10804d8e4a3a34d46d32cde863795d8a4d2cddb676ac16f16354060c",
+    "fn": 4682,
+    "fp": 2,
+    "source": "caa7444ca060bba9566f3d9ed7ef8340cd5543b03f96c93c24f3691b0e8aeccd",
+    "tn": 2046,
+    "tp": 208,
+    "work": "AnneOfGreenGables"
+  },
+  {
+    "annotations": "a7336df3a00736f891ce0012001045ac130904fd7a560cd31240206b52720e0b",
+    "fn": 834,
+    "fp": 0,
+    "source": "3475c47037aa1aa6b35e763b1049a2362ee7cbd286324b9f2a55baa0bece5dde",
+    "tn": 674,
+    "tp": 123,
+    "work": "DaisyMiller"
+  },
+  {
+    "annotations": "a4eab13d70b2bfa704823f98aeed3ae188385fd5131e660ceab83185ca0274b7",
+    "fn": 3585,
+    "fp": 10,
+    "source": "86ec45c3bc09d6a08662f5f20d192a1b04de010ea8dc70e5366d3b60ea35e7e6",
+    "tn": 2249,
+    "tp": 263,
+    "work": "HardTimes"
+  },
+  {
+    "annotations": "390b41d807b9cc7c8023c791a63a0b44c5ec4c4de2127d410c85cf89b75edb80",
+    "fn": 3534,
+    "fp": 11,
+    "source": "39028e9931692c4affebe2f4e43db1b4438c67ac1d452af0d2d55d1b93fe077d",
+    "tn": 5250,
+    "tp": 530,
+    "work": "NightAndDay"
+  },
+  {
+    "annotations": "b4505b6bdadda6c371b304532557b234099db44b079190e27c4fb4cc8f543611",
+    "fn": 1901,
+    "fp": 2,
+    "source": "9b3b46730e44838a4323e31d74e8eecea5d30414b33b747e39eb517caaf10a71",
+    "tn": 1646,
+    "tp": 166,
+    "work": "TheManWhoWasThursday"
+  },
+  {
+    "annotations": "8390ec2bfc453fd0c9895cff6e54c4db85924c711175f42b70d9ceb1bb918654",
+    "fn": 1284,
+    "fp": 0,
+    "source": "12ab9c8e2c15500ca3d52b163d1f386b6da87c29467259930f6ab24a6b546073",
+    "tn": 1596,
+    "tp": 69,
+    "work": "TheSportOfTheGods"
+  },
+  {
+    "annotations": "4fa67257c5afbe79c0c71691026fb163b43fc4ac67c133d1f25ffbcfa9ac0267",
+    "fn": 3337,
+    "fp": 2,
+    "source": "a7f6e16555eda0e34c03659b797c573d637de90c7bbcd70f8592e74948ef419d",
+    "tn": 2449,
+    "tp": 139,
+    "work": "ARoomWithAView"
+  },
+  {
+    "annotations": "debeeebb3c553dfbfc73f28ce1b090bbb81f09fe8f3e64fc8e49d0e6a166d9ee",
+    "fn": 2138,
+    "fp": 3,
+    "source": "e11d342dc4a88db12401910a8eed3c1e65eea2252cf7a8ddaca73b201abfbd92",
+    "tn": 1805,
+    "tp": 70,
+    "work": "TheGambler"
+  }
+]

@@ -11,6 +11,7 @@ from itertools import accumulate
 from types import MappingProxyType
 from typing import Any
 
+from .dialogue_tags import dialogue_tag_pattern, find_dialogue_tag_spans
 from .language import ResolvedLanguage, compile_pattern, resolve_language
 from .markdown_parser import counting_inline_text, parse_markdown_blocks
 from .models import CorpusConfig
@@ -70,12 +71,26 @@ class QuotedProse:
         """Split the same projected text just once for its language profile."""
         return tuple(split_prose_sentence_spans(self.text, self.language_key))
 
+    @cached_property
+    def dialogue_tags(self) -> tuple[tuple[int, int], ...]:
+        """Select tags before clipping turns. Windows stop at every paragraph boundary."""
+        return tuple(find_dialogue_tag_spans(
+            self.text, self.analysis.quote_ranges, dialogue_tag_pattern(self.language_key),
+            unclear_spans=self.analysis.unclear,
+        ))
+
+    def tags_between(self, start: int, end: int) -> tuple[tuple[int, int], ...]:
+        """Return complete tags with offsets relative to the selected region."""
+        tags = self.dialogue_tags
+        left, right = bisect_left(tags, (start,)), bisect_left(tags, (end,))
+        return tuple((a - start, b - start) for a, b in tags[left:right] if b <= end)
+
     def __post_init__(self) -> None:
         # Prefix maxima also find outer spans when a nested span ends first.
         object.__setattr__(self, "_span_ends", tuple(accumulate((s.end for s in self.analysis.spans), max)))
         object.__setattr__(self, "_unclear_ends", tuple(accumulate((end for _, end in self.analysis.unclear), max)))
 
-    def slice_analysis(self, start: int, end: int) -> QuotationAnalysis:
+    def slice_analysis(self, start: int, end: int, *, include_tags: bool = False) -> QuotationAnalysis:
         """Clip resolved and uncertain spans to one range without rescanning it."""
         spans = self.analysis.spans
         left = bisect_right(self._span_ends, start)
@@ -90,12 +105,13 @@ class QuotedProse:
             unclear=tuple((max(start, a) - start, min(end, b) - start)
                           for a, b in unclear[unclear_left:unclear_right] if b > start),
             empty_matches=tuple(pos - start for pos in empty[bisect_left(empty, start):bisect_left(empty, end)]),
+            dialogue_tags=self.tags_between(start, end) if include_tags else None,
         )
 
     def paragraph_analysis(self, line: int) -> QuotationAnalysis:
         """Return quotation context relative to a profiled body or list block."""
         bounds = self.blocks.get(line)
-        return self.slice_analysis(*bounds) if bounds is not None else QuotationAnalysis()
+        return self.slice_analysis(*bounds, include_tags=True) if bounds is not None else QuotationAnalysis()
 
     def unclosed_start(self, line: int) -> int | None:
         """Return a single verified opener in document coordinates, even across paragraphs."""

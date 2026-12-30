@@ -441,7 +441,7 @@
   "chr_pov_missing": "Chapitres sans PdV déclaré",
   "genre_corridor_title": "Corridor de référence du genre",
   "genre_corridor_metric": "Indicateur",
-  "genre_corridor_note": "Plage d’orientation non prescriptive (pas un score de qualité).",
+  "genre_corridor_note": "Les plages sont indicatives. La longueur des phrases et la part des phrases courtes portent sur toutes les phrases mesurées des chapitres. Une phrase courte compte ici six mots au maximum.",
   "genre_corridor_observed": "Observé",
   "genre_corridor_range": "Corridor",
   "genre_corridor_position": "Position",

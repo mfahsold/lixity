@@ -1612,6 +1612,9 @@
       if (document.body.dataset.editionPosition && window.LixityEditionReview) {
         fragment.appendChild(actionButton("edition", "edition_review_compare_passage", !compact));
       }
+      if (window.LixityWordBank?.candidate(savedRange.toString())) {
+        fragment.appendChild(actionButton("word-bank", "word_bank_add", !compact));
+      }
       if (window.LixityTermSelection) fragment.appendChild(actionButton("exclude", "manuscript_terms_exclude_match", !compact));
     }
     if (panel.dataset.markers === "1") {
@@ -1663,7 +1666,9 @@
     if (link) link.click();
   }
   function selectedPassageAction(action, panel, range) {
-    if (action === "history") {
+    if (action === "word-bank") {
+      if (range) window.LixityWordBank.stage(range.toString());
+    } else if (action === "history") {
       window.LixityManuscriptEditor.openPassageHistory(panel, returnTarget);
     } else if (action === "edition") {
       if (document.body.classList.contains("reader-focus")) setFocus(false);
@@ -1694,7 +1699,7 @@
       }));
     } else if (action === "link") {
       linkPassage(panel, range);
-    } else if (["history", "edition", "approve", "exclude"].includes(action)) {
+    } else if (["history", "edition", "approve", "exclude", "word-bank"].includes(action)) {
       selectedPassageAction(action, panel, range);
     } else if (action === "companion") {
       requestTool("dossier", panel, returnTarget);

@@ -280,7 +280,7 @@ async function checkContext(page, width, locale) {
       assert.equal(await page.locator('#reader-inspector .reader-passage-flag').isVisible(), true,
         'The passage menu retains the tense explanation with an active metric');
       await page.locator('#reader-inspector-close').click();
-      await page.locator('#style-layer').selectOption('');
+      await page.locator('#style-layer').selectOption('modal');
       assert.equal(await panel.locator('.reader-review-flag').isVisible(), true);
       assert.deepEqual(errors, []);
       await page.close();

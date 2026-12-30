@@ -202,3 +202,38 @@ def test_empty_word_matches_remain_in_the_configured_denominator():
     assert quoted == [["word"]]
     assert outside == [""]
     assert len(quoted[0]) + len(outside) == len(pattern.findall(text))
+
+
+@pytest.mark.parametrize(("left", "right"), [('"', '"'), ("“", "”")])
+def test_unpaired_prefix_elision_does_not_invert_the_next_turn(left, right):
+    content = "'Nora ought to know,"
+    text = f"{left}{content}{right} he said. {left}I agree.{right}"
+    analysis = scan_quotations(text, "en")
+    assert sections(text, analysis) == [(content, "quotation"), ("I agree.", "quotation")]
+    assert not analysis.unclear
+
+
+def test_confirmed_nested_pair_beats_possible_elision():
+    text = "\"'Really?' she asked.\" Outside."
+    analysis = scan_quotations(text, "en")
+    assert {text[s.start:s.end] for s in analysis.spans} == {"'Really?' she asked.", "Really?"}
+    assert not analysis.unclear
+
+
+@pytest.mark.parametrize("text", ["“'Unfinished”", "“She said 'unfinished.”", "“\u2018Unfinished.”"])
+def test_ambiguous_nesting_without_prefix_elision_pattern_stays_unclear(text):
+    analysis = scan_quotations(text, "en")
+    assert analysis.unclear and not analysis.spans
+
+
+@pytest.mark.parametrize("speech", ["'Nora ought to know,", "'Twas a long wait,", "'Yes,' she replied."])
+def test_scanner_and_sentence_boundaries_agree_after_apostrophe(speech):
+    from lixity.sentences import split_sentence_spans, split_sentences
+
+    expected = [f'"{speech}" he said.', '"I agree."']
+    text = " ".join(expected)
+    assert split_sentences(text, "en") == expected
+    assert [text[a:b] for a, b in split_sentence_spans(text, "en")] == expected
+    turns = scan_quotations(text, "en")
+    assert [text[a:b] for a, b in turns.quote_ranges] == [speech, "I agree."]
+    assert not turns.unclear

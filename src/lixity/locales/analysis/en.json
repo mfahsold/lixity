@@ -441,7 +441,7 @@
   "chr_pov_missing": "Chapters without declared POV",
   "genre_corridor_title": "Genre reference corridor",
   "genre_corridor_metric": "Metric",
-  "genre_corridor_note": "Non-prescriptive orientation range (not a quality score).",
+  "genre_corridor_note": "Genre ranges are guides. Sentence length and the share of short sentences use all measured chapter sentences. Here, short means up to six words.",
   "genre_corridor_observed": "Observed",
   "genre_corridor_range": "Corridor",
   "genre_corridor_position": "Position",

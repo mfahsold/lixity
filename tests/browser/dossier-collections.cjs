@@ -74,15 +74,20 @@ server.serve_forever()
     // Neither the shared overview nor an initial catalogue read may erase early typing.
     const loading = await browser.newPage({viewport: {width: 1440, height: 1000}});
     let releaseInitialStatus, releaseInitialDossiers;
-    let initialDossiersEntered;
+    let initialDossiersEntered, staleRequest;
     const initialStatusGate = new Promise(resolve => {releaseInitialStatus = resolve;});
     const initialDossiersGate = new Promise(resolve => {releaseInitialDossiers = resolve;});
     const initialDossiers = new Promise(resolve => {initialDossiersEntered = resolve;});
     await loading.route(fixture.url + '/', route => route.fulfill({contentType: 'text/html', body: fixtures.en}));
     await loading.route(url => /^\/api\/research\/(status|dossiers)$/.test(url.pathname), async route => {
       const isDossiers = new URL(route.request().url()).pathname.endsWith('/dossiers');
-      if (isDossiers) initialDossiersEntered();
-      await (isDossiers ? initialDossiersGate : initialStatusGate);
+      // Hold only the request made before accepting the project. Its
+      // new catalogue must be free to finish while this one is pending.
+      if (isDossiers && !staleRequest) {
+        staleRequest = route.request();
+        initialDossiersEntered();
+        await initialDossiersGate;
+      } else if (!isDossiers) await initialStatusGate;
       await route.continue();
     });
     await loading.goto(fixture.url);
@@ -99,7 +104,7 @@ server.serve_forever()
     await expect(loading.locator('#r-active-root')).toContainText('synthetic-project');
     await expect(initialName).toBeEditable();
     await initialName.fill('Synthetic accepted-context draft');
-    const oldDossiersReply = loading.waitForResponse(response => new URL(response.url()).pathname === '/api/research/dossiers');
+    const oldDossiersReply = loading.waitForResponse(response => response.request() === staleRequest);
     releaseInitialDossiers();
     await (await oldDossiersReply).finished();
     await loading.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

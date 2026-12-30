@@ -55,7 +55,7 @@ WORKSPACE_SCRIPTS = (
     "interactions.js",
     "command-palette.js",
     "section-navigation.js",
-    "register-settings.js",
+    "register-settings.js", "word-bank.js",
     "site-publication-settings.js",
     "dashboard.js",
     PASSAGE_NAVIGATION_SCRIPT,
@@ -86,7 +86,7 @@ WORKSPACE_SCRIPTS = (
     "workspace-reader.js",
     "manuscript-selection.js",
     "manuscript-links.js",
-    "manuscript-reader.js", "reader-trends.js", "quotation-review.js", "literary-traces.js",
+    "manuscript-reader.js", "reader-trends.js", "quotation-review.js", "voice-review.js", "literary-traces.js",
     "excerpt.js",
     "workshop.js",
     "vendor/floating-ui-core-1.8.0.min.js",
@@ -112,8 +112,8 @@ NATIVE_AUDIO_SCRIPTS = (
 )
 # Standalone analysis reports have no workspace research or map controls.
 REPORT_SCRIPTS = tuple(name for name in WORKSPACE_SCRIPTS if name not in (
-    "manuscript-reader.js", "reader-trends.js", "quotation-review.js", "literary-traces.js", "optional-bundles.js", "speech-presentation.js",
-    "audio-take.js", "register-settings.js", "site-publication-settings.js", "research-collections.js", "research-tools.js", "analysis-navigation.js",
+    "manuscript-reader.js", "reader-trends.js", "quotation-review.js", "voice-review.js", "literary-traces.js", "optional-bundles.js", "speech-presentation.js",
+    "audio-take.js", "register-settings.js", "word-bank.js", "site-publication-settings.js", "research-collections.js", "research-tools.js", "analysis-navigation.js",
     "research-dossier-drafts.js", "research-revisions.js", "project-overview.js", "workspace-reader.js",
     "dossier-geography.js", "excerpt.js", "workshop.js", "manuscript-selection.js", "manuscript-links.js",
     PASSAGE_NAVIGATION_SCRIPT, _DOSSIER_CHARACTER_SCRIPT, "vendor/jsdiff-9.0.0.min.js",
@@ -129,9 +129,9 @@ REPORT_STYLES = tuple(
 PUBLICATION_STYLES = tuple(name for name in REPORT_STYLES if name != "analysis-evidence.css")
 PUBLICATION_SCRIPTS = tuple(
     name for name in WORKSPACE_SCRIPTS if name not in {
-        "register-settings.js", "site-publication-settings.js", "analysis-scope.js",
+        "register-settings.js", "word-bank.js", "site-publication-settings.js", "analysis-scope.js",
         "project-overview.js", "style-space.js", "metric-context.js", "workspace-reader.js",
-        "manuscript-reader.js", "reader-trends.js", "quotation-review.js", "literary-traces.js", "manuscript-links.js", "manuscript-selection.js", "excerpt.js", "workshop.js",
+        "manuscript-reader.js", "reader-trends.js", "quotation-review.js", "voice-review.js", "literary-traces.js", "manuscript-links.js", "manuscript-selection.js", "excerpt.js", "workshop.js",
         "analysis-evidence.js", "analysis-review.js",
         "vendor/floating-ui-core-1.8.0.min.js", "vendor/floating-ui-dom-1.8.0.min.js",
         "optional-bundles.js", "speech-presentation.js", "audio-take.js",

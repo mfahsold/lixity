@@ -40,6 +40,20 @@ between implementation, annotated-language accuracy and editorial usefulness.
 <a id="1-research-findings-state-of-the-art"></a>
 ## Validation and research context
 
+Recompute genre observations before comparing them to older reports.
+Word-weighted chapter means could overweight chapters with long sentences.
+A genre reference uses six words even if the project's rhythm limit differs.
+Unmeasurable style features are excluded from baselines and register
+comparisons. A numeric zero in a compatibility field can still represent an
+unavailable feature. Check the corresponding support and comparison status.
+Context-sensitive token patterns can change chapter-to-rest divergence
+because the reference is now partitioned consistently.
+
+Customizing either tense expression changes how both are counted. Preview
+the effect on the current edition before saving a project override.
+Chapter and paragraph comparisons can change near ellipses, paragraph
+breaks, and quotations between components of an English verb group.
+
 ### Release verification and limits
 
 The maintained suite checks English defaults, language resource-key coverage,
@@ -792,13 +806,15 @@ See the [voice-reference methods](METHODS.md#12-voice-reference-signal-diagnosti
 ### Voice probe and reference-set limits
 
 The project voice probe is deterministic within
-`lixity-voice-probe-method/1` for the same manuscript text, resolved language,
+`lixity-voice-probe-method/2` for the same manuscript text, resolved language,
 project settings and target duration. Its source, settings and probe SHA-256
 hashes detect changed inputs and bind a saved set to the reviewed script; they do
 not establish authenticity, lock editors or prove that a transcript matches the
 audio. A method, tokenizer, sentence-boundary, term-selection or pronunciation
 change can produce a different script and hash. Compare probes only under the
-same method version and settings.
+same method version and settings. Existing method 1 recordings retain
+their original scripts. Regenerating a script can remove markup destinations,
+merge previously distinct sentences and change dialogue coverage.
 
 The 120–180 second target and 130 WPM conversion are planning heuristics. The
 estimate is not measured speech duration, a quality score or a guarantee that a
@@ -1405,6 +1421,34 @@ are heuristic evidence. Only simple Markdown italics with title evidence
 enter review outside marked quotations. Formatting alone cannot identify
 lyrics. German leading elisions such as ’ne can resemble single quotes.
 
+### Checks on annotated prose
+
+The [offline evaluation protocol](https://github.com/mfahsold/lixity/blob/main/tests/fixtures/voice_cues/README.md#external-literary-editions)
+compares fixed editions before and after the English opening-apostrophe,
+clause-marker and German numeric-range changes. No manuscript model was
+trained. Each row has its own annotation target.
+
+| Comparison | Development | Other authors or texts |
+| --- | --- | --- |
+| [PDNC](https://aclanthology.org/2022.lrec-1.628/) quotation words, whole files, pooled F1 | Three novels, 96.25% → 96.42%. The change comes from Chopin. | Three reserved novels unchanged at 96.03%. Six further novels, 91.236% → 91.240%. |
+| [GermAnProse](https://aclanthology.org/2026.latechclfl-1.25/) direct speech words | Tieck 99.96% and Ebner-Eschenbach 89.78% F1, unchanged. | Kafka 99.42% and Kleist 44.62%, unchanged. Only five of 44 annotated segments in the Kleist edition have recognized quote marks at both edges. |
+| [GUM](https://gucorpling.org/gum/) and [GDTB](https://aclanthology.org/2024.emnlp-main.684/) explicit cause or purpose markers, exact span overlap | Wells excerpt, 2/5 → 4/5. | Lovecraft, 0/8 in both runs. These discourse labels partly derive from automatic conversion. |
+| [DTA samples](https://github.com/rubcompling/nodalida2021) with attached punctuation | Two fewer extra breaks in one numeric range. 31 of 36 internal sentence ends found in both runs. | The 1830 sample retained 37 of 39 internal ends with 12 extra breaks. |
+
+Quotation membership differs from direct speech. Unmarked speech and
+quoted titles can disagree with the reference even when punctuation is
+read correctly. A missed closing mark can affect many consecutive words.
+The whole-file scan stresses this failure mode. Keeping the same words and
+resetting the scanner at numbered headings in all twelve English editions
+changed pooled F1 from 93.34% to 93.50% with the revised scanner. The
+gain was confined to Dunbar. Lixity already bounds manuscript scans by
+chapter. Check heading detection before interpreting a chapter comparison.
+
+Both GUM passages are in the upstream training split. Neither contains a
+body token labelled `reparandum`. The overlap measurements cannot validate
+self-corrections, fragments or changes of narrative voice. A few correlated
+examples in historical editions give no population error estimate.
+
 ## Literary traces
 
 Repeated language can be incidental. Short chapters, dialogue, point of
@@ -1416,24 +1460,56 @@ sample excerpts are bounded. Open the full passage to check context.
 
 Chapter range cues are reading prompts. German and English candidate
 phrases exclude one-word imperatives like “Wait.” and one-word ellipses
-alike. An unrecognized verb can make a sentence look incomplete. Tense
-settings, unfamiliar names, relative clauses and sentence boundaries
-affect the result. A speaker saying “I mean” can be insisting on a claim.
+alike. An unrecognized verb can make a sentence look incomplete. Unfamiliar
+names, coordinated verbs, relative clauses and sentence boundaries affect
+the result. The current checks use the default verb patterns or the selected
+local grammar model. Changing only the tense marker expressions or the
+quotation scope for tense counts should leave fragment matches unchanged.
+An optional parser can miss a finite form or attach a predicate to the
+wrong clause. A missing relative-clause label can hide a genuine fragment.
+A common noun misclassified as the root can also yield a false positive
+under `context/7`. The rule deliberately misses many coordinated, longer
+and unmodified phrases. Keep human decisions separate from these cues.
+A speaker saying “I mean” can be insisting on a claim.
 An unmarked correction can be missed entirely. “Since” can refer to time.
 A purpose clause need not explain a narrator's reasoning. Both dialogue
 and narration contribute. Compare results only under the same
 `range_cue_method`, language profile and settings.
 
+Unmarked speech is a separate reading cue. No quotation boundary,
+speaker attribution, tense count or dialogue share changes. A report or
+a list after a colon can look like speech. Untagged turns and longer
+attributions often go undetected. A zero in a quotation-only group
+follows from the outside-only rule. The heuristic label beside cue
+percentages signals classification uncertainty. It supplies no calibrated
+probability. Comma pairs are an approximation of clause structure and
+temporal and causal readings can coexist.
+
+The previous-sentence check in `context/6` and `context/7` can miss a
+correction that changes several words or follows a longer aside. Similar
+sentence structures can reflect changed circumstances. Adjacent unquoted
+paragraphs can belong to different speakers. Check the original passage.
+
 The [evaluation protocol](https://github.com/mfahsold/lixity/blob/main/tests/fixtures/voice_cues/README.md)
-separates known regression examples, synthetic challenges and selected
-passages from two novels. AI judgments and deliberately balanced cases
+separates known regression examples, synthetic challenges, a 200-passage
+synthetic pilot and selected passages from two novels. The pilot has
+one provisional AI reading per case. AI judgments and deliberately balanced cases
 cannot establish how often an author will encounter a false alarm.
 English literary self-corrections lack agreed positive cases in this
 selection. Independent human annotations across authors and genres
 are still needed.
 
+Reviewers may agree on an interpretation for the wrong reason. Pairwise
+agreement excludes abstentions, so a high value can coexist with many
+unresolved passages. A reviewer code identifies a sheet, without proving
+independence. Passage ratings alone cannot validate a change of narrative
+voice between chapters.
+
 Use ranges within the same edition and inspect the counts, especially when
-one range is short or coverage differs. A larger share alone cannot
+one range is short or coverage differs. Filtering changes the evidence
+available on each side. Quotation boundaries cannot establish who is speaking
+or thinking. Viewpoint declarations apply to whole chapters. Recheck their
+chapter numbers after moving text. A larger share alone cannot
 establish a change of voice. The first, middle and last examples describe
 locations in reading order and have no statistical rank.
 

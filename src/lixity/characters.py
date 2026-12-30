@@ -19,7 +19,8 @@ from unicodedata import normalize
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .dialogue import character_voice_profiles
+from .dialogue import _compile_character_patterns, character_voice_profiles
+from .dialogue import _name_pattern as _name_pattern
 from .markdown_parser import prose_text, split_chapters
 from .models import CorpusConfig
 from .project_metadata import validate_metadata_text
@@ -149,12 +150,6 @@ class CharacterPresence:
         }
 
 
-def _name_pattern(name: str, *, case_sensitive: bool = False) -> re.Pattern[str]:
-    """Whole-word pattern for one name or alias group (case-insensitive by default)."""
-    flags = re.UNICODE if case_sensitive else re.IGNORECASE | re.UNICODE
-    return re.compile(rf"(?<!\w)(?:{name})(?!\w)", flags)
-
-
 def _mention_spans(prose: str, aliases: Sequence[re.Pattern[str]]) -> list[tuple[int, int]]:
     """Resolve overlap consistently for counts and readable evidence."""
     spans = sorted({match.span() for pattern in aliases for match in pattern.finditer(prose)})
@@ -226,10 +221,7 @@ def _measure_presence(
     paragraphs: Sequence[ParagraphProfile], locations: dict[str, dict[int, list[int]]],
 ) -> list[CharacterPresence]:
     names = resolve_character_settings(names, {}).names
-    patterns: dict[str, list[re.Pattern[str]]] = {}
-    entries = names.items() if isinstance(names, Mapping) else ((name, name) for name in names)
-    for pattern, label in entries:
-        patterns.setdefault(label, []).append(_name_pattern(pattern, case_sensitive=case_sensitive))
+    patterns = _compile_character_patterns(names, case_sensitive=case_sensitive)
     if not patterns:
         raise ValueError(
             "characters requires at least one name or alias pattern "

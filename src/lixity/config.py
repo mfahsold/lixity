@@ -54,7 +54,7 @@ SIGNAL_KEYWORDS_ROOT_LANGUAGE = "_signal_keywords_root_language"
 UNINTERPRETED_KEYS = frozenset({"phrases", "capabilities"})
 PROJECT_ONLY_KEYS = (
     "quotation_cues", "motif_regexes_by_language", "frequent_word_exclusions", "author_name", "draft_notice", "publication", "site_publications", "dossier_collections",
-    "terms", "register_profiles", "chapter_registers", "characters", "locations", "collaboration",
+    "word_bank", "terms", "register_profiles", "chapter_registers", "characters", "locations", "collaboration",
     DOSSIER_DRAFT_SETTINGS_KEY, "manuscript_editions", "manuscript", "audio", AUDIO_RECORDING_SETTINGS_KEY,
     CUE_PATTERNS_BY_LANGUAGE, SIGNAL_KEYWORDS_BY_LANGUAGE, "excerpt",
 )
@@ -62,7 +62,7 @@ PERSISTED_SETTINGS_KEYS = (
     "preserve_line_breaks", "collaboration",
     "motif_regexes_by_language", "frequent_word_exclusions",
     "title", "author_name", "publication", "site_publications", "dossier_collections", "manuscript_editions",
-    "terms", "locations", DOSSIER_DRAFT_SETTINGS_KEY, "register_profiles", "chapter_registers", "audio",
+    "word_bank", "terms", "locations", DOSSIER_DRAFT_SETTINGS_KEY, "register_profiles", "chapter_registers", "audio",
     AUDIO_RECORDING_SETTINGS_KEY, "excerpt", "genre_corridor",
     *CORPUS_DETAIL_KEYS,
 )
@@ -82,6 +82,7 @@ TOOL_KEYS = frozenset(
         "collaboration",
         "dossier_collections",
         DOSSIER_DRAFT_SETTINGS_KEY,
+        "word_bank",
         "terms",
         "audio",
         AUDIO_RECORDING_SETTINGS_KEY,
@@ -613,6 +614,10 @@ def _project_option(root: Path, key: str, raw: Any) -> Any:
             from .corridors import resolve_genre_corridor
 
             value = resolve_genre_corridor(raw).key
+    elif key == "word_bank":
+        from .word_bank import parse_word_bank
+
+        value = parse_word_bank(raw)
     elif key == "terms":
         from .terms import parse_terms
 
@@ -850,6 +855,7 @@ def configuration_metadata() -> dict[str, Any]:
     from .speech_profiles import AudioSettings
     from .style_fingerprint import THRESHOLD_PRESETS, FingerprintThresholds
     from .terms import terms_configuration_schema
+    from .word_bank import word_bank_schema
 
     corpus_schema = CorpusConfig.model_json_schema()
     for key, value in CorpusConfig().model_dump().items():
@@ -888,6 +894,7 @@ def configuration_metadata() -> dict[str, Any]:
         "dossier_collections_schema": dossier_collections_schema(),
         "dossier_drafts_schema": DossierDraftSettings.model_json_schema(),
         "terms_schema": terms_configuration_schema(),
+        "word_bank_schema": word_bank_schema(),
         "characters_schema": character_configuration_schema(),
         "audio_schema": AudioSettings.model_json_schema(by_alias=True),
         "audio_recording_schema": AudioRecordingSettings.model_json_schema(),

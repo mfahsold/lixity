@@ -62,3 +62,35 @@ def test_supported_capture_and_explicit_flag_semantics_are_preserved(pattern, ex
     metrics = CorpusAnalyzer(config).analyze_text("## One\n\nx-can I CAN.")
     counts = ParagraphMatcher(config, resolve_language(config)).count("x-can I CAN.")
     assert metrics.tokens == metrics.chapters[0].words == counts.words == len(expected)
+
+
+@pytest.mark.parametrize("first,pattern", [
+    ("Alpha cat.", r"^\w+|\bcat\b"),
+    ("Alpha Beta cat.", r"^\w+|\bcat\b|(?<= )Beta\b"),
+])
+@pytest.mark.parametrize("prefix", ["", "# Book\n\nPrelude.\n\n"])
+def test_jsd_uses_the_same_token_partitions_on_both_sides(first, pattern, prefix):
+    source = prefix + "## One\n\n" + first + "\n\n## Two\n\nBeta cat."
+    custom = CorpusAnalyzer(CorpusConfig(word_regex=pattern)).analyze_text(source)
+    control = CorpusAnalyzer(CorpusConfig(word_regex=r"\b\w+\b")).analyze_text(source)
+    # Each separate chapter and the optional introduction have identical tokens
+    # under both rules. Applying the anchor to the full book changes its count.
+    assert custom.tokens < control.tokens
+    for chapter, reference in zip(custom.chapters, control.chapters, strict=True):
+        assert chapter.words == reference.words
+        assert chapter.jsd == pytest.approx(reference.jsd)
+        assert chapter.jsd_top_words == reference.jsd_top_words
+
+
+def test_jsd_compares_a_single_chapter_to_the_preface_when_present():
+    source = "# Book\n\nAlpha.\n\n## One\n\nBeta."
+    metrics = CorpusAnalyzer(CorpusConfig(word_regex=r"^\w+")).analyze_text(source)
+    assert metrics.chapters[0].jsd == pytest.approx(0.6931471805599453)
+    assert metrics.chapters[0].jsd_top_words == ["beta"]
+
+
+def test_jsd_excludes_a_skipped_chapter_without_duplicating_the_introduction():
+    source = "# Book\n\nAlpha.\n\n## One\n\nBeta cat.\n\n## Two\n\nAlpha cat."
+    skipped = source.replace("## Two", "## Numbers\n\n123.\n\n## Two")
+    analyzer = CorpusAnalyzer(CorpusConfig(word_regex=r"^[A-Z]\w+|\bcat\b"))
+    assert analyzer.analyze_text(skipped).chapters == analyzer.analyze_text(source).chapters

@@ -23,9 +23,12 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .sentences import SHORT_SENTENCE_MAX
+
+if TYPE_CHECKING:
+    from .pacing import PacingReport
 
 CORRIDOR_SCOPE = (
     "Literature-grounded heuristic genre orientation corridor for editorial "
@@ -461,8 +464,8 @@ GENRE_CORRIDORS: dict[str, GenreCorridor] = {
             corpus_scope=(
                 "Synthesized from general/literary fiction register and computational "
                 "literary studies; cross-checked against public-domain fixtures "
-                "(Austen 1813 Pride and Prejudice: ASL 21.4, dialogue 42.3%, staccato 13.2%; "
-                "Fontane 1895 Effi Briest: ASL 15.9, dialogue 55.2%, staccato 30.2%) to "
+                "(Austen 1813 Pride and Prejudice: ASL 20.44, dialogue 42.25%, staccato 14.33%; "
+                "Fontane 1895 Effi Briest: ASL 15.55, dialogue 55.15%, staccato 30.88%) to "
                 "illustrate legitimate dialogue-heavy literary departures."
             ),
             language_scope=("en", "de"),
@@ -844,15 +847,15 @@ def evaluate_custom_corridor(
     }
 
 
-def pacing_corridor_observation(report: Any) -> dict[str, float | None]:
-    """Derive chapter-weighted ASL, dialogue%, staccato%, and avg scene length from a PacingReport."""
+def pacing_corridor_observation(report: PacingReport) -> dict[str, float | None]:
+    """Pool chapter prose by sentence for rhythm, by word for dialogue and by scene for length."""
     chapters = report.chapter_list
     total_words = sum(ch.words for ch in chapters)
     if not total_words:
         return {"asl": None, "dialogue_pct": None, "staccato_pct": None, "avg_scene_words": None}
     return {
-        "asl": sum(ch.asl * ch.words for ch in chapters) / total_words,
+        "asl": report.reference_asl,
         "dialogue_pct": sum(ch.dialogue_pct * ch.words for ch in chapters) / total_words,
-        "staccato_pct": sum(ch.staccato_pct * ch.words for ch in chapters) / total_words,
+        "staccato_pct": report.reference_short_pct,
         "avg_scene_words": report.avg_scene_words if report.scenes else None,
     }

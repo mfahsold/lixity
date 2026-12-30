@@ -3994,6 +3994,158 @@ document.addEventListener("keydown", function(event) {
   };
 })();
 
+/* Project spellings stay separate from word frequency and motif exclusions. */
+(function () {
+  "use strict";
+  const field = document.getElementById("set-word-bank");
+  if (!field) return;
+  const settings = field.form;
+  const language = settings.dataset.wordLanguage;
+  const picker = document.getElementById("word-bank-report");
+  const results = document.getElementById("word-bank-results");
+  const status = document.getElementById("word-bank-status");
+  const open = document.getElementById("word-bank-open");
+  const download = document.getElementById("word-bank-download");
+  let generation = 0;
+
+  function values() {
+    return [...new Set(field.value.normalize("NFC").split("\n").map(line => line.trim()).filter(Boolean))];
+  }
+  function changed() {
+    return field.value !== (field.dataset.initial ?? field.defaultValue);
+  }
+  function refresh() {
+    generation++;
+    results.replaceChildren();
+    open.disabled = changed();
+    download.disabled = changed() || !field.value;
+    status.textContent = changed() ? uiLabel("word_bank_pending") : "";
+  }
+  field.addEventListener("input", refresh);
+  refresh();
+
+  function candidate(text) {
+    const form = text.trim().normalize("NFC");
+    return Array.from(form).length <= 100 && /\p{L}/u.test(form) &&
+      /^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[-\u2010\u2011'’][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*$/u.test(form) ? form : "";
+  }
+  function stage(text) {
+    const word = candidate(text);
+    if (!word) return;
+    const words = values();
+    if (!words.includes(word)) {
+      field.value = [...words, word].join("\n");
+      field.dispatchEvent(new Event("input", {bubbles:true}));
+    } else {
+      status.textContent = uiLabel("word_bank_exists");
+    }
+    scrollAndFlash(field);
+    field.focus({preventScroll:true});
+    let offset = 0;
+    for (const line of field.value.split("\n")) {
+      if (line.trim().normalize("NFC") === word) {
+        const start = offset + line.length - line.trimStart().length;
+        field.setSelectionRange(start, start + line.trim().length);
+        break;
+      }
+      offset += line.length + 1;
+    }
+  }
+  window.LixityWordBank = {
+    candidate, stage,
+    accepted(payload) { if (payload.word_bank) refresh(); },
+    collect(payload, submitted) {
+      if (changed()) {
+        payload.word_bank = {[language]:values()};
+        submitted.set(field, field.value);
+      }
+    }
+  };
+
+  download.onclick = async () => {
+    if (changed()) return;
+    try {
+      await window.LixityComponents.downloadBlob(new Blob([values().join("\n") + "\n"], {type:"text/plain;charset=utf-8"}),
+        "lixity-" + language + ".txt");
+    } catch {
+      status.textContent = uiLabel("desktop_save_failed");
+    }
+  };
+  function group(label, matches, expanded) {
+    if (!matches.length) return;
+    const details = document.createElement("details");
+    const title = document.createElement("summary");
+    title.textContent = label + " · " + matches.length;
+    const list = document.createElement("ol");
+    const more = document.createElement("button");
+    more.type = "button"; more.className = "ctl"; more.textContent = uiLabel("research_show_more");
+    let offset = 0;
+    function page() {
+      for (const match of matches.slice(offset, offset + 20)) {
+        const row = document.createElement("li");
+        const message = document.createElement("p");
+        message.textContent = typeof match.message === "string" ? match.message : uiLabel("word_bank_invalid");
+        row.append(message);
+        const context = match.context;
+        if (typeof context?.text === "string") {
+          const {text, offset:start, length} = context;
+          const quote = document.createElement("p");
+          quote.dir = "auto";
+          if (Number.isInteger(start) && start >= 0 && Number.isInteger(length) && length > 0 && start + length <= text.length) {
+            const mark = document.createElement("mark");
+            mark.textContent = text.slice(start, start + length);
+            quote.append(text.slice(0, start), mark, text.slice(start + length));
+          } else quote.textContent = text;
+          row.append(quote);
+        }
+        list.append(row);
+      }
+      offset += 20;
+      more.hidden = offset >= matches.length;
+    }
+    more.onclick = page;
+    details.open = expanded;
+    details.append(title, list, more);
+    results.append(details);
+    page();
+  }
+  open.onclick = () => picker.click();
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    picker.value = "";
+    if (!file || changed()) return;
+    const token = settings.dataset.projectToken;
+    const request = ++generation;
+    function current() {
+      if (request !== generation || !settings.isConnected) return false;
+      if (token === settings.dataset.projectToken) return true;
+      status.textContent = uiLabel("settings_stale_context");
+      return false;
+    }
+    results.replaceChildren();
+    status.textContent = uiLabel("editor_loading");
+    try {
+      if (file.size > 4 * 1024 * 1024) throw new Error();
+      const report = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer()));
+      if (!current()) return;
+      const response = await window.LixityComponents.request(API + "/word-bank-review", {
+        method:"POST", mode:"same-origin", redirect:"error", cache:"no-store", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({project_token:token, language, report})
+      });
+      const result = await response.json();
+      if (!current()) return;
+      if (response.status === 409) { status.textContent = uiLabel("settings_stale_context"); return; }
+      if (!response.ok || !result.ok || result.total !== report.matches.length) throw new Error();
+      const approved = new Set(result.approved_indices);
+      status.textContent = uiCountFormat("word_bank_totals", result.total, {approved:approved.size});
+      group(uiLabel("word_bank_review"), report.matches.filter((_, i) => !approved.has(i)), true);
+      group(uiLabel("word_bank_accepted"), report.matches.filter((_, i) => approved.has(i)), false);
+    } catch {
+      if (current()) status.textContent = uiLabel("word_bank_invalid");
+    }
+  };
+})();
+
 /* Curated publication profiles use the existing project settings transaction. */
 (function() {
   "use strict";
@@ -6134,6 +6286,7 @@ function collectCorpusChanges(settings, payload) {
   });
   var starters = settings.querySelector("#set-starters");
   if (starters) collectStarterChanges(settings, starters, payload, submittedCorpusFields);
+  window.LixityWordBank?.collect(payload, submittedCorpusFields);
   var hidden = settings.querySelector("#set-hidden-words");
   if (hidden && hidden.value !== (hidden.dataset.initial ?? hidden.defaultValue)) {
     payload.frequent_word_exclusions = {
@@ -6204,7 +6357,7 @@ async function submitSettings() {
   if (window.LixityPublicationSettings) Object.assign(payload, window.LixityPublicationSettings.readChanges());
   var submittedCorpusFields = collectCorpusChanges(settings, payload);
   var language = settings.querySelector("#set-language");
-  var changingLists = payload.starter_preset || payload.frequent_word_exclusions;
+  var changingLists = payload.starter_preset || payload.frequent_word_exclusions || payload.word_bank;
   language.setCustomValidity(changingLists && language.value !== "auto" && language.value !== settings.dataset.wordLanguage
     ? uiLabel("settings_language_lists_separate") : "");
   var submittedGroups = collectProjectDefaults(settings, payload);
@@ -6260,6 +6413,7 @@ async function submitSettings() {
         document.dispatchEvent(new Event("lixity:collaboration-settings-saved"));
       }
       submittedCorpusFields.forEach(function(value, field) { field.dataset.initial = value; });
+      window.LixityWordBank?.accepted(payload);
       submittedGroups.forEach(function(value, field) { field.dataset.initial = value; });
       if (payload.publication) settings.dataset.publicationInitial = JSON.stringify(payload.publication);
       if (payload.register_profiles && window.LixityRegisterSettings) window.LixityRegisterSettings.accepted({
@@ -23869,6 +24023,9 @@ window.LixityManuscriptLinks = {
       if (document.body.dataset.editionPosition && window.LixityEditionReview) {
         fragment.appendChild(actionButton("edition", "edition_review_compare_passage", !compact));
       }
+      if (window.LixityWordBank?.candidate(savedRange.toString())) {
+        fragment.appendChild(actionButton("word-bank", "word_bank_add", !compact));
+      }
       if (window.LixityTermSelection) fragment.appendChild(actionButton("exclude", "manuscript_terms_exclude_match", !compact));
     }
     if (panel.dataset.markers === "1") {
@@ -23920,7 +24077,9 @@ window.LixityManuscriptLinks = {
     if (link) link.click();
   }
   function selectedPassageAction(action, panel, range) {
-    if (action === "history") {
+    if (action === "word-bank") {
+      if (range) window.LixityWordBank.stage(range.toString());
+    } else if (action === "history") {
       window.LixityManuscriptEditor.openPassageHistory(panel, returnTarget);
     } else if (action === "edition") {
       if (document.body.classList.contains("reader-focus")) setFocus(false);
@@ -23951,7 +24110,7 @@ window.LixityManuscriptLinks = {
       }));
     } else if (action === "link") {
       linkPassage(panel, range);
-    } else if (["history", "edition", "approve", "exclude"].includes(action)) {
+    } else if (["history", "edition", "approve", "exclude", "word-bank"].includes(action)) {
       selectedPassageAction(action, panel, range);
     } else if (action === "companion") {
       requestTool("dossier", panel, returnTarget);
@@ -24887,6 +25046,353 @@ window.LixityManuscriptLinks = {
   window.LixityQuoteReview = {open, has: panel => paragraphEvidenceCount(panel.id, "dialogue") > 0};
 })();
 
+// A rating sheet is local to this dialog. No project data or model output is needed.
+(function () {
+  "use strict";
+  const label = key => uiLabel("trace_blind_" + key);
+  const fields = new Set(["id", "language", "cue", "text", "rating", "reviewer", "note", "start", "end"]);
+  const ratings = [true, false, "ambiguous", "insufficient"];
+  const validCode = value => typeof value === "string" && /^[A-Za-z0-9_.-]{1,48}$/.test(value);
+
+  async function probeId({cue, language, text}) {
+    // Match the evaluator's sorted, ASCII-escaped Python JSON, including surrogate pairs.
+    const wire = Object.entries({cue,language,text}).map(([key,value]) => '"' + key + '": ' + JSON.stringify(value));
+    const ascii = ("{" + wire.join(", ") + "}").replace(/[\x7f-\uffff]/g,
+      char => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ascii));
+    return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function readSheet(file, reviewer) {
+    if (file.size > 32 * 1024 * 1024) return null;
+    const raw = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
+    const rows = JSON.parse(raw);
+    if (!Array.isArray(rows) || !rows.length || rows.length > 4000) return null;
+    const seen = new Set();
+    let keys = 0;
+    const comparing = reviewer === undefined;
+    if (comparing) reviewer = rows[0]?.reviewer;
+    if (!validCode(reviewer)) return null;
+    const blank = rows.every(row => row?.reviewer === undefined);
+    for (const row of rows) {
+      if (!row || typeof row !== "object" || Object.keys(row).some(key => !fields.has(key)) ||
+          !["de","en"].includes(row.language) || !["fragment","correction","explanation"].includes(row.cue) ||
+          typeof row.text !== "string" || !row.text.trim() || row.text.length > 16384 || /[\ud800-\udfff]/u.test(row.text) ||
+          typeof row.id !== "string" || seen.has(row.id) || ![...ratings, "", null].includes(row.rating) ||
+          (comparing && row.rating === "") ||
+          (row.note !== undefined && (typeof row.note !== "string" || Array.from(row.note).length > 1000 ||
+            /[\ud800-\udfff]/u.test(row.note))) ||
+          (blank ? row.rating !== "" || row.note || row.start !== undefined : row.reviewer !== reviewer)) return null;
+      if ((row.start !== undefined || row.end !== undefined) &&
+          (!Number.isSafeInteger(row.start) || !Number.isSafeInteger(row.end) ||
+           row.start < 0 || row.end <= row.start || row.end > Array.from(row.text).length)) return null;
+      keys += Object.keys(row).length;
+      seen.add(row.id);
+    }
+    // Count member names outside string values. JSON.parse alone collapses duplicate fields.
+    for (const token of raw.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/g)) if (token[1]) keys--;
+    if (keys !== 0) return null;
+    for (const row of rows) {
+      if (row.id !== await probeId(row)) return null;
+      row.reviewer = reviewer;
+    }
+    return rows;
+  }
+
+  async function compare(files) {
+    if (files.length < 2 || files.length > 6) return {error:"incomplete"};
+    const sheets = [];
+    for (const file of files) {
+      const rows = await readSheet(file);
+      if (!rows) return {error:"incomplete"};
+      // The local comparison needs the immutable prompts, a sheet code and votes only.
+      sheets.push(JSON.stringify(rows.map(({id, language, cue, text, reviewer, rating}) =>
+        ({id, language, cue, text, reviewer, rating}))));
+      if (new Blob([JSON.stringify({sheets})]).size > 5 * 1024 * 1024) return {error:"limit"};
+    }
+    const result = await window.LixityComponents.postJson((document.body.dataset.api || "") + "/voice-review",
+      {sheets}, {timeoutMs:15000, silentLog:true, mode:"same-origin", redirect:"error", cache:"no-store"});
+    if (result.http_status === 413) return {error:"limit"};
+    if (result.code === "invalid-review-sheets") return {error:"incomplete"};
+    const review = result.agreement;
+    if (!result.ok || review?.schema_version !== "voice-review/1" || !review.consensus ||
+        review.responses?.length !== sheets.length || review.pairs?.length !== sheets.length * (sheets.length - 1) / 2)
+      return {error:"unavailable"};
+    return {review};
+  }
+
+  function summary(add, review) {
+    const host = document.createDocumentFragment();
+    const locale = document.documentElement.lang || "en";
+    const percent = new Intl.NumberFormat(locale, {style:"percent",maximumFractionDigits:1});
+    const decimal = new Intl.NumberFormat(locale, {maximumFractionDigits:3});
+    const describe = row => {
+      if (!Number.isSafeInteger(row.comparable) || !Number.isSafeInteger(row.cases) ||
+          row.comparable < 0 || row.comparable > row.cases) throw new Error("Missing sample size");
+      return uiFormat("trace_blind_rate", {
+        comparable:row.comparable, total:row.cases,
+        agreement:Number.isFinite(row.observed) ? percent.format(row.observed) : "—",
+        kappa:Number.isFinite(row.kappa) ? decimal.format(row.kappa) : "—"
+      });
+    };
+    const {consensus} = review;
+    const cards = add(host, "div", null, "voice-counts");
+    for (const key of ["yes","no","disputed","uncertain"]) {
+      if (!Number.isSafeInteger(consensus[key]) || consensus[key] < 0) throw new Error("Missing total");
+      const card = add(cards,"div",label(key));
+      add(card,"strong",consensus[key]);
+    }
+    add(host,"p",label("interpret"),"ctl-note");
+    for (const {sheets, total, languages} of review.pairs) {
+      const group = add(host,"details",null,"panel-disclosure");
+      const heading = add(add(group,"summary"),"span",uiFormat("trace_blind_pair",{a:sheets[0], b:sheets[1]}));
+      add(heading,"span",describe(total),"ctl-note");
+      for (const language of ["de","en"]) {
+        for (const key of ["fragment","correction","explanation"]) {
+          const stats = languages[language][key];
+          if (!stats.cases) continue;
+          const item = add(group,"p",language.toUpperCase()+" · "+uiLabel("trace_"+key));
+          add(item,"span",describe(stats),"ctl-note");
+        }
+      }
+    }
+    return host;
+  }
+
+  function selectedSpan(text) {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return null;
+    const range = selection.getRangeAt(0);
+    if (!text.contains(range.commonAncestorContainer)) return null;
+    const prefix = document.createRange();
+    prefix.selectNodeContents(text);
+    prefix.setEnd(range.startContainer, range.startOffset);
+    const start = Array.from(prefix.toString()).length;
+    const end = start + Array.from(range.toString()).length;
+    return Array.from(text.textContent).slice(start,end).join("") === range.toString() ? {start,end} : null;
+  }
+
+  window.LixityVoiceReview = function (opener, add, button) {
+    const ui = window.LixityComponents;
+    const dialog = add(document.body, "dialog", null, "lixity-modal");
+    dialog.id = "voice-review";
+    dialog.setAttribute("aria-labelledby","voice-review-heading");
+    const card = add(dialog, "div", null, "modal-card");
+    const header = add(card, "div", null, "modal-header");
+    const title = add(header, "h2", uiLabel("trace_blind"));
+    title.id = "voice-review-heading";
+    const body = add(card, "div", null, "modal-body");
+    const footer = add(card, "div", null, "modal-footer");
+    const feedback = add(footer, "span", null, "ctl-note");
+    feedback.setAttribute("role", "status");
+    let rows, busy = false, dirty = false;
+    function protect(event) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    function setDirty(value) {
+      if (dirty === value) return;
+      dirty = value;
+      if (dirty) window.addEventListener("beforeunload", protect);
+      else window.removeEventListener("beforeunload", protect);
+      window.LixityDesktopBridge?.setDirtySource?.("voice_review", dirty);
+    }
+    async function close() {
+      if (busy) return;
+      if (dirty && !await ui.confirmAction(label("discard"), uiLabel("modal_close"))) return;
+      dialog.close();
+    }
+    const cancel = button(footer, uiLabel("modal_close"), close, "ctl");
+    dialog.oncancel = event => {
+      event.preventDefault();
+      void close();
+    };
+    dialog.onclose = () => {
+      setDirty(false);
+      dialog.remove();
+      opener.focus({preventScroll:true});
+    };
+    const save = button(footer, label("export"), async () => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const json = new Blob([JSON.stringify(rows)], {type:"application/json"});
+        const result = await ui.downloadBlob(json, "lixity-voice-" + rows[0].reviewer + ".json");
+        if (result === true) setDirty(false);
+        feedback.textContent = result === true ? uiLabel("trace_saved") :
+          typeof result === "string" ? label("download") : label("retry");
+      } catch {
+        feedback.textContent = label("retry");
+      } finally {
+        setBusy(false);
+        save.focus();
+      }
+    }, "ctl primary");
+    save.hidden = true;
+    function setBusy(state) {
+      busy = body.inert = save.disabled = cancel.disabled = state;
+      dialog.setAttribute("aria-busy", String(state));
+    }
+    add(body, "p", label("intro"));
+    const code = add(add(body, "label", label("code"), "form-group"), "input", null, "ctl");
+    code.autocomplete = "off";
+    code.spellcheck = false;
+    code.maxLength = 48;
+    code.autofocus = true;
+    const load = button(body, label("open"), () => file.click(), "ctl primary");
+    load.disabled = true;
+    code.oninput = () => { load.disabled = !validCode(code.value); };
+    const file = add(body, "input");
+    file.type = "file";
+    file.accept = ".json,application/json";
+    file.hidden = true;
+    file.onchange = async () => {
+      if (busy || !file.files.length || load.disabled) return;
+      setBusy(true);
+      const selected = file.files[0];
+      file.value = "";
+      try {
+        rows = await readSheet(selected, code.value);
+      } catch {
+        rows = null;
+      } finally {
+        setBusy(false);
+      }
+      if (!rows) {
+        feedback.textContent = label("invalid");
+        load.focus();
+        return;
+      }
+      feedback.textContent = "";
+      save.hidden = false;
+      rate();
+    };
+    const compareBox = add(body,"details",null,"panel-disclosure");
+    add(compareBox,"summary",label("compare"));
+    add(compareBox,"p",label("local"),"ctl-note");
+    const launch = button(compareBox,label("choose"),() => picker.click());
+    const picker = add(compareBox,"input");
+    picker.type = "file";
+    picker.accept = file.accept;
+    picker.multiple = picker.hidden = true;
+    picker.onchange = async () => {
+      if (busy || !picker.files.length) return;
+      setBusy(true);
+      const files = Array.from(picker.files);
+      picker.value = "";
+      feedback.textContent = uiLabel("triage_loading");
+      try {
+        const {review, error} = await compare(files);
+        if (error) feedback.textContent = label(error);
+        else {
+          body.replaceChildren(summary(add,review));
+          title.textContent = label("compare");
+          feedback.textContent = "";
+          body.scrollTop = 0;
+        }
+      } catch {
+        feedback.textContent = label("unavailable");
+      } finally {
+        setBusy(false);
+        (launch.isConnected ? launch : cancel).focus();
+      }
+    };
+    dialog.showModal();
+
+    function rate() {
+      body.replaceChildren();
+      // Older sheets use null for an unknown vote. No explicit choice can be inferred.
+      const unanswered = row => row.rating === "" || row.rating === null;
+      const navigation = add(body,"div",null,"voice-row");
+      const prev = button(navigation,"←", () => show(index - 1));
+      prev.setAttribute("aria-label",label("previous"));
+      const position = add(navigation,"strong");
+      const next = button(navigation,"→", () => show(index + 1));
+      next.setAttribute("aria-label",uiLabel("triage_next"));
+      const jump = button(navigation,label("pending"), () => show(rows.findIndex(unanswered)));
+      const progress = add(navigation,"span",null,"ctl-note");
+      progress.setAttribute("role","status");
+      const question = add(body, "strong");
+      question.tabIndex = -1;
+      question.id = "voice-question";
+      const text = add(body,"blockquote");
+      const controls = add(body, "div", null, "voice-ratings");
+      controls.setAttribute("role","group");
+      controls.setAttribute("aria-labelledby",question.id);
+      const answers = [uiLabel("research_value_yes"),uiLabel("research_value_no"),label("ambiguous"),label("insufficient")];
+      const choices = answers.map((title,i) => button(controls,title, () => {
+        const row = rows[index];
+        row.rating = row.rating === ratings[i] ? "" : ratings[i];
+        changed();
+        update();
+      }, "ctl"));
+      const evidence = add(body, "div", null, "voice-row");
+      const mark = button(evidence, label("mark"), () => {
+        const span = selectedSpan(text);
+        if (!span) {
+          feedback.textContent = label("select");
+          return;
+        }
+        Object.assign(rows[index],span);
+        changed();
+        drawText();
+      });
+      mark.onmousedown = event => event.preventDefault();
+      const clear = button(evidence,uiLabel("geography_clear"), () => {
+        delete rows[index].start;
+        delete rows[index].end;
+        changed();
+        drawText();
+      });
+      const note = add(add(body,"label",uiLabel("manuscript_terms_variant_note"),"form-group"),"textarea",null,"ctl");
+      note.rows = 2;
+      note.maxLength = 1000;
+      note.spellcheck = false;
+      note.oninput = () => {
+        if (note.value) rows[index].note = note.value;
+        else delete rows[index].note;
+        changed();
+      };
+      let index;
+      function changed() {
+        feedback.textContent = "";
+        setDirty(true);
+      }
+      function drawText() {
+        const row = rows[index];
+        text.lang = row.language;
+        clear.hidden = row.start === undefined;
+        if (clear.hidden) text.textContent = row.text;
+        else {
+          const chars = Array.from(row.text);
+          text.textContent = chars.slice(0,row.start).join("");
+          add(text,"mark",chars.slice(row.start,row.end).join(""));
+          text.append(chars.slice(row.end).join(""));
+        }
+      }
+      function update() {
+        const count = rows.length - rows.filter(unanswered).length;
+        progress.textContent = uiCountFormat("trace_blind_progress", count, {total:rows.length});
+        jump.disabled = count === rows.length;
+        choices.forEach((choice,i) => choice.setAttribute("aria-pressed", String(ratings[i] === rows[index].rating)));
+      }
+      function show(i) {
+        index = i;
+        prev.disabled = i === 0;
+        next.disabled = i === rows.length - 1;
+        position.textContent = (i+1) + " / " + rows.length;
+        question.textContent = label(rows[i].cue);
+        drawText();
+        note.value = rows[i].note || "";
+        update();
+        body.scrollTop = 0;
+        question.focus({preventScroll:true});
+      }
+      show(Math.max(0,rows.findIndex(unanswered)));
+    }
+  };
+})();
+
 // Open only on demand. No draft or historical prose is sent by the reader.
 (function () {
   "use strict";
@@ -25477,35 +25983,94 @@ window.LixityManuscriptLinks = {
     show();
   }
 
-  function rhythmTotals(chapters, cue) {
-    // Pool the original counts so a chapter with one sentence gets one sentence's weight.
-    const sum = key => chapters.reduce((total, chapter) => total + chapter[key], 0);
-    const sentences = sum(cue ? "mapped_sentences" : "sentences");
-    if (!sentences) return null;
-    if (cue) {
-      const count = chapters.reduce((total, chapter) => total + chapter.cue_counts[cue], 0);
-      return {sentences, count, percentage:100 * count / sentences, total:sum("sentences")};
+  function rhythmFilters(host, update) {
+    const filters = add(host, "div", null, "lt-row lt-filters");
+    const context = select(filters, label("range_context"), [
+      ["all", label("all_sentences")], ["in_quotation", label("inside")],
+      ["outside_quotation", label("outside")], ["overlaps_quotation", label("crossing")],
+      ["unresolved", label("unclear")]
+    ], update);
+    context.dataset.filter = "context";
+    function declaration(key, values, missing) {
+      if (data.unavailable_range_filters.includes(key)) {
+        add(host, "p", uiFormat("trace_range_unavailable", {filter:uiLabel("analysis_scope_" + key)}), "ctl-note");
+        return () => true;
+      }
+      // Keep user-defined names distinct from the mixed and undeclared options.
+      const categories = data.chapters.map(values);
+      if (!categories.some(names => names.length)) return () => true;
+      const entries = [["all", uiLabel("analysis_scope_all")]];
+      const solo = new Set(categories.filter(group => group.length === 1).map(group => group[0]));
+      const shared = new Set(categories.filter(group => group.length > 1).flat());
+      for (const name of solo) {
+        entries.push(["named:" + name, shared.has(name) ? uiFormat("trace_solo_pov", {name}) : name]);
+      }
+      for (const name of shared) entries.push(["includes:" + name, uiFormat("trace_includes_pov", {name})]);
+      if (shared.size) entries.push(["mixed", label("mixed_pov")]);
+      if (categories.some(group => !group.length)) entries.push(["undeclared", missing]);
+      const control = select(filters, uiLabel("analysis_scope_" + key), entries, update);
+      control.dataset.filter = key;
+      return chapter => {
+        const group = values(chapter);
+        if (control.value.startsWith("includes:")) return group.includes(control.value.slice("includes:".length));
+        const value = !group.length ? "undeclared" : group.length > 1 ? "mixed" : "named:" + group[0];
+        return control.value === "all" || control.value === value;
+      };
     }
-    const words = sum("sentence_words"), short = sum("short_sentences");
-    return {sentences, words, short, asl:words / sentences, percentage:100 * short / sentences};
+    const pov = declaration("pov", chapter => chapter.pov_characters, label("no_pov"));
+    const register = declaration("register", chapter => chapter.register ? [chapter.register] : [],
+      uiLabel("analysis_scope_unassigned"));
+    return {context, matches:chapter => pov(chapter) && register(chapter)};
+  }
+
+  function chapterSpan(chapters) {
+    const spans = [];
+    for (let i = 0; i < chapters.length; i++) {
+      const first = chapters[i].n;
+      while (chapters[i+1]?.n === chapters[i].n + 1) i++;
+      spans.push(first === chapters[i].n ? first : first + "–" + chapters[i].n);
+    }
+    return spans.join(", ");
+  }
+
+  function rhythmTotals(range, filters, cue) {
+    // Measure coverage before the context filter. Unmapped sentences have no group.
+    const chapters = range.filter(filters.matches);
+    const total = chapters.reduce((n, chapter) => n + chapter.sentences, 0);
+    const mapped = chapters.reduce((n, chapter) => n + chapter.mapped_sentences, 0);
+    const context = filters.context.value;
+    const row = chapter => context === "all" ? chapter : chapter.contexts[context];
+    const included = chapters.filter(chapter => cue && context === "all" ? chapter.mapped_sentences : row(chapter)?.sentences);
+    const rows = included.map(row);
+    const sum = key => rows.reduce((n, item) => n + item[key], 0);
+    const sentences = cue && context === "all" ? mapped : sum("sentences");
+    const count = cue ? rows.reduce((n, item) => n + item.cue_counts[cue], 0) : sum("short_sentences");
+    const words = sum("sentence_words");
+    return {rows, span:chapterSpan(included), mapped, total, sentences, count, words,
+      asl:sentences ? words / sentences : null, percentage:sentences ? 100 * count / sentences : null};
   }
 
   function rhythmExamples(host, status, chapters, key, title) {
-    const sample = chapters.flatMap(chapter => chapter.examples[key]);
+    const sample = chapters.flatMap(chapter => chapter.examples[key].map((hit, i) => ({
+      hit, previous:key === "correction" && chapter.correction_context?.[i]
+    })));
     if (!sample.length) return add(host, "p", label("empty"));
     const examples = sample.length <= 3 ? sample : [sample[0], sample[Math.floor(sample.length / 2)], sample.at(-1)];
-    const hits = examples.map(item => item.slice(0, 3));
+    const hits = examples.map(item => item.hit.slice(0, 3));
     for (const [index, hit] of hits.entries()) {
       const evidence = verifiedPassage(hit);
-      if (!evidence) {
+      const {hit:example, previous} = examples[index];
+      const context = previous && verifiedPassage(previous);
+      if (!evidence || previous && !context) {
         add(host, "p", uiLabel("evidence_unavailable"));
         continue;
       }
       const card = add(host, "article");
       const chapter = data.positions[hit[0]];
       add(card, "strong", uiFormat("publication_chapter", {number:chapter}) + " · " +
-        number(examples[index][3]) + " " + label("tokens"));
-      const [,start,end,,a,b] = examples[index];
+        number(example[3]) + " " + label("tokens"));
+      if (context) add(card, "p", context.quote, "ctl-note lt-previous-sentence");
+      const [,start,end,,a,b] = example;
       const quote = add(card, "blockquote");
       if (start <= a && a < b && b <= end) {
         const left = Math.max(start, a - 90), right = Math.min(end, b + 100);
@@ -25536,56 +26101,68 @@ window.LixityManuscriptLinks = {
     }
     const reference = range(label("reference_range"), 0, split - 1);
     const comparison = range(label("comparison_range"), split, choices.length - 1);
-    const result = add(host, "div");
+    const filters = rhythmFilters(host, update);
+    const notes = add(host, "div");
+    const summary = add(host, "div");
+    summary.setAttribute("role", "status");
+    const pair = add(host, "div", null, "lt-pair");
     function update() {
-      result.replaceChildren();
+      notes.replaceChildren();
+      summary.replaceChildren();
+      pair.replaceChildren();
       const left = reference(), right = comparison();
       if (!left.length || !right.length || left[0].n <= right.at(-1).n && right[0].n <= left.at(-1).n) {
-        return add(result, "p", label("range_invalid"));
+        return add(summary, "p", label("range_invalid"));
       }
       const forms = data.range_cues?.[metric.value];
       const cue = forms && metric.value;
-      if (cue && data.range_cue_method === "context/1") {
-        add(result, "p", label("context_" + cue), "ctl-note");
-        const disclosure = add(result, "details", null, "panel-disclosure");
+      if (filters.context.value === "outside_quotation") add(notes, "p", label("outside_hint"), "ctl-note");
+      if (cue && ["context/6", "context/7"].includes(data.range_cue_method)) {
+        add(notes, "p", label("context_" + cue), "ctl-note");
+        if (cue === "fragment" && data.range_cue_method === "context/7") {
+          add(notes, "p", label("nominal_fragment"), "ctl-note");
+        }
+        const disclosure = add(notes, "details", null, "panel-disclosure");
         add(disclosure, "summary", label("cue_forms") + " (" + number(forms.length) + ")");
         add(disclosure, "p", forms.join(" · "), "ctl-note");
       } else if (cue) {
         const rule = cue === "fragment" ? "trace_fragment_rule" : "trace_cue_rule";
-        add(result, "p", uiFormat(rule,{forms:forms.join(" · ")}), "ctl-note");
+        add(notes, "p", uiFormat(rule,{forms:forms.join(" · ")}), "ctl-note");
       }
-      const a = rhythmTotals(left, cue), b = rhythmTotals(right, cue);
-      if (!a || !b) return add(result, "p", uiLabel("evidence_unavailable"));
-      if (!cue) {
-        const average = add(result, "div", null, "lt-metric");
-        add(average, "span", label("asl"));
-        add(average, "strong", number(a.asl, 2) + " → " + number(b.asl, 2));
-        add(average, "span", difference(b.asl - a.asl, 1));
+      const a = rhythmTotals(left, filters, cue), b = rhythmTotals(right, filters, cue);
+      if (a.sentences && b.sentences) {
+        if (!cue) {
+          const average = add(summary, "div", null, "lt-metric");
+          add(average, "span", label("asl"));
+          add(average, "strong", number(a.asl, 2) + " → " + number(b.asl, 2));
+          add(average, "span", difference(b.asl - a.asl, 1));
+        }
+        const share = add(summary, "div", null, "lt-metric");
+        add(share, "span", cue ? label(cue) + " (%)" :
+          label("staccato_pct") + " · ≤ " + data.short_sentence_max + " " + label("tokens"));
+        if (cue) add(share.firstElementChild, "small", " · " + label("heuristic_note"), "ctl-note");
+        add(share, "strong", number(a.percentage, 2) + " → " + number(b.percentage, 2));
+        add(share, "span", uiFormat("measurement_percentage_point_change", {value:difference(b.percentage - a.percentage, 1)}));
+      } else {
+        add(summary, "p", label("range_empty"));
       }
-      const share = add(result, "div", null, "lt-metric");
-      add(share, "span", cue ? label(cue) + " (%)" :
-        label("staccato_pct") + " · ≤ " + data.short_sentence_max + " " + label("tokens"));
-      add(share, "strong", number(a.percentage, 2) + " → " + number(b.percentage, 2));
-      add(share, "span", uiFormat("measurement_percentage_point_change", {value:difference(b.percentage - a.percentage, 1)}));
-      const pair = add(result, "div", null, "lt-pair");
-      function side(chapters, totals, title) {
+      function side(totals, title) {
         const group = add(pair, "div");
-        const span = chapters.length === 1 ? chapters[0].n : chapters[0].n + "–" + chapters.at(-1).n;
-        add(group, "strong", title + " · " + span);
+        add(group, "strong", title + " · " + (totals.span || "—"));
+        if (totals.mapped !== totals.total) add(group, "p", uiFormat("trace_range_partial",
+          {mapped:number(totals.mapped),total:number(totals.total)}), "ctl-note");
+        if (!totals.sentences) return add(group, "p", uiLabel("evidence_unavailable"), "ctl-note");
         if (cue) {
           add(group, "p", number(totals.count) + " / " + number(totals.sentences) + " " +
             uiLabel(totals.sentences === 1 ? "evidence_sentence_unit_one" : "evidence_sentence_unit"), "ctl-note");
-          if (totals.sentences !== totals.total) add(group, "p", uiFormat("trace_range_partial",
-            {mapped:number(totals.sentences),total:number(totals.total)}), "ctl-note");
         } else {
-          const counted = metric.value === "short" ? label("short_count") + " " + number(totals.short) :
-            label("tokens") + " " + number(totals.words);
-          add(group, "p", counted + " · " + uiLabel("evidence_sentence_unit") + " " + number(totals.sentences), "ctl-note");
+          add(group, "p", label("tokens") + " " + number(totals.words) + " · " + uiLabel("evidence_sentence_unit") +
+            " " + number(totals.sentences) + " · " + label("short_count") + " " + number(totals.count), "ctl-note");
         }
-        rhythmExamples(group, status, chapters, metric.value, title);
+        rhythmExamples(group, status, totals.rows, metric.value, title);
       }
-      side(left, a, label("reference_range"));
-      side(right, b, label("comparison_range"));
+      side(a, label("reference_range"));
+      side(b, label("comparison_range"));
     }
     return update;
   }
@@ -25596,6 +26173,8 @@ window.LixityManuscriptLinks = {
     if (data.chapters.length > 1) scopes.push("ranges");
     const scope = select(options, label("scope"), scopes.map(k => [k,label(k)]), draw);
     const metric = select(options, label("metric"), [["asl",label("asl")],["short",label("staccato_pct")]], draw);
+    const blind = button(options, label("blind"), () => window.LixityVoiceReview(blind, add, button));
+    blind.setAttribute("aria-haspopup", "dialog");
     const cues = Object.keys(data.range_cues || {}).map(key => new Option(label(key),key));
     const host = add(body, "div");
     const ranges = add(body, "div", null, "lt-ranges");
@@ -26020,8 +26599,12 @@ window.LixityManuscriptLinks = {
         previous.disabled = picker.selectedIndex === 0;
         next.disabled = picker.selectedIndex === rows.length - 1;
         position.textContent = (picker.selectedIndex + 1) + " / " + rows.length;
+        if (group.unmapped) {
+          add(detail,"p",uiFormat("trace_motif_partial", {mapped:number(group.count - group.unmapped, 0),
+            total:number(group.count, 0)}),"ctl-note");
+        }
         if (!group.hits.length) {
-          add(detail,"p",label("empty"));
+          if (!group.unmapped) add(detail,"p",label("empty"));
           return;
         }
         const header = add(detail,"div",null,"lt-row");

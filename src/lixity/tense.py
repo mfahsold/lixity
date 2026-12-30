@@ -36,7 +36,7 @@ from .quotation import QuotationAnalysis
 _WORD = re.compile(r"\w+")
 _BLANK_LINE = re.compile(r"\n\s*\n")
 _PERFECT_MAX_CLAUSE_WORDS = 12
-_CLAUSE_END = re.compile(r"[.!?,;:]")
+_CLAUSE_END = re.compile(r"[.!?,;:…]|\n\s*\n")
 _EXISTENTIAL = {"es": {"hay"}, "pt": {"há"}}
 _GERMAN_GE_ADJECTIVES = frozenset({
     "gelben", "genauen", "gemeinen", "geringen", "gesamten", "gesunden",
@@ -86,15 +86,23 @@ def _after_italian_determiner(
     return False
 
 
+def tense_method(config: CorpusConfig) -> str:
+    """An explicit override of either pattern switches both buckets to independent matches."""
+    if config.tense_model:
+        return "grammar"
+    if config.praesens_regex is not None or config.praeteritum_regex is not None:
+        return "custom"
+    return "lexical"
+
+
 class TenseMatcher:
     """Count effective cues; explicit overrides retain independent matching."""
 
     def __init__(self, config: CorpusConfig, language: ResolvedLanguage) -> None:
+        self._has_lexical_cues = bool(language.praesens_regex or language.praeteritum_regex)
         self._present = compile_pattern(language.praesens_regex)
         self._past = compile_pattern(language.praeteritum_regex)
-        self._protect_finite_forms = (
-            config.praesens_regex is None and config.praeteritum_regex is None
-        )
+        self._protect_finite_forms = tense_method(config) != "custom"
         curated = PROFILE_DATA[language.key]
         self._curated_present_words = _curated_word_set(curated["praesens_regex"])
         self._curated_past_words = _curated_word_set(curated["praeteritum_regex"])
@@ -129,6 +137,15 @@ class TenseMatcher:
         # patterns are handled by group licensing, never by a second scan.
         self._dutch_past = compile_pattern(DUTCH_SUBJECT_PAST) if language.key == "nl" else None
         self._single_past_cache: dict[str, bool] = {}
+
+    def is_verb_token(self, word: str) -> bool:
+        """Single-token lexical proxy for style analysis, independent of verb groups."""
+        if not self._has_lexical_cues:
+            return False
+        if not self._protect_finite_forms:
+            return bool(self._present.fullmatch(word) or self._past.fullmatch(word))
+        return (word in self._curated_present_words or word in self._curated_past_words
+                or self._is_single_productive_past(word))
 
     def _is_productive_participle(self, word: str) -> bool:
         hit = self._productive_cache.get(word)
@@ -223,6 +240,7 @@ class TenseMatcher:
                 clause_final = (
                     index + 1 == n_words
                     or not text[aux_end:tokens[index + 1][0]].isspace()
+                    or _BLANK_LINE.search(text[aux_end:tokens[index + 1][0]]) is not None
                     or tokens[index + 1][3] in self._conjunctions
                 )
                 if clause_final:

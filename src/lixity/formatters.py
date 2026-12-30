@@ -303,6 +303,27 @@ def _median_display(metrics: CorpusMetrics, language_key: str) -> str:
     return format_num(value, language_key, 0 if value.is_integer() else 1)
 
 
+def _sentence_values(
+    metrics: CorpusMetrics, texts: Mapping[str, str], language: str,
+) -> dict[str, str]:
+    """Use the same denominator checks in terminal and Markdown reports."""
+    count = metrics.total_sentences
+    words = _t(texts, "unit_words")
+    per_sentence = _t(texts, "unit_words_per_sentence")
+    readable = metrics.tokens > 0 and count > 0
+    values = {
+        "asl": f"{format_num(metrics.asl, language, 2)} {per_sentence}" if count else "–",
+        "median": f"{_median_display(metrics, language)} {words}" if count else "–",
+        "std": f"{format_num(metrics.std_sl, language, 2)} {words}" if count else "–",
+        "flesch": format_num(metrics.flesch_de, language, 1) if readable and metrics.asw > 0 else "–",
+        "lix": format_num(metrics.lix, language, 1) if readable else "–",
+    }
+    distribution = metrics.sentence_dist
+    for name in ("short", "medium", "long", "complex"):
+        values[name] = format_pct(getattr(distribution, name + "_pct"), language, 1) if count else "–"
+    return values
+
+
 class ReportFormatter:
     """Formatting of corpus data for terminal, Markdown and JSON."""
 
@@ -315,6 +336,7 @@ class ReportFormatter:
     ) -> None:
         """Renders a modern, highly aesthetic Rich terminal dashboard."""
         texts = _resolve_texts(texts, language_key)
+        sentence = _sentence_values(m, texts, language_key)
 
         def _n(value: float, decimals: int = 1, signed: bool = False) -> str:
             return format_num(value, language_key, decimals, signed)
@@ -376,19 +398,19 @@ class ReportFormatter:
 
         _row(
             "label_asl",
-            f"{_n(m.asl, 2)} {_t(texts, 'unit_words_per_sentence')}",
+            sentence["asl"],
             "t1_asl_ref",
             "t1_asl_note",
         )
         _row(
             "label_median",
-            f"{_median_display(m, language_key)} {_t(texts, 'unit_words')}",
+            sentence["median"],
             "t1_median_ref",
             "t1_median_note",
         )
         _row(
             "label_std",
-            f"{_n(m.std_sl, 2)} {_t(texts, 'unit_words')}",
+            sentence["std"],
             "t1_std_ref",
             "t1_std_note",
         )
@@ -414,7 +436,7 @@ class ReportFormatter:
         )
         _row(
             "label_lix",
-            f"{_n(m.lix, 1)}",
+            sentence["lix"],
             "t1_lix_ref",
             "t1_lix_note",
         )
@@ -431,8 +453,7 @@ class ReportFormatter:
             "t1_filter_note",
         )
         # The Flesch row is labelled by the language-calibrated formula name.
-        flesch_available = m.tokens > 0 and m.total_sentences > 0 and m.asw > 0
-        flesch_cells = [m.flesch_variant or "Flesch Reading Ease", f"{_n(m.flesch_de, 1)}" if flesch_available else "–"]
+        flesch_cells = [m.flesch_variant or "Flesch Reading Ease", sentence["flesch"]]
         if show_reference:
             flesch_cells.append(_t(texts, "t1_flesch_ref"))
         if show_assessment:
@@ -453,28 +474,28 @@ class ReportFormatter:
             _t(texts, "label_short"),
             _t(texts, "crit_short"),
             f"{_n(d.short_count, 0)}",
-            f"{_p(d.short_pct, 1)}",
+            sentence["short"],
             _t(texts, "t2_short"),
         )
         table2.add_row(
             _t(texts, "label_medium"),
             _t(texts, "crit_medium"),
             f"{_n(d.medium_count, 0)}",
-            f"{_p(d.medium_pct, 1)}",
+            sentence["medium"],
             _t(texts, "t2_medium"),
         )
         table2.add_row(
             _t(texts, "label_long"),
             _t(texts, "crit_long"),
             f"{_n(d.long_count, 0)}",
-            f"{_p(d.long_pct, 1)}",
+            sentence["long"],
             _t(texts, "t2_long"),
         )
         table2.add_row(
             _t(texts, "label_complex"),
             _t(texts, "crit_complex"),
             f"{_n(d.complex_count, 0)}",
-            f"{_p(d.complex_pct, 1)}",
+            sentence["complex"],
             _t(texts, "t2_complex"),
         )
         con.print(table2)
@@ -488,6 +509,7 @@ class ReportFormatter:
     ) -> str:
         """Generates GitHub-Flavored Markdown for embedding into dossiers."""
         texts = _resolve_texts(texts, language_key)
+        sentence = _sentence_values(m, texts, language_key)
 
         def _n(value: float, decimals: int = 1, signed: bool = False) -> str:
             return format_num(value, language_key, decimals, signed)
@@ -513,17 +535,17 @@ class ReportFormatter:
             f"| **{_t(texts, 'label_raw_words')}** | **{_n(m.raw_words, 0)} {w}** ({_n(m.raw_chars, 0)} {c}) | {_t(texts, 'md_raw_words')} ({normpages}). |",
             f"| **{_t(texts, 'label_clean_words')}** | **{_n(m.clean_words, 0)} {w}** ({_n(m.clean_chars, 0)} {c}) | {_t(texts, 'md_clean_words')} {chapters_suffix}. |",
             f"| **{_t(texts, 'label_sentences')}** | **{_n(m.total_sentences, 0)} {_t(texts, 'unit_sentences')}** | {_t(texts, 'md_sentences')} |",
-            f"| **{_t(texts, 'label_asl')}** | **{_n(m.asl, 2)} {_t(texts, 'unit_words_per_sentence')}** | {_t(texts, 'md_asl')} |",
-            f"| **{_t(texts, 'label_median')}** | **{_median_display(m, language_key)} {w}** | {_t(texts, 'md_median')} |",
-            f"| **{_t(texts, 'label_std')}** | **{_n(m.std_sl, 2)} {w}** | {_t(texts, 'md_std')} |",
+            f"| **{_t(texts, 'label_asl')}** | **{sentence['asl']}** | {_t(texts, 'md_asl')} |",
+            f"| **{_t(texts, 'label_median')}** | **{sentence['median']}** | {_t(texts, 'md_median')} |",
+            f"| **{_t(texts, 'label_std')}** | **{sentence['std']}** | {_t(texts, 'md_std')} |",
             f"| **{_t(texts, 'label_ttr')}** | **{_n(m.ttr, 4)}** (V = {_n(m.vocab_types, 0)} / N = {_n(m.tokens, 0)}) | {_t(texts, 'md_ttr')} |",
             f"| **{_t(texts, 'label_guiraud')}** | **{_n(m.guiraud_r, 2)}** | {_t(texts, 'md_guiraud')} |",
             f"| **{_t(texts, 'label_yules')}** | **{_n(m.yules_k, 2)}** | {_t(texts, 'md_yules')} |",
             f"| **{_t(texts, 'label_mtld')}** | **{f'{_n(m.mtld, 1)}' if m.mtld is not None else '–'}** | {_t(texts, 'md_mtld')} |",
             f"| **{_t(texts, 'label_mattr')}** | **{f'{_n(m.mattr, 3)}' if m.mattr is not None else '–'}** | {_t(texts, 'md_mattr')} |",
             f"| **{_t(texts, 'label_maas')}** | **{f'{_n(m.maas_a2, 4)}' if m.maas_a2 is not None else '–'}** | {_t(texts, 'md_maas')} |",
-            f"| **{m.flesch_variant or 'Flesch Reading Ease'}** | **{f'{_n(m.flesch_de, 1)}' if (m.tokens > 0 and m.total_sentences > 0 and m.asw > 0) else '–'}** | {_t(texts, 'md_flesch')} |",
-            f"| **{_t(texts, 'label_lix')}** | **{f'{_n(m.lix, 1)}' if m.tokens else '–'}** | {_t(texts, 'md_lix')} |",
+            f"| **{m.flesch_variant or 'Flesch Reading Ease'}** | **{sentence['flesch']}** | {_t(texts, 'md_flesch')} |",
+            f"| **{_t(texts, 'label_lix')}** | **{sentence['lix']}** | {_t(texts, 'md_lix')} |",
             f"| **{_t(texts, 'label_dialog')}** | **{_n(m.dialog_words, 0)} {w} ({_p(m.dialog_ratio, 2)})** | {_t(texts, 'md_dialog')} |",
             f"| **{_t(texts, 'label_paras')}** | **{m.total_paragraphs}** ({_n(m.avg_paragraph_len, 1)} {_t(texts, 'unit_words_per_paragraph')}) | {_t(texts, 'md_paras')} |",
             "",
@@ -539,16 +561,16 @@ class ReportFormatter:
 
         d = m.sentence_dist
         lines.append(
-            f"| **{_t(texts, 'label_short')}** | {_t(texts, 'crit_short')} | **{_n(d.short_count, 0)}** | **{_p(d.short_pct, 1)}** | {_t(texts, 'md_short')} |"
+            f"| **{_t(texts, 'label_short')}** | {_t(texts, 'crit_short')} | **{_n(d.short_count, 0)}** | **{sentence['short']}** | {_t(texts, 'md_short')} |"
         )
         lines.append(
-            f"| **{_t(texts, 'label_medium')}** | {_t(texts, 'crit_medium')} | **{_n(d.medium_count, 0)}** | **{_p(d.medium_pct, 1)}** | {_t(texts, 'md_medium')} |"
+            f"| **{_t(texts, 'label_medium')}** | {_t(texts, 'crit_medium')} | **{_n(d.medium_count, 0)}** | **{sentence['medium']}** | {_t(texts, 'md_medium')} |"
         )
         lines.append(
-            f"| **{_t(texts, 'label_long')}** | {_t(texts, 'crit_long')} | **{_n(d.long_count, 0)}** | **{_p(d.long_pct, 1)}** | {_t(texts, 'md_long')} |"
+            f"| **{_t(texts, 'label_long')}** | {_t(texts, 'crit_long')} | **{_n(d.long_count, 0)}** | **{sentence['long']}** | {_t(texts, 'md_long')} |"
         )
         lines.append(
-            f"| **{_t(texts, 'label_complex')}** | {_t(texts, 'crit_complex')} | **{_n(d.complex_count, 0)}** | **{_p(d.complex_pct, 1)}** | {_t(texts, 'md_complex')} |"
+            f"| **{_t(texts, 'label_complex')}** | {_t(texts, 'crit_complex')} | **{_n(d.complex_count, 0)}** | **{sentence['complex']}** | {_t(texts, 'md_complex')} |"
         )
 
         lines.extend(
@@ -603,7 +625,7 @@ class ReportFormatter:
             motifs = "".join(f" {c_.motif_counts.get(key, 0)} |" for key in motif_keys)
             lines.append(
                 f"| {c_.num:02d} | {c_.title} | {_n(c_.words, 0)} | {c_.sentences} | "
-                f"{_n(c_.asl, 1)} | {_p(c_.dialog_pct, 1)} | {_n(c_.ttr, 3)} |"
+                f"{_n(c_.asl, 1) if c_.sentences else '–'} | {_p(c_.dialog_pct, 1)} | {_n(c_.ttr, 3)} |"
                 f"{motifs} {c_.filter_verbs} | {_dominance_label(labels, c_.dominance)} |"
             )
 

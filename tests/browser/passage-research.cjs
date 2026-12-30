@@ -520,7 +520,9 @@ async function guardJourneys(browser, server) {
       page.on('request', request => {
         if (!['GET', 'HEAD'].includes(request.method())) writes.push(request.url());
         if (request.url().includes('/api/research/record?')) reads.push(new URL(request.url()));
-        if (request.url().includes('/api/research/dossiers?')) dossierReads.push(new URL(request.url()));
+        const url = new URL(request.url());
+        // A list request has no id. Only an individual dossier includes its body.
+        if (url.pathname === '/api/research/dossiers' && url.searchParams.has('id')) dossierReads.push(url.pathname);
       });
       await page.goto(server.fixture.url);
       const paragraph = page.locator('#chapters .ptext').first();

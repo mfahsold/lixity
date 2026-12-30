@@ -7,7 +7,7 @@
     "research": false,
     "source_files": true
   },
-  "created_at": "2026-12-30T00:07:50.140932+00:00",
+  "created_at": "2026-12-30T09:14:50.816789+00:00",
   "disclosures": [
     "Contains only the selected publication profile, approved dossier content and explicitly selected citations/maps.",
     "Reading progress hides content already included in this file; it is not access control.",
@@ -21,12 +21,12 @@
   "entrypoint": "index.html",
   "files": {
     "assets/publication.css": {
-      "byte_length": 322718,
-      "sha256": "82fea02ed1d62057a4cbcf45be47df0be8f20a1bf3eb12c74940c4bee9e738ea"
+      "byte_length": 323125,
+      "sha256": "a3d9e9ae134343574383139eed061be310602a026a4638e0d25065e28aabaa91"
     },
     "assets/publication.js": {
-      "byte_length": 855111,
-      "sha256": "40eba5d8d1deaf6c6cd5ca59f3e433cfca853ccb4f55e82bda606355df84ce69"
+      "byte_length": 855246,
+      "sha256": "11613e2b8729437e20373bde2ec0d1abe7a2491a7a25fa8eb9874800c53011ca"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -41,8 +41,8 @@
       "sha256": "993e87b9b6552044cba4895ada00ac333d072bbc71ccc75297f54722a36b8b64"
     },
     "index.html": {
-      "byte_length": 298752,
-      "sha256": "85927eedb31064cb24b9c8249cd44cd262d3061a4a1970970cc8e90e1c764ccc"
+      "byte_length": 304550,
+      "sha256": "584c929bd449d44765403f1e90982c3ca66343487edf433c7fcf25934a979de3"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,
@@ -91,13 +91,13 @@
   "mode": "companion",
   "product_version": "0.9.8",
   "project": {
-    "id": "urn:uuid:0a77f59b-2b56-42a5-ad09-ff71ea5f80f3",
+    "id": "urn:uuid:0034903d-3998-4d07-a44c-ac49750c5f97",
     "language": "en",
     "title": "Warehouse 4 — a reader's companion"
   },
   "publication": {
     "entry_count": 6,
-    "identity": "34d606dda2f50b5d648a02a9979de976cb876d94b893ce9e1830a171feba7eb7",
+    "identity": "13002df58be9697d6a6500938574227b370d129151c8607a3c26f3b54abea0c2",
     "max_chapter": 3,
     "profile": "readers"
   },

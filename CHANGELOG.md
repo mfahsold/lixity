@@ -5,13 +5,58 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Highlight possible German and English speech tags outside quotations
+  in chapter comparisons. Label heuristic percentages in all seven
+  interfaces. Check for resumed predicates after embedded relative
+  clauses and distinguish some temporal and demonstrative uses of
+  ambiguous explanation markers. Recheck English tense priorities when
+  a subordinate clause precedes the main verb. Preserve historical decisions.
+
+- Keep an initial English elision from carrying a quotation into later
+  turns. Recognize more purpose and reason markers and keep German dotted
+  ranges such as “2. bis 4. Mai” together. Add offline comparisons against
+  annotated editions, including a separate check for chapter boundaries.
+- Save exact, language-specific spellings in the project's word bank
+  from a manuscript selection or project settings. Export a text list
+  and review local LanguageTool reports with approved spelling alerts
+  grouped separately. Keep grammar alerts and manuscript counts intact.
+- Show the preceding sentence for German and English self-correction
+  cues when a short restart continues the same passage. Keep recognizable
+  speaker changes, chapter boundaries and uncertain quotations separate.
+- Rate single sentences and longer passages without seeing engine output.
+  Compare two to six completed sheets locally, with separate counts for
+  disagreements and uncertainty. Add 200 synthetic development examples
+  and use the same agreement logic in the workspace and the evaluator.
+- Attribute named dialogue only with supporting evidence. Resolve tags
+  across paragraphs before highlighting them. Voice calibration now uses
+  normalized prose and excludes link targets, images and inline code.
+- Pool genre rhythm by sentence and keep its six-word reference independent
+  of project limits. Ignore punctuation-only endings when scoring a chapter.
+  Derive chapter vocabulary comparisons from compatible token counts and
+  leave unsupported style and register measurements unavailable.
+- Use counted chapter prose for motif expressions, word forms and reader
+  context. Keep project term hits out of link targets, images and inline
+  code. Identify matches without an exact reader passage. Verify scene
+  links against the original paragraph even when text repeats. Compare
+  chapters with a single viewpoint or include shared viewpoints.
+- Preview how custom tense expressions change both counts with
+  `profile --preview-past-regex` or `--preview-present-regex`. Show the
+  remaining tense when one pattern is explicitly empty. Respect German
+  paragraph breaks in perfect constructions and English verb components
+  in narration-only review. Reuse local grammar results during
+  analysis and detect short noun phrases in German and English.
+
 - Open a saved chapter's author decisions, research links, story connections
   and translation reviews in the reader or with `analysis-review --chapter`.
 - Compare earlier text, check linked translations and preview a single term
   exclusion from a selection. Show an author's choice beside a repeated word.
 - Compare possible fragments, self-corrections and explanation cues in two
-  chapter ranges. German and English use local context to filter ambiguous
-  forms. Inspect examples and expand the matching expressions in the reader.
+  chapter ranges. Filter counts and examples by recognized quotations,
+  declared viewpoint and register. German and English fragment checks
+  retain verb evidence when tense markers or tense scope change. With
+  a local grammar model, distinguish relative clauses and groups without
+  finite verbs from evidence of a complete sentence. Reuse
+  chapter measurements for scenes that cover a whole chapter.
 - Reuse English paragraph tense counts for matching chapter text when
   the paragraph boundaries preserve the analysis.
 - Restore a cut sentence and discover the earlier note in the seven localized

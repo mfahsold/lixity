@@ -18,6 +18,7 @@ from .config import configuration_metadata, resolve_thresholds
 from .language import LANGUAGE_PROFILES
 from .models import SCHEMA_VERSION
 from .pipeline import (
+    TENSE_PREVIEW_SCHEMA,
     analyze_document,
     fingerprint_document,
     profile_document,
@@ -26,7 +27,7 @@ from .pipeline import (
 )
 from .project_structure import PROJECT_STRUCTURE_SCHEMA
 from .project_structure import inspect_project as inspect_project
-from .status import ABOUT_SECTIONS, SCHEMA_VERSION_STYLE
+from .status import ABOUT_SECTIONS, LAYER_FEATURES, SCHEMA_VERSION_STYLE
 from .style_fingerprint import FingerprintThresholds as FingerprintThresholds
 from .ui import render_analysis
 from .ui.manuscript_document import reader_blocks
@@ -391,6 +392,29 @@ def dashboard(
     )
 
 
+def _profile_contract() -> dict[str, Any]:
+    """Describe the mutually exclusive output shapes of the profile command."""
+    return {
+        "name": "profile",
+        "purpose": "paragraph tense/style estimates for supported body/list blocks",
+        "output": "json",
+        "schema_version": SCHEMA_VERSION,
+        "tense_pattern_preview": {
+            "flags": ["--preview-present-regex", "--preview-past-regex"],
+            "output": "json", "schema_version": TENSE_PREVIEW_SCHEMA,
+        },
+        "layer_projection": {
+            "flag": "--layer", "choices": list(LAYER_FEATURES),
+            "output": "text|json", "schema_version": "paragraph-layer/1",
+            "only_notable_flag": "--only-notable", "only_notable_requires": "--layer",
+            "evidence_flag": "--evidence", "evidence_requires": "--layer",
+            "evidence_schema_version": "paragraph-layer-evidence/1",
+            "span_schema_version": "paragraph-evidence/1", "offset_unit": "unicode_codepoint",
+            "reference_scope": "all_measurable_paragraphs_within_each_chapter",
+        },
+    }
+
+
 def about(*, section: str | None = None) -> dict[str, Any]:
     """Installed metadata and configuration schemas, without project values."""
     from .diagnostics import DOCTOR_SCHEMA
@@ -407,7 +431,6 @@ def about(*, section: str | None = None) -> dict[str, Any]:
     )
     from .style_fingerprint import (
         FEATURES,
-        LAYER_FEATURES,
         MIN_COMPARABLE_SENTENCES,
         MIN_COMPARABLE_WORDS,
         N_DIMENSIONS,
@@ -464,21 +487,7 @@ def about(*, section: str | None = None) -> dict[str, Any]:
                 "output": "text|json",
                 "schema_version": SCHEMA_VERSION,
             },
-            {
-                "name": "profile",
-                "purpose": "paragraph tense/style estimates for supported body/list blocks",
-                "output": "json",
-                "schema_version": SCHEMA_VERSION,
-                "layer_projection": {
-                    "flag": "--layer", "choices": list(LAYER_FEATURES),
-                    "output": "text|json", "schema_version": "paragraph-layer/1",
-                    "only_notable_flag": "--only-notable", "only_notable_requires": "--layer",
-                    "evidence_flag": "--evidence", "evidence_requires": "--layer",
-                    "evidence_schema_version": "paragraph-layer-evidence/1",
-                    "span_schema_version": "paragraph-evidence/1", "offset_unit": "unicode_codepoint",
-                    "reference_scope": "all_measurable_paragraphs_within_each_chapter",
-                },
-            },
+            _profile_contract(),
             {
                 "name": "excerpt",
                 "purpose": "exact manuscript excerpt with spans, context and separate marks",

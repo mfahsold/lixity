@@ -8,6 +8,9 @@
 .lt-inline * { box-sizing:border-box; min-width:0; }
 .lt-inline .lt-row { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; margin-block:.6rem; }
 .lt-inline label { display:grid; gap:.25rem; flex:1 1 12rem; margin-block:.4rem; }
+.lt-ranges .lt-row { align-items:end; row-gap:.55rem; margin-block:.5rem; }
+.lt-ranges .lt-row label { margin-block:0; }
+.lt-ranges [role=group] label { flex-basis:9.5rem; }
 .lt-inline .ctl { max-width:100%; white-space:normal; }
 .lt-inline select.ctl, .lt-inline input.ctl { width:100%; white-space:nowrap; text-overflow:ellipsis; }
 .lt-inline .lt-chart {
@@ -71,4 +74,33 @@
 .lt-inline .lt-body { container-type:inline-size; }
 @container (min-width: 40rem) {
   .lt-inline .lt-context { display:none; }
+}
+
+#voice-review { overflow-wrap:anywhere; }
+#voice-review .modal-body, #voice-review .modal-footer { gap:var(--space-3); }
+#voice-review .modal-body p, #voice-review .form-group { margin:0; }
+#voice-review .form-group { display:grid; gap:var(--space-1); }
+#voice-review input, #voice-review textarea { width:100%; min-width:0; }
+#voice-review textarea { min-height:4rem; resize:vertical; }
+#voice-review .ctl { max-width:100%; height:auto; white-space:normal; }
+#voice-review .voice-row { display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center; }
+#voice-review .voice-row [role=status] { margin-inline-start:auto; }
+#voice-review blockquote {
+  margin:0; padding:var(--space-3); border-inline-start:3px solid var(--accent);
+  font-size:1.1rem; line-height:1.55; background:var(--accent-light); white-space:pre-wrap;
+  user-select:text; -webkit-user-select:text;
+}
+#voice-review mark { color:var(--surface); background:var(--fg); }
+#voice-review .voice-ratings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-2); }
+#voice-review .modal-footer [role=status] { flex:1 1 11rem; }
+#voice-review .modal-footer [role=status]:empty { display:none; }
+#voice-review .voice-counts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-2); }
+#voice-review .voice-counts > div {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);
+  background:var(--surface-alt); padding:var(--space-2); border-radius:var(--radius-sm);
+}
+#voice-review .voice-counts strong { font-variant-numeric:tabular-nums; }
+#voice-review .panel-disclosure :is(span,p).ctl-note { display:block; margin-block:var(--space-1); }
+@media (max-width:28rem) {
+  #voice-review .voice-counts { grid-template-columns:1fr; }
 }

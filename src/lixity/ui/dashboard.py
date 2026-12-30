@@ -34,6 +34,7 @@ from ..style_profile import (
     ParagraphProfile,
     flagged_paragraphs,
 )
+from ..tense import tense_method
 from ..workspace_labels import workspace_labels_for
 from .analysis_identity import render_analysis_identity
 from .analysis_navigation import analysis_workflow_sections, render_analysis_workflows
@@ -471,11 +472,11 @@ class _DashboardRenderer:
         if grammar is not None:
             self.tense_method = ("reading_tense_grammar_narration" if grammar.get("scope") == "narration"
                             else "reading_tense_grammar_all")
-        elif self.options.corpus_config and self.options.corpus_config.tense_model:
-            self.tense_method = "reading_tense_grammar_" + self.options.corpus_config.tense_scope
-        elif self.options.corpus_config and (self.options.corpus_config.praesens_regex is not None
-                                        or self.options.corpus_config.praeteritum_regex is not None):
-            self.tense_method = "reading_tense_custom"
+        elif self.options.corpus_config:
+            method = tense_method(self.options.corpus_config)
+            if method == "grammar":
+                method += "_" + self.options.corpus_config.tense_scope
+            self.tense_method = "reading_tense_" + method
         self.total_flagged = sum(1 for p in paragraphs if p.severity >= self.flag_min_severity)
         self.scale = max(1, max((p.words for p in paragraphs), default=1))
 
@@ -1002,6 +1003,7 @@ class _DashboardRenderer:
                 publication_error=self.options.publication_error,
                 project_token=self.options.project_token,
                 register_settings=self.options.register_settings,
+                word_bank=self.options.word_bank,
                 site_publications=self.options.site_publications,
                 collaboration=self.options.collaboration,
                 site_publication_context_token=self.options.site_publication_context_token,

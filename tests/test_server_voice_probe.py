@@ -111,6 +111,23 @@ def test_probe_identity_uses_original_source_bytes_for_crlf(probe_server):
     assert probe["source_sha256"] == bound["source_sha256"]
 
 
+def test_voice_probe_hides_link_targets_and_inline_code_in_the_entire_response(probe_server):
+    port, source, handler = probe_server
+    text = _manuscript().replace("the old lighthouse", "[the old lighthouse](https://example.test/hidden-path)")
+    text = text.replace("the invoice", "the `secret_code` invoice")
+    source.write_text(text, encoding="utf-8")
+    handler.refresh()
+    bound = _context(source, handler)
+    probe = _generate(port, bound)
+    assert probe["status"] == "ready"
+    assert probe["method_version"] == "lixity-voice-probe-method/2"
+    assert probe["source_sha256"] == bound["source_sha256"]
+    rendered = json.dumps(probe)
+    assert "the old lighthouse" in rendered
+    for private in ("example.test", "hidden-path", "secret_code"):
+        assert private not in rendered
+
+
 def test_reference_set_requires_confirmed_parts_and_retention(probe_server):
     port, source, handler = probe_server
     bound = _context(source, handler)

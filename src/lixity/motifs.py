@@ -29,6 +29,7 @@ from .markdown_parser import (
     _prose_values,
     chapter_body_line_offsets,
     counting_inline_text,
+    inline_counting_view,
     parse_markdown_blocks,
     prose_text,
     split_chapters,
@@ -180,10 +181,25 @@ class MotifReport:
 @dataclass(frozen=True)
 class _ReaderBlock:
     start: int
+    ordinal: int
     index: int
     paragraph: ParagraphProfile | ParagraphText
     view: CountingText
-    quotation: QuotationAnalysis
+    quotation: QuotationAnalysis | None
+
+
+def _reader_location(
+    blocks: Sequence[_ReaderBlock], start: int, end: int,
+) -> tuple[_ReaderBlock, int, int] | None:
+    """Map one chapter match only if the entire span belongs to a single paragraph."""
+    index = bisect_right(blocks, start, key=lambda block: block.start) - 1
+    if index < 0 or start >= end:
+        return None
+    block = blocks[index]
+    mapped = block.view.source_span(start - block.start, end - block.start)
+    if mapped is None or mapped[0] >= mapped[1]:
+        return None
+    return block, mapped[0], mapped[1]
 
 
 @dataclass
@@ -192,14 +208,11 @@ class _OccurrenceLocations:
     count: int = 0
 
     def add(self, blocks: Sequence[_ReaderBlock], start: int, end: int) -> None:
-        index = bisect_right(blocks, start, key=lambda block: block.start) - 1
-        if index < 0 or start >= end:
+        location = _reader_location(blocks, start, end)
+        if location is None:
             return
-        block = blocks[index]
+        block = location[0]
         left, right = start - block.start, end - block.start
-        mapped = block.view.source_span(left, right)
-        if mapped is None or mapped[0] >= mapped[1]:
-            return
         self.count += 1
         if len(self.items) < MAX_DISPLAY_OCCURRENCES:
             occurrence = _make_occurrence(
@@ -247,7 +260,7 @@ def _counted_chapters_with_locations(
     text: str,
     config: CorpusConfig,
     paragraphs: Sequence[ParagraphProfile | ParagraphText],
-    projection: QuotedProse,
+    projection: QuotedProse | None,
     chapters: Sequence[tuple[int, str, str]],
     read_blocks: Callable[[str], list[dict[str, Any]]],
 ) -> tuple[dict[int, str], dict[int, list[_ReaderBlock]]]:
@@ -271,15 +284,65 @@ def _counted_chapters_with_locations(
                     anchor = (number, line_offset + raw["start_line"], line_offset + raw["end_line"])
                     if anchor in by_line:
                         index, paragraph = by_line[anchor]
-                        view = counting_view(paragraph.text)
+                        view = inline_counting_view(paragraph.text)
                         if paragraph.text == strip_inline_markup(value) and view.text == clean:
-                            quotation = projection.paragraph_analysis(paragraph.start_line)
-                            projected.append(_ReaderBlock(cursor, index, paragraph, view, quotation))
+                            quotation = projection.paragraph_analysis(paragraph.start_line) if projection else None
+                            projected.append(_ReaderBlock(cursor, len(chunks), index, paragraph, view, quotation))
                 chunks.append(clean)
                 cursor += len(clean) + 2
         prose[number] = "\n\n".join(chunks)
         locations[number] = projected
     return prose, locations
+
+
+@dataclass
+class ReaderMotifs:
+    """Count each chapter once and keep exact display locations separately."""
+    tokens: list[list[tuple[int, int, str]]]
+    matches: dict[str, list[tuple[int, int, int]]]
+    unmapped: dict[str, Counter[int]]
+    by_ordinal: dict[tuple[int, int], _ReaderBlock]
+
+    def scene_anchor(self, chapter: int, ordinal: int, start: int, end: int, prose: str) -> list[int] | None:
+        """Locate a counted scene edge without shifting past omitted blockquotes."""
+        block = self.by_ordinal.get((chapter, ordinal))
+        if block is None or block.view.text != prose:
+            return None
+        mapped = block.view.source_span(start, end)
+        if mapped is None or mapped[0] >= mapped[1]:
+            return None
+        return [block.index, *mapped]
+
+
+def reader_motifs(
+    text: str, config: CorpusConfig, paragraphs: Sequence[ParagraphProfile], word_re: re.Pattern[str],
+) -> ReaderMotifs:
+    """Project the same chapter token and regex scopes used in the motif report."""
+    bodies, locations = _counted_chapters_with_locations(
+        text, config, paragraphs, None, split_chapters(text, config),
+        lambda body: parse_markdown_blocks(body, _front_matter=False),
+    )
+    by_ordinal = {(number, block.ordinal): block for number, blocks in locations.items() for block in blocks}
+    result = ReaderMotifs([[] for _ in paragraphs], {}, {}, by_ordinal)
+    # Share repeated word forms only within this manuscript projection.
+    vocabulary: dict[str, str] = {}
+    for number, body in bodies.items():
+        blocks = locations[number]
+        words, spans = _words_with_spans(body, word_re)
+        for word, span in zip(words, spans, strict=True):
+            location = _reader_location(blocks, *span)
+            if location is not None:
+                block, start, end = location
+                result.tokens[block.index].append((start, end, vocabulary.setdefault(word, word)))
+        for name, expression in config.motif_regexes.items():
+            for match in compile_pattern(expression).finditer(body):
+                location = _reader_location(blocks, *match.span())
+                if location is None:
+                    result.unmapped.setdefault(name, Counter())[number] += 1
+                else:
+                    block, start, end = location
+                    result.matches.setdefault(name, []).append((block.index, start, end))
+    return result
 
 
 def _gaps(present: list[int]) -> int:

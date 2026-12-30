@@ -94,8 +94,11 @@ async function frames(page) {
         await paragraph.evaluate(node => {
           const prose = node.querySelector('.ptext-inner > p'), selection = getSelection();
           selection.setBaseAndExtent(prose.firstChild, prose.firstChild.length, prose.firstChild, 0);
-          flashOnArrival(node);
         });
+        // A newly made selection interrupts a pending jump. Start the
+        // arrival after its selection toolbar has settled.
+        await frames(page);
+        await paragraph.evaluate(node => flashOnArrival(node));
         await page.waitForFunction(id => {
           const node = document.getElementById(id);
           return node.classList.contains('flash') && node.classList.contains('reader-return-target');

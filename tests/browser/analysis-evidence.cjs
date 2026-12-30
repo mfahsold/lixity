@@ -906,7 +906,8 @@ async function metricPreferences(browser) {
     await page.route('**/*', route => route.fulfill({contentType:'text/html',body:fixtures.native}));
     await page.goto('http://localhost/');
     await page.locator('#manuscript-analysis-toggle').click();
-    assert.equal(await page.locator('#style-layer').inputValue(), old.metric);
+    // The current picker has no empty option. An empty legacy key uses the initial layer.
+    assert.equal(await page.locator('#style-layer').inputValue(), old.metric || 'asl');
     assert.equal(await page.locator('#analysis-comparison-enabled').isChecked(), old.comparison);
     await selectMetric(page, 'asl');
     assert.equal(await page.locator('#analysis-evidence-enabled').isChecked(), false, 'legacy preference must not leak to another metric');
@@ -1501,12 +1502,12 @@ async function verifyNativeMetricReference(page, locale, chapterFeatures) {
   const label = await page.evaluate(() => uiLabel('metric_reference_link'));
   const source = page.url();
   assert.equal(await page.locator('body').getAttribute('data-metric-guide'), guideBase);
-  await selectMetric(page, 'asl');
+  await selectMetric(page, 'passive');
   const readerGuide = page.locator('#reader-analysis-guide');
   await readerGuide.locator('summary').click();
   const measurementLink = readerGuide.locator('a[href*="/guides/metrics/"]');
   assert.ok(await measurementLink.isVisible());
-  assert.equal(await measurementLink.evaluate(link => link.href), new URL(`${guideBase}#measurements`, source).href);
+  assert.equal(await measurementLink.evaluate(link => link.href), new URL(`${guideBase}#measure-passive`, source).href);
   assert.equal(await measurementLink.textContent(), label);
   await selectMetric(page, 'asl');
   assert.equal(await measurementLink.evaluate(link => link.href), new URL(`${guideBase}#measure-asl`, source).href);
@@ -1889,8 +1890,9 @@ server.serve_forever()
           assert.equal(await legend.isVisible(), false);
           await page.locator('#manuscript-analysis-toggle').click();
           await selectMetric(page, 'asl');
-          assert.equal(await legend.isVisible(), true);
-          assert.equal(await page.locator('.toolbar > .legend').isVisible(), true, 'Analysis with a selected metric shows the metric legend beside the manuscript');
+          await openAnalysisSettings(page);
+          assert.equal(await legend.isVisible(), true, 'The selected metric has a key in analysis settings');
+          assert.equal(await page.locator('.toolbar > .legend').isVisible(), false, 'The separate tense key stays hidden');
           assert.deepEqual(await page.locator('#chapters .ptext').evaluateAll(nodes => nodes.map(node => ({id:node.id, hash:node.dataset.paragraphSha256, text:node.querySelector('.ptext-inner > p').textContent}))), before);
           assert.deepEqual(errors, []); assert.deepEqual(writes, []);
         } finally {await page.close();}
@@ -1905,6 +1907,7 @@ server.serve_forever()
     await page.goto(server.fixture.url);
     await page.locator('#manuscript-analysis-toggle').click();
     await selectMetric(page, 'passive');
+    await openAnalysisSettings(page);
     const unavailable = await page.evaluate(() => uiLabel('layer_language_unavailable'));
     assert.equal(await page.locator('#style-layer option:checked').getAttribute('data-available'), '0');
     assert.equal(await page.locator('#layer-language-unavailable').textContent(), unavailable);

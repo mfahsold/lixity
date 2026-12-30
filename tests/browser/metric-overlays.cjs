@@ -423,7 +423,13 @@ async function verifyComparisonRegressions(browser) {
       await page.locator('#reader-inspect-current').click();
       assert.equal(await page.locator('.reader-inspector-target').getAttribute('id'), 'p-6');
       await page.locator('#reader-inspector-close').click();
-      await selectMetric(page, '');
+      await page.locator('#manuscript-analysis-toggle').click();
+      assert.equal(await page.locator('.trend-badge:visible').count(), 0);
+      await page.locator('#manuscript-analysis-toggle').click();
+      assert.equal(await menu.locator('select').inputValue(), 'custom');
+      assert.equal(await page.locator('.trend-badge:visible').count(), 10);
+      await menu.locator('summary').click();
+      await menu.locator('select').selectOption('');
       assert.equal(await page.locator('.trend-badge').count(), 0);
     }, generated.trend)),
     ...[1440, 320].map(width => comparisonRegression(browser, width, `comparison-sparse-chapter-${width}`, async page => {
@@ -729,9 +735,13 @@ async function verifyComparisonRegressions(browser) {
       assert.equal(await page.locator('#' + expected[0]).evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
       await page.locator('#manuscript-analysis-toggle').click();
       assert.equal(await page.locator('#style-layer').inputValue(), 'passive');
-      await selectMetric(page, '');
-      assert.equal(await page.locator('#style-layer').inputValue(), '');
-      assert.equal(await page.locator('.metric-notable').count(), 0);
+      await page.locator('#manuscript-analysis-toggle').click();
+      assert.equal(await page.locator('#style-layer').isVisible(), false);
+      // Analysis Off preserves the metric and suppresses its paint.
+      const retained = page.locator('#chapters .metric-notable');
+      assert.deepEqual(await retained.evaluateAll(nodes => nodes.map(node => node.id)), fixture.expected.passive);
+      assert.ok(await retained.evaluateAll(nodes => nodes.every(node =>
+        getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)')));
       assert.equal(await page.locator('[data-layer-symbol]').count(), 0);
       assert.equal(await page.locator('#layer-legend').isVisible(), false);
       assert.deepEqual(await identity(page), original);
@@ -739,6 +749,7 @@ async function verifyComparisonRegressions(browser) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.deepEqual(errors, []); assert.deepEqual(writes, []);
       if (locale === 'en' && width === 1440) {
+        await page.locator('#manuscript-analysis-toggle').click();
         await selectMetric(page, 'passive');
         await setAnalysisOption(page, 'analysis-comparison-enabled', false);
         await setAnalysisOption(page, 'analysis-evidence-enabled', false);

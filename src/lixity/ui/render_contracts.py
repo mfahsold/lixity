@@ -95,6 +95,7 @@ class DashboardOptions:
     project_token: str = ""
     manuscript_source_sha256: str = ""
     register_settings: Mapping[str, Any] | None = None
+    word_bank: object = None
     site_publications: Mapping[str, Any] | None = None
     collaboration: Mapping[str, Any] | None = None
     site_publication_context_token: str = ""

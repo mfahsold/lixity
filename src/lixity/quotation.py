@@ -15,8 +15,6 @@ from functools import cache, cached_property
 from typing import Literal, TypeAlias
 from unicodedata import category
 
-from .language import quotation_capture_group
-
 Range: TypeAlias = tuple[int, int]
 QuotationKind: TypeAlias = Literal["quotation", "marked_speech", "custom"]
 QuotationContext: TypeAlias = Literal["in_quotation", "outside_quotation", "overlaps_quotation"]
@@ -42,6 +40,9 @@ class QuotationAnalysis:
     # Only open pairs left on the stack at a region end have a reliable
     # originating delimiter. Other unclear ranges can be dashes or closers.
     unclosed: tuple[Range, ...] = ()
+    # Paragraph projections carry tags selected on complete turns. A standalone
+    # scan has no surrounding region, so its matcher must compute local tags.
+    dialogue_tags: tuple[Range, ...] | None = None
 
     @cached_property
     def quote_ranges(self) -> tuple[Range, ...]:
@@ -91,6 +92,11 @@ _APOSTROPHES = frozenset({"'", "\u2019"})
 _DUTCH_ELISIONS = frozenset({"s", "t", "k", "n", "m", "ns"})
 _ENGLISH_ELISIONS = frozenset({"tis", "twas", "twere", "em", "cause", "bout", "round"})
 _LINE_BREAKS = frozenset("\r\n\v\f\x1c\x1d\x1e\x85\u2028\u2029")
+
+
+def quotation_capture_group(pattern: re.Pattern[str]) -> int:
+    """Use the first capture for quoted text, or the entire match without captures."""
+    return 1 if pattern.groups else 0
 
 
 def quotation_pair(opening: str, closing: str, language: str) -> bool:
@@ -188,7 +194,8 @@ def _word_part(character: str) -> bool:
     return bool(character and (character.isalnum() or character == "_" or category(character)[0] == "M"))
 
 
-def _is_apostrophe(text: str, index: int, language: str) -> bool:
+def is_apostrophe(text: str, index: int, language: str) -> bool:
+    """Distinguish word-internal and known elided forms from quote marks."""
     if text[index] not in _APOSTROPHES:
         return False
     before = text[index - 1] if index else ""
@@ -210,6 +217,19 @@ def _is_apostrophe(text: str, index: int, language: str) -> bool:
     if language == "nl":
         return word in _DUTCH_ELISIONS
     return language == "en" and (word in _ENGLISH_ELISIONS or re.fullmatch(r"[0-9]{2}s?", word) is not None)
+
+
+def closes_after_elision(text: str, outer: int, inner: int, end: int) -> bool:
+    """Resolve a still-open English prefix apostrophe at a punctuated outer close.
+
+    Both the sentence splitter and the quotation scanner give a balanced
+    nested pair priority. Call only with the two pending opener positions.
+    """
+    return (
+        inner == outer + 1 and text[inner] == "'" and _DOUBLE_QUOTES.get(text[outer]) == text[end]
+        and text[inner + 1].isalpha() and text[end - 1] in ",.!?…;:"
+        and (end + 1 == len(text) or not _word_part(text[end + 1]))
+    )
 
 
 @dataclass(frozen=True)
@@ -265,7 +285,7 @@ def _paired_quotes(
     for mark in _markers(language).finditer(text):
         index = mark.start()
         character = mark[0]
-        if _escaped(text, index) or _is_apostrophe(text, index, language):
+        if _escaped(text, index) or is_apostrophe(text, index, language):
             continue
         previous = text[index - 1] if index else ""
         following = text[index + 1] if index + 1 < len(text) else ""
@@ -273,6 +293,9 @@ def _paired_quotes(
         can_open = closer is not None and not _word_part(previous) and _has_opening_content(text, index + 1)
         line = lines.get(index)
         if stack:
+            if (language == "en" and len(stack) >= 2
+                    and closes_after_elision(text, stack[-2].position, stack[-1].position, index)):
+                stack.pop()
             opening = stack[-1]
             continued = (
                 line is not None and line.paragraph_start and index + 1 < line.end

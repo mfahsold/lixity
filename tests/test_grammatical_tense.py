@@ -402,3 +402,91 @@ def test_website_export_applies_explicit_grammatical_model(tmp_path):
     (tmp_path / "lixity.toml").write_text('manuscript="draft.md"\nlanguage="de"\n',encoding="utf-8")
     with pytest.raises(ValueError,match="unavailable"):
         prepare_site(tmp_path,tense_model="de_nonexistent_lixity_model")
+
+
+@pytest.mark.parametrize("opening", ["Sie hat gesungen", "Weil er gesungen hat"])
+@pytest.mark.parametrize("boundary", ["\n\n", "\n  \n", "…\n\n"])
+def test_productive_perfect_ends_at_a_paragraph_boundary(opening, boundary):
+    from lixity.language import resolve_language
+    from lixity.pipeline import analyze_document
+    from lixity.style_fingerprint import FingerprintThresholds
+    from lixity.tense import TenseMatcher
+
+    cfg = CorpusConfig(language="de")
+    text = opening + boundary + "Er hat gebastelt."
+    matcher = TenseMatcher(cfg, resolve_language(cfg))
+    assert matcher.count(text) == (0, 2)
+    assert matcher.count("Sie hat gesungen… Er hat gebastelt.") == (0, 2)
+    assert matcher.count("Sie hat gesungen\nund er hat gebastelt.") == (1, 1)
+    assert matcher.count("Sie hat\ngebastelt.") == (0, 1)
+    assert matcher.count("Sie hat\n\ngebastelt.") == (1, 0)
+    report = analyze_document("## One\n\n" + text, cfg, FingerprintThresholds())
+    assert report.chapters[0].dominant == report.metrics.chapters[0].dominance == "past"
+
+
+@pytest.mark.parametrize("scope", ["all", "narration"])
+@pytest.mark.parametrize(("opening", "flag"), [
+    ("She has never left.", True),
+    ("She has “never” left.", True),
+    ("She has never “left”.", False),
+    ("“She has never left.”", False),
+])
+def test_english_priority_uses_component_scope(monkeypatch, opening, flag, scope):
+    from lixity import grammatical_tense
+    from lixity.grammatical_tense import VerbGroup
+    from lixity.pipeline import analyze_document
+    from lixity.style_fingerprint import FingerprintThresholds
+
+    def annotate(clean, _model):
+        def group(tense, *words):
+            parts = tuple((clean.index(word), clean.index(word) + len(word)) for word in words)
+            return VerbGroup(parts, tense, "indicative", "active")
+        return (group("perfect", "has", "left"), group("preterite", "went"), group("preterite", "saw"),
+                group("present", "is"), group("present", "are"), group("present", "am"))
+
+    monkeypatch.setattr(grammatical_tense, "analyze_verbs", annotate)
+    monkeypatch.setattr(grammatical_tense, "model_identity", lambda _: {"model": "en_test"})
+    text = "## One\n\n" + opening + " She went home. She saw him. She is here. They are there. I am late."
+    cfg = CorpusConfig(language="en", tense_model="en_test", tense_scope=scope)
+    analysis = analyze_document(text, cfg, FingerprintThresholds(), include_evidence=True)
+    paragraph, = analysis.paragraphs
+    assert paragraph.is_flagged is flag
+    assert paragraph.present_hits == 3
+    assert paragraph.past_hits == (3 if flag or scope == "all" else 2)
+    assert analysis.evidence[0]["tense"]["context"]["past"]["outside"] == (3 if flag else 2)
+
+
+@pytest.mark.parametrize("traces", [False, True])
+def test_model_reuse_crosses_process_cache_limit_only_within_one_analysis(monkeypatch, tmp_path, traces):
+    from collections import Counter
+    from hashlib import sha256
+
+    from lixity import grammatical_tense as gt
+    from lixity.literary_traces import literary_traces
+    from lixity.manuscript_editing import ManuscriptStore
+    from lixity.pipeline import analyze_document
+    from lixity.style_fingerprint import FingerprintThresholds
+
+    calls = Counter()
+
+    def parse(text, _model):
+        calls[text] += 1
+        return ()
+
+    text = "## One\n\n" + "\n\n".join(f"The red trains {i}." for i in range(257))
+    monkeypatch.setattr(gt, "_CACHE", gt._CACHE.copy())
+    monkeypatch.setattr(gt, "parse_tokens", parse)
+    monkeypatch.setattr(gt, "model_identity", lambda _: {"model": "en_cache"})
+    monkeypatch.setattr(gt, "parser_language", lambda _: "en")
+    source = tmp_path / "synthetic.md"
+    source.write_text(text, encoding="utf-8")
+    store = ManuscriptStore(tmp_path, source, language="en", project_config={"tense_model": "en_cache"})
+    for n in (1, 2):
+        gt._CACHE.clear()
+        if traces:
+            literary_traces(store, sha256(source.read_bytes()).hexdigest())
+        else:
+            analyze_document(text, CorpusConfig(language="en", tense_model="en_cache"), FingerprintThresholds())
+        assert len(calls) == 257
+        assert set(calls.values()) == {n}
+        assert len(gt._CACHE) <= 256

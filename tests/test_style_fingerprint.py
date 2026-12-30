@@ -248,6 +248,39 @@ class TestRegisterProfiles(unittest.TestCase):
             "lower": 1.0, "upper": 20.0, "value": None, "position": "unavailable",
         })
 
+    def test_generic_registers_distinguish_unsupported_cues_from_measured_zero(self):
+        missing = ("function_word_pct", "passive_density", "modal_density",
+                   "adjective_density", "first_person_start_rate", "nominalization_density")
+        targets = {feature: [0, 10] for feature in (*missing, "filter_density", "dialog_pct")}
+        config = CorpusConfig(language="generic", filter_verbs_regex="",
+                              register_profiles={"review": targets}, chapter_registers={"1": "review"})
+        metrics = CorpusAnalyzer(config).analyze_text(self.text)
+        fingerprint = StyleFingerprint.from_metrics(metrics, config=config)
+        restored = type(metrics).model_validate_json(metrics.model_dump_json())
+        self.assertEqual(restored.model_dump(), metrics.model_dump())
+        self.assertEqual(StyleFingerprint.from_metrics(restored, config=config).values, fingerprint.values)
+        self.assertEqual(StyleFingerprint.from_metrics(metrics).values, fingerprint.values)
+        for field in missing:
+            self.assertEqual(fingerprint.baseline[field]["n"], 0)
+            self.assertIsNone(fingerprint.values[field][1])
+            self.assertEqual(fingerprint.register_targets[1][field]["position"], "unavailable")
+            self.assertNotIn(field, fingerprint.z_scores[1])
+        for field in ("filter_density", "dialog_pct"):
+            self.assertEqual(fingerprint.baseline[field]["n"], 5)
+            self.assertEqual(fingerprint.values[field][1], 0.0)
+            self.assertEqual(fingerprint.register_targets[1][field]["position"], "within")
+
+    def test_sentence_mean_requires_at_least_one_measurable_sentence(self):
+        config = CorpusConfig(word_regex=r"(\w+)\.\s+(?=\w)", register_profiles={"review": {"asl": [1, 10]}},
+                              chapter_registers={"1": "review"})
+        metrics = CorpusAnalyzer(config).analyze_text("## One\n\n" + "Alpine. " * 105)
+        self.assertEqual(metrics.chapters[0].words, 104)
+        self.assertEqual(metrics.chapters[0].sentences, 0)
+        fingerprint = StyleFingerprint.from_metrics(metrics, config=config)
+        self.assertEqual(fingerprint.register_targets[1]["asl"]["position"], "unavailable")
+        self.assertEqual(fingerprint.baseline["asl"]["n"], 0)
+        self.assertEqual(fingerprint.baseline["dialog_pct"]["n"], 1)
+
     def test_numeric_selectors_do_not_match_other_chapter_titles(self):
         metrics = self.metrics.model_copy(deep=True)
         metrics.chapters[1].title = "Chapter 10"

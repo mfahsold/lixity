@@ -5650,6 +5650,7 @@ function collectCorpusChanges(settings, payload) {
   });
   var starters = settings.querySelector("#set-starters");
   if (starters) collectStarterChanges(settings, starters, payload, submittedCorpusFields);
+  window.LixityWordBank?.collect(payload, submittedCorpusFields);
   var hidden = settings.querySelector("#set-hidden-words");
   if (hidden && hidden.value !== (hidden.dataset.initial ?? hidden.defaultValue)) {
     payload.frequent_word_exclusions = {
@@ -5720,7 +5721,7 @@ async function submitSettings() {
   if (window.LixityPublicationSettings) Object.assign(payload, window.LixityPublicationSettings.readChanges());
   var submittedCorpusFields = collectCorpusChanges(settings, payload);
   var language = settings.querySelector("#set-language");
-  var changingLists = payload.starter_preset || payload.frequent_word_exclusions;
+  var changingLists = payload.starter_preset || payload.frequent_word_exclusions || payload.word_bank;
   language.setCustomValidity(changingLists && language.value !== "auto" && language.value !== settings.dataset.wordLanguage
     ? uiLabel("settings_language_lists_separate") : "");
   var submittedGroups = collectProjectDefaults(settings, payload);
@@ -5776,6 +5777,7 @@ async function submitSettings() {
         document.dispatchEvent(new Event("lixity:collaboration-settings-saved"));
       }
       submittedCorpusFields.forEach(function(value, field) { field.dataset.initial = value; });
+      window.LixityWordBank?.accepted(payload);
       submittedGroups.forEach(function(value, field) { field.dataset.initial = value; });
       if (payload.publication) settings.dataset.publicationInitial = JSON.stringify(payload.publication);
       if (payload.register_profiles && window.LixityRegisterSettings) window.LixityRegisterSettings.accepted({

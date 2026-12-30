@@ -588,35 +588,94 @@
     show();
   }
 
-  function rhythmTotals(chapters, cue) {
-    // Pool the original counts so a chapter with one sentence gets one sentence's weight.
-    const sum = key => chapters.reduce((total, chapter) => total + chapter[key], 0);
-    const sentences = sum(cue ? "mapped_sentences" : "sentences");
-    if (!sentences) return null;
-    if (cue) {
-      const count = chapters.reduce((total, chapter) => total + chapter.cue_counts[cue], 0);
-      return {sentences, count, percentage:100 * count / sentences, total:sum("sentences")};
+  function rhythmFilters(host, update) {
+    const filters = add(host, "div", null, "lt-row lt-filters");
+    const context = select(filters, label("range_context"), [
+      ["all", label("all_sentences")], ["in_quotation", label("inside")],
+      ["outside_quotation", label("outside")], ["overlaps_quotation", label("crossing")],
+      ["unresolved", label("unclear")]
+    ], update);
+    context.dataset.filter = "context";
+    function declaration(key, values, missing) {
+      if (data.unavailable_range_filters.includes(key)) {
+        add(host, "p", uiFormat("trace_range_unavailable", {filter:uiLabel("analysis_scope_" + key)}), "ctl-note");
+        return () => true;
+      }
+      // Keep user-defined names distinct from the mixed and undeclared options.
+      const categories = data.chapters.map(values);
+      if (!categories.some(names => names.length)) return () => true;
+      const entries = [["all", uiLabel("analysis_scope_all")]];
+      const solo = new Set(categories.filter(group => group.length === 1).map(group => group[0]));
+      const shared = new Set(categories.filter(group => group.length > 1).flat());
+      for (const name of solo) {
+        entries.push(["named:" + name, shared.has(name) ? uiFormat("trace_solo_pov", {name}) : name]);
+      }
+      for (const name of shared) entries.push(["includes:" + name, uiFormat("trace_includes_pov", {name})]);
+      if (shared.size) entries.push(["mixed", label("mixed_pov")]);
+      if (categories.some(group => !group.length)) entries.push(["undeclared", missing]);
+      const control = select(filters, uiLabel("analysis_scope_" + key), entries, update);
+      control.dataset.filter = key;
+      return chapter => {
+        const group = values(chapter);
+        if (control.value.startsWith("includes:")) return group.includes(control.value.slice("includes:".length));
+        const value = !group.length ? "undeclared" : group.length > 1 ? "mixed" : "named:" + group[0];
+        return control.value === "all" || control.value === value;
+      };
     }
-    const words = sum("sentence_words"), short = sum("short_sentences");
-    return {sentences, words, short, asl:words / sentences, percentage:100 * short / sentences};
+    const pov = declaration("pov", chapter => chapter.pov_characters, label("no_pov"));
+    const register = declaration("register", chapter => chapter.register ? [chapter.register] : [],
+      uiLabel("analysis_scope_unassigned"));
+    return {context, matches:chapter => pov(chapter) && register(chapter)};
+  }
+
+  function chapterSpan(chapters) {
+    const spans = [];
+    for (let i = 0; i < chapters.length; i++) {
+      const first = chapters[i].n;
+      while (chapters[i+1]?.n === chapters[i].n + 1) i++;
+      spans.push(first === chapters[i].n ? first : first + "–" + chapters[i].n);
+    }
+    return spans.join(", ");
+  }
+
+  function rhythmTotals(range, filters, cue) {
+    // Measure coverage before the context filter. Unmapped sentences have no group.
+    const chapters = range.filter(filters.matches);
+    const total = chapters.reduce((n, chapter) => n + chapter.sentences, 0);
+    const mapped = chapters.reduce((n, chapter) => n + chapter.mapped_sentences, 0);
+    const context = filters.context.value;
+    const row = chapter => context === "all" ? chapter : chapter.contexts[context];
+    const included = chapters.filter(chapter => cue && context === "all" ? chapter.mapped_sentences : row(chapter)?.sentences);
+    const rows = included.map(row);
+    const sum = key => rows.reduce((n, item) => n + item[key], 0);
+    const sentences = cue && context === "all" ? mapped : sum("sentences");
+    const count = cue ? rows.reduce((n, item) => n + item.cue_counts[cue], 0) : sum("short_sentences");
+    const words = sum("sentence_words");
+    return {rows, span:chapterSpan(included), mapped, total, sentences, count, words,
+      asl:sentences ? words / sentences : null, percentage:sentences ? 100 * count / sentences : null};
   }
 
   function rhythmExamples(host, status, chapters, key, title) {
-    const sample = chapters.flatMap(chapter => chapter.examples[key]);
+    const sample = chapters.flatMap(chapter => chapter.examples[key].map((hit, i) => ({
+      hit, previous:key === "correction" && chapter.correction_context?.[i]
+    })));
     if (!sample.length) return add(host, "p", label("empty"));
     const examples = sample.length <= 3 ? sample : [sample[0], sample[Math.floor(sample.length / 2)], sample.at(-1)];
-    const hits = examples.map(item => item.slice(0, 3));
+    const hits = examples.map(item => item.hit.slice(0, 3));
     for (const [index, hit] of hits.entries()) {
       const evidence = verifiedPassage(hit);
-      if (!evidence) {
+      const {hit:example, previous} = examples[index];
+      const context = previous && verifiedPassage(previous);
+      if (!evidence || previous && !context) {
         add(host, "p", uiLabel("evidence_unavailable"));
         continue;
       }
       const card = add(host, "article");
       const chapter = data.positions[hit[0]];
       add(card, "strong", uiFormat("publication_chapter", {number:chapter}) + " · " +
-        number(examples[index][3]) + " " + label("tokens"));
-      const [,start,end,,a,b] = examples[index];
+        number(example[3]) + " " + label("tokens"));
+      if (context) add(card, "p", context.quote, "ctl-note lt-previous-sentence");
+      const [,start,end,,a,b] = example;
       const quote = add(card, "blockquote");
       if (start <= a && a < b && b <= end) {
         const left = Math.max(start, a - 90), right = Math.min(end, b + 100);
@@ -647,56 +706,68 @@
     }
     const reference = range(label("reference_range"), 0, split - 1);
     const comparison = range(label("comparison_range"), split, choices.length - 1);
-    const result = add(host, "div");
+    const filters = rhythmFilters(host, update);
+    const notes = add(host, "div");
+    const summary = add(host, "div");
+    summary.setAttribute("role", "status");
+    const pair = add(host, "div", null, "lt-pair");
     function update() {
-      result.replaceChildren();
+      notes.replaceChildren();
+      summary.replaceChildren();
+      pair.replaceChildren();
       const left = reference(), right = comparison();
       if (!left.length || !right.length || left[0].n <= right.at(-1).n && right[0].n <= left.at(-1).n) {
-        return add(result, "p", label("range_invalid"));
+        return add(summary, "p", label("range_invalid"));
       }
       const forms = data.range_cues?.[metric.value];
       const cue = forms && metric.value;
-      if (cue && data.range_cue_method === "context/1") {
-        add(result, "p", label("context_" + cue), "ctl-note");
-        const disclosure = add(result, "details", null, "panel-disclosure");
+      if (filters.context.value === "outside_quotation") add(notes, "p", label("outside_hint"), "ctl-note");
+      if (cue && ["context/6", "context/7"].includes(data.range_cue_method)) {
+        add(notes, "p", label("context_" + cue), "ctl-note");
+        if (cue === "fragment" && data.range_cue_method === "context/7") {
+          add(notes, "p", label("nominal_fragment"), "ctl-note");
+        }
+        const disclosure = add(notes, "details", null, "panel-disclosure");
         add(disclosure, "summary", label("cue_forms") + " (" + number(forms.length) + ")");
         add(disclosure, "p", forms.join(" · "), "ctl-note");
       } else if (cue) {
         const rule = cue === "fragment" ? "trace_fragment_rule" : "trace_cue_rule";
-        add(result, "p", uiFormat(rule,{forms:forms.join(" · ")}), "ctl-note");
+        add(notes, "p", uiFormat(rule,{forms:forms.join(" · ")}), "ctl-note");
       }
-      const a = rhythmTotals(left, cue), b = rhythmTotals(right, cue);
-      if (!a || !b) return add(result, "p", uiLabel("evidence_unavailable"));
-      if (!cue) {
-        const average = add(result, "div", null, "lt-metric");
-        add(average, "span", label("asl"));
-        add(average, "strong", number(a.asl, 2) + " → " + number(b.asl, 2));
-        add(average, "span", difference(b.asl - a.asl, 1));
+      const a = rhythmTotals(left, filters, cue), b = rhythmTotals(right, filters, cue);
+      if (a.sentences && b.sentences) {
+        if (!cue) {
+          const average = add(summary, "div", null, "lt-metric");
+          add(average, "span", label("asl"));
+          add(average, "strong", number(a.asl, 2) + " → " + number(b.asl, 2));
+          add(average, "span", difference(b.asl - a.asl, 1));
+        }
+        const share = add(summary, "div", null, "lt-metric");
+        add(share, "span", cue ? label(cue) + " (%)" :
+          label("staccato_pct") + " · ≤ " + data.short_sentence_max + " " + label("tokens"));
+        if (cue) add(share.firstElementChild, "small", " · " + label("heuristic_note"), "ctl-note");
+        add(share, "strong", number(a.percentage, 2) + " → " + number(b.percentage, 2));
+        add(share, "span", uiFormat("measurement_percentage_point_change", {value:difference(b.percentage - a.percentage, 1)}));
+      } else {
+        add(summary, "p", label("range_empty"));
       }
-      const share = add(result, "div", null, "lt-metric");
-      add(share, "span", cue ? label(cue) + " (%)" :
-        label("staccato_pct") + " · ≤ " + data.short_sentence_max + " " + label("tokens"));
-      add(share, "strong", number(a.percentage, 2) + " → " + number(b.percentage, 2));
-      add(share, "span", uiFormat("measurement_percentage_point_change", {value:difference(b.percentage - a.percentage, 1)}));
-      const pair = add(result, "div", null, "lt-pair");
-      function side(chapters, totals, title) {
+      function side(totals, title) {
         const group = add(pair, "div");
-        const span = chapters.length === 1 ? chapters[0].n : chapters[0].n + "–" + chapters.at(-1).n;
-        add(group, "strong", title + " · " + span);
+        add(group, "strong", title + " · " + (totals.span || "—"));
+        if (totals.mapped !== totals.total) add(group, "p", uiFormat("trace_range_partial",
+          {mapped:number(totals.mapped),total:number(totals.total)}), "ctl-note");
+        if (!totals.sentences) return add(group, "p", uiLabel("evidence_unavailable"), "ctl-note");
         if (cue) {
           add(group, "p", number(totals.count) + " / " + number(totals.sentences) + " " +
             uiLabel(totals.sentences === 1 ? "evidence_sentence_unit_one" : "evidence_sentence_unit"), "ctl-note");
-          if (totals.sentences !== totals.total) add(group, "p", uiFormat("trace_range_partial",
-            {mapped:number(totals.sentences),total:number(totals.total)}), "ctl-note");
         } else {
-          const counted = metric.value === "short" ? label("short_count") + " " + number(totals.short) :
-            label("tokens") + " " + number(totals.words);
-          add(group, "p", counted + " · " + uiLabel("evidence_sentence_unit") + " " + number(totals.sentences), "ctl-note");
+          add(group, "p", label("tokens") + " " + number(totals.words) + " · " + uiLabel("evidence_sentence_unit") +
+            " " + number(totals.sentences) + " · " + label("short_count") + " " + number(totals.count), "ctl-note");
         }
-        rhythmExamples(group, status, chapters, metric.value, title);
+        rhythmExamples(group, status, totals.rows, metric.value, title);
       }
-      side(left, a, label("reference_range"));
-      side(right, b, label("comparison_range"));
+      side(a, label("reference_range"));
+      side(b, label("comparison_range"));
     }
     return update;
   }
@@ -707,6 +778,8 @@
     if (data.chapters.length > 1) scopes.push("ranges");
     const scope = select(options, label("scope"), scopes.map(k => [k,label(k)]), draw);
     const metric = select(options, label("metric"), [["asl",label("asl")],["short",label("staccato_pct")]], draw);
+    const blind = button(options, label("blind"), () => window.LixityVoiceReview(blind, add, button));
+    blind.setAttribute("aria-haspopup", "dialog");
     const cues = Object.keys(data.range_cues || {}).map(key => new Option(label(key),key));
     const host = add(body, "div");
     const ranges = add(body, "div", null, "lt-ranges");
@@ -1131,8 +1204,12 @@
         previous.disabled = picker.selectedIndex === 0;
         next.disabled = picker.selectedIndex === rows.length - 1;
         position.textContent = (picker.selectedIndex + 1) + " / " + rows.length;
+        if (group.unmapped) {
+          add(detail,"p",uiFormat("trace_motif_partial", {mapped:number(group.count - group.unmapped, 0),
+            total:number(group.count, 0)}),"ctl-note");
+        }
         if (!group.hits.length) {
-          add(detail,"p",label("empty"));
+          if (!group.unmapped) add(detail,"p",label("empty"));
           return;
         }
         const header = add(detail,"div",null,"lt-row");

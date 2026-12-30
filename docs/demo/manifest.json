@@ -18,7 +18,7 @@
     "research": true,
     "source_files": true
   },
-  "created_at": "2026-12-30T00:07:49.297258+00:00",
+  "created_at": "2026-12-30T09:14:49.888836+00:00",
   "disclosures": [
     "Contains manuscript prose, analysis and work-marker notes.",
     "Contains accessible authored research history, notes, source metadata and cited excerpts; local Zotero identities are omitted.",
@@ -38,12 +38,12 @@
       "sha256": "b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f"
     },
     "assets/report.css": {
-      "byte_length": 363943,
-      "sha256": "af92040d9eed9a920fb573fbb33c171ea0e7f5479bb6c1955f6228767f101082"
+      "byte_length": 366302,
+      "sha256": "6c6bfa52bb760954462e476030f9cf782a389b0857445d6e98be4a6dcfcdfa6d"
     },
     "assets/report.js": {
-      "byte_length": 1628226,
-      "sha256": "6070152fa979978bd7262e88e2f8a3b0f2690ff5321b692bce4d47524d7daabe"
+      "byte_length": 1654546,
+      "sha256": "1195d934b6b94c4131de71af7342ebb6dc16345e483e9497ecf2b9941434dc6d"
     },
     "assets/sources/2023397feff8b678e0bdf976a85e5a5b156e3a14bfa182421a9e85a23d8fa55d.jpg": {
       "byte_length": 2515979,
@@ -134,8 +134,8 @@
       "sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4"
     },
     "report.html": {
-      "byte_length": 1866520,
-      "sha256": "f2fe75fb2b420fd7693c166e91a1ec0a665f6ca523faf11d166f62bb73d33574"
+      "byte_length": 1872024,
+      "sha256": "6b810c5e76b32a239664b31bbc3e381a915d18e2ce5625bef00399db8609199c"
     },
     "research.html": {
       "byte_length": 474,
@@ -150,8 +150,8 @@
       "sha256": "3add10c3ebe73c8d14af42ad2e25d7759929d63b3061db9c09709f60d80fac4b"
     },
     "warehouse-4-dossier.pdf": {
-      "byte_length": 79622,
-      "sha256": "fbe819e88f8f2db2c4ed5b3fc6a8ec3f049647dab6ffd4523a2f08de42d2fbf0"
+      "byte_length": 78512,
+      "sha256": "2f959d96c28ea0366eae3ae80e0d4b16a53ea8facbf4649ef403ddfcd3846806"
     },
     "warehouse-4-editor.pdf": {
       "byte_length": 87572,
@@ -173,14 +173,14 @@
   "mode": "review",
   "product_version": "0.9.8",
   "project": {
-    "id": "urn:uuid:0a77f59b-2b56-42a5-ad09-ff71ea5f80f3",
+    "id": "urn:uuid:0034903d-3998-4d07-a44c-ac49750c5f97",
     "language": "en",
     "title": "The Crate at Warehouse 4"
   },
   "research": {
     "included": true,
     "revision_count": 118,
-    "snapshot": "7e64f2de97ced038566eb5a3b0052b35d6f95a213a5386e830f0a7937a5686ea"
+    "snapshot": "0bceb7e60cf48f63b9673f10ef25d838b0a474b235ac19bb7af633e22067c1d9"
   },
   "schema_version": "lixity-read-only-site/1"
 }

@@ -152,12 +152,30 @@ _EMBEDDED = re.compile(
 )
 
 
+# Before a main predicate, one or more cues can belong to a fronted
+# adverbial clause or a parenthetical relative clause.
+_LEAD_CLAUSE = re.compile(
+    r"(?:^\s*(?:although|because|if|when|while|unless|before|after)"
+    r"|,\s*(?:who|whom|whose|which|where|when|although|because|while))\b[^,;:–—]+,",
+    re.I,
+)
+
+
 def _english_sequence(
     text: str, spans: tuple[list[tuple[int, int]], list[tuple[int, int]]], quotation: QuotationAnalysis,
+    *, grammar: dict[str, Any] | None = None,
 ) -> _Sequence:
     """Keep raw spans intact. Look for independent support outside quotations."""
-    events = sorted((start, end, kind) for kind, group in enumerate(spans) for start, end in group
-                    if quotation_context(start, end, quotation.quote_ranges, quotation.unclear) == "outside_quotation")
+    if grammar is None:
+        events = sorted((start, end, kind) for kind, group in enumerate(spans) for start, end in group
+                        if quotation_context(start, end, quotation.quote_ranges, quotation.unclear) == "outside_quotation")
+    else:
+        # A quotation between auxiliary and participle need not contain either
+        # component. Use the same component scope as counts and reader evidence.
+        events = sorted((g["components"][0][0], g["components"][-1][1], int(g["bucket"] == "past"))
+                        for g in grammar["groups"]
+                        if g["selected"] and g["bucket"] and g["scope"] == "narration"
+                        and not g.get("in_relative_clause"))
     if not events:
         return _Sequence()
     # A quoted "why" or comma must not open or close an embedded clause
@@ -175,9 +193,14 @@ def _english_sequence(
         lead = True
         embedded = False
         cursor = left
+        # The first eligible cue must come after a closed insertion.
+        # Leave an unclosed sentence fragment available for review.
+        clause = _LEAD_CLAUSE.search(narrative[left:right]) if "," in narrative[left:right] else None
         while index < len(events) and events[index][0] < right:
             start, end, kind = events[index]
             index += 1
+            if lead and clause and left + clause.start() <= start < left + clause.end():
+                continue
             if lead:
                 leads += 1
                 changes += int(previous is not None and kind != previous)
@@ -506,7 +529,7 @@ class ParagraphProfiler:
             severity = classify_severity(switch, mixed, min(present, past), self.thresholds)
             priority = "counts"
             if english_priority:
-                sequence = _english_sequence(clean, tense_spans, quotation)
+                sequence = _english_sequence(clean, tense_spans, quotation, grammar=observation)
                 severity, priority = _english_priority(
                     severity, switch, mixed, dominant, prev_dominant, sequence, previous_sequence, self.thresholds,
                 )

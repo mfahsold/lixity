@@ -15,6 +15,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 
+from .markdown_parser import inline_counting_view
 from .pipeline import paragraph_identity
 from .project_metadata import validate_metadata_text
 from .research.models import Digest, Identifier
@@ -335,14 +336,15 @@ def _paragraph_occurrences(
 ) -> list[dict[str, Any]]:
     """Match and locate lexical candidates in one displayed paragraph."""
     text = paragraph.text
+    view = inline_counting_view(text, preserve_unicode=True)
     paragraph_hash: str | None = None
     chapter = paragraph.chapter_num if paragraph.chapter_num > 0 else None
     p_hits: list[dict[str, Any]] = []
     for term_name, profile in terms_config.items():
         term_spans: list[tuple[int, int, str]] = []
         for form, kind, scoped_chapters, scoped_note in variants_by_term[term_name]:
-            for start, end, unicode_reasons in _find_variant_spans(
-                text,
+            for left, right, unicode_reasons in _find_variant_spans(
+                view.text,
                 form,
                 case_sensitive=profile.case_sensitive,
                 strict=(
@@ -352,6 +354,10 @@ def _paragraph_occurrences(
                 ),
                 match_compounds=profile.match_compounds,
             ):
+                span = view.source_span(left, right)
+                if span is None:
+                    continue
+                start, end = span
                 if paragraph_hash is None:
                     paragraph_hash = paragraph_identity(paragraph)["paragraph_sha256"]
                 if (paragraph_hash, paragraph.start_line, start, end) in excluded[term_name]:

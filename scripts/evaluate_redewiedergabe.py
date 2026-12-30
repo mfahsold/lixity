@@ -1,9 +1,10 @@
 """Compare German quotation cues with locally supplied REDEWIEDERGABE TEI.
 
-Only consensus samples marked fictional are included. This evaluates the
-production quotation and word patterns on flattened XML text; it does not run
-the manuscript Markdown pipeline or equate quotations with direct speech.
-No source text is emitted or retained by this script.
+Only consensus samples marked fictional are included. By default, reproduce
+the historical quotation-regex baseline. Use --scanner for the production
+quotation scanner. Both operate on flattened XML text without manuscript
+Markdown processing. Quoted words need not be direct speech. No source text
+is emitted or retained by this script.
 """
 
 from __future__ import annotations
@@ -11,11 +12,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from collections import Counter
 from pathlib import Path
+from typing import TYPE_CHECKING
 from xml.etree import ElementTree
 
 from lixity.language import compile_pattern, compile_word_pattern, get_language_profile
+
+if TYPE_CHECKING or __package__:
+    from .quotation_evaluation import score, summarize
+else:
+    from quotation_evaluation import score, summarize
 
 _NS = "{http://www.tei-c.org/ns/1.0}"
 
@@ -53,13 +59,12 @@ def extract(body: ElementTree.Element) -> tuple[str, list[bool], list[bool]]:
     return "".join(parts), direct, ambiguous
 
 
-def evaluate(directory: Path) -> dict[str, object]:
+def evaluate(directory: Path, *, scanner: bool = False) -> dict[str, object]:
     profile = get_language_profile("de")
-    words = compile_word_pattern(profile.word_regex)
-    quotes = compile_pattern(profile.dialogue_regex)
-    if words.groups != 0 or quotes.groups != 1:
+    quotes = None if scanner else compile_pattern(profile.dialogue_regex)
+    if quotes is not None and (compile_word_pattern(profile.word_regex).groups != 0 or quotes.groups != 1):
         raise ValueError("Expected an uncaptured word pattern and one quotation capture group")
-    totals: Counter[str] = Counter()
+    rows = []
     digest = hashlib.sha256()
     paths = sorted(directory.glob("*.xml"))
     if not paths:
@@ -84,43 +89,30 @@ def evaluate(directory: Path) -> dict[str, object]:
         if body is None:
             raise ValueError(f"Missing TEI body in {path.name}")
         digest.update(path.name.encode("utf-8") + b"\0" + hashlib.sha256(raw).digest())
-        totals["files"] += 1
         text, gold, ambiguous = extract(body)
-        predicted = bytearray(len(text))
-        for match in quotes.finditer(text):
-            start, end = match.span(1)
-            predicted[start:end] = b"\1" * (end - start)
-        for match in words.finditer(text):
-            start, end = match.span()
-            if any(ambiguous[start:end]):
-                totals["excluded_ambiguous"] += 1
-                continue
-            reference = set(gold[start:end])
-            hypothesis = set(predicted[start:end])
-            if len(reference) != 1 or len(hypothesis) != 1:
-                totals["excluded_boundary"] += 1
-                continue
-            ref, pred = next(iter(reference)), next(iter(hypothesis))
-            totals["tp" if ref and pred else "fp" if pred else "fn" if ref else "tn"] += 1
+        spans = None if quotes is None else (match.span(1) for match in quotes.finditer(text))
+        rows.append(score(text, "de", gold, ambiguous, pattern_spans=spans))
 
-    tp, fp, fn = totals["tp"], totals["fp"], totals["fn"]
+    report = summarize(rows)
+    if scanner:
+        return {"method": "scan_quotations", "source_sha256": digest.hexdigest(), **report}
+    # Preserve the original aggregate keys and order for published baseline comparisons.
     return {
-        "source_sha256": digest.hexdigest(),
-        **{key: totals[key] for key in ("files", "tp", "fp", "fn", "tn",
-                                          "excluded_ambiguous", "excluded_boundary")},
-        "precision": tp / (tp + fp) if tp + fp else None,
-        "recall": tp / (tp + fn) if tp + fn else None,
-        "f1": 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else None,
+        "source_sha256": digest.hexdigest(), "files": report["documents"],
+        **{key: report["pooled"][key] for key in (
+            "tp", "fp", "fn", "tn", "excluded_ambiguous", "excluded_boundary", "precision", "recall", "f1",
+        )},
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Local data/main/xml directory")
+    parser.add_argument("--scanner", action="store_true", help="Run the production quotation scanner")
     args = parser.parse_args()
     if not args.directory.is_dir():
         parser.error("Expected a directory of TEI XML files")
-    print(json.dumps(evaluate(args.directory), indent=2))
+    print(json.dumps(evaluate(args.directory, scanner=args.scanner), indent=2))
 
 
 if __name__ == "__main__":

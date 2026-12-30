@@ -289,7 +289,7 @@ async function settleGeometry(page) {
       await page.locator('#style-layer').selectOption('asl');
       assert.equal(await flagged.locator('.reader-review-flag').isVisible(), true,
         'Tense findings remain reachable independently of the selected metric');
-      await page.locator('#style-layer').selectOption('');
+      await page.locator('#style-layer').selectOption('modal');
       await flagged.locator('.reader-review-flag').waitFor({state: 'visible'});
       // A saved-association control exercises the same adjacent layout without
       // requiring an archive write in this synthetic reading fixture.
@@ -602,7 +602,7 @@ async function settleGeometry(page) {
         fault === 'no-highlight' ? () => Object.defineProperty(CSS, 'highlights', {value: undefined}) : undefined;
       const {page, errors, writes} = await createPage(browser, fixtures.en, 390, initialize);
       await page.locator('#manuscript-analysis-toggle').click();
-      await page.locator('#style-layer').selectOption('');
+      await page.locator('#style-layer').selectOption('modal');
       const panel = page.locator('#chapters .ptext.flagged').first();
       await panel.scrollIntoViewIfNeeded();
       await panel.locator('.reader-review-flag').waitFor({state: 'visible'});

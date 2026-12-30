@@ -23,7 +23,7 @@ from typing import Any, ClassVar, Literal
 from .diversity import MIN_TOKENS_LD
 from .format import num as format_num
 from .format import precise_num
-from .language import compile_word_pattern, resolve_language
+from .language import compile_word_pattern, resolve_language, unavailable_style_features
 from .markdown_parser import prose_text, split_chapters
 from .math_core import (
     CLIFF_BANDS,
@@ -38,7 +38,7 @@ from .math_core import (
     significance_z,
 )
 from .models import CorpusConfig
-from .registers import resolve_chapter_registers, validate_register_settings
+from .registers import resolve_chapter_registers, target_position, validate_register_settings
 from .status import (
     DEFAULT_FDR_METHOD as DEFAULT_FDR_METHOD,
 )
@@ -1550,6 +1550,12 @@ class StyleFingerprint:
         # Empty workspaces retain configured profiles for Settings, but have
         # no chapter assignments or target measurements to resolve yet.
         chapter_registers = resolve_chapter_registers(chapters, assignments) if chapters else {}
+        # Numeric chapter fields keep their wire format. Use the actual profile
+        # for live measurements and the supplied profile for restored metrics.
+        unavailable = getattr(metrics, "_unavailable_style_features", None)
+        if unavailable is None:
+            unavailable = (unavailable_style_features(resolve_language(config), config)
+                           if config is not None and config.language != "auto" else frozenset())
         values: dict[str, dict[int, float | None]] = {}
         ses: dict[str, dict[int, float]] = {}
         for field_name, _label, _unit in FEATURES:
@@ -1567,10 +1573,10 @@ class StyleFingerprint:
                 # Comparability floors: tiny chapters and sentence-distribution
                 # features with few sentences stay unavailable instead of
                 # producing unstable deviations and FDR flags.
-                if chapter.words < MIN_COMPARABLE_WORDS or (
-                    field_name in SENTENCE_DISTRIBUTION_FEATURES
-                    and chapter.sentences < MIN_COMPARABLE_SENTENCES
-                ):
+                if (field_name in unavailable or chapter.words < MIN_COMPARABLE_WORDS
+                        or (field_name == "asl" and not chapter.sentences)
+                        or (field_name in SENTENCE_DISTRIBUTION_FEATURES
+                            and chapter.sentences < MIN_COMPARABLE_SENTENCES)):
                     col[chapter.num] = None
                 else:
                     col[chapter.num] = (
@@ -1674,9 +1680,7 @@ class StyleFingerprint:
             comparisons: dict[str, dict[str, Any]] = {}
             for feature, (lower, upper) in profiles[name].items():
                 value = values[feature].get(chapter_num)
-                position = ("unavailable" if value is None else
-                            "below" if lower is not None and value < lower else
-                            "above" if upper is not None and value > upper else "within")
+                position = target_position(value, lower, upper)
                 comparisons[feature] = {"lower": lower, "upper": upper,
                                         "value": value, "position": position}
             register_targets[chapter_num] = comparisons

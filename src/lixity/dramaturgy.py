@@ -210,6 +210,14 @@ def _weighted_mean(chunk: Sequence[Mapping[str, Any]], extractor: Any) -> float 
     return round(num / den, 2) if den else None
 
 
+def scene_cue_value(item: Mapping[str, Any], key: str) -> float | None:
+    """Respect the capability marker for numeric scene cue summaries."""
+    if key in item.get("data_support", {}).get("unavailable_cues", ()):
+        return None
+    value = item.get(key)
+    return float(value) if value is not None else None
+
+
 def compute_story_arc(
     items: Sequence[Mapping[str, Any]],
     *,
@@ -253,8 +261,8 @@ def compute_story_arc(
             "dialogue_surge_scenes": sum(1 for it in bucket if it.get("scene_dynamic") == "dialogue_surge"),
             "steady_scenes": sum(1 for it in bucket if it.get("scene_dynamic") == "steady"),
             "plateau_scenes": plateau_count,
-            "mean_filter_per_1000": _weighted_mean(bucket, lambda it: it.get("filter_per_1000")),
-            "mean_sensory_per_1000": _weighted_mean(bucket, lambda it: it.get("sensory_per_1000")),
+            "mean_filter_per_1000": _weighted_mean(bucket, lambda it: scene_cue_value(it, "filter_per_1000")),
+            "mean_sensory_per_1000": _weighted_mean(bucket, lambda it: scene_cue_value(it, "sensory_per_1000")),
             "focus_scene_id": focus,
         })
 
@@ -326,13 +334,14 @@ def compute_story_arc(
     filter_candidates = [
         item for item in items
         if int(item.get("words") or 0) >= 120
-        and float(item.get("filter_per_1000") or 0.0) >= 15.0
-        and float(item.get("filter_per_1000") or 0.0) > float(item.get("sensory_per_1000") or 0.0) * 1.5
+        and (filters := scene_cue_value(item, "filter_per_1000")) is not None
+        and (sensory := scene_cue_value(item, "sensory_per_1000")) is not None
+        and filters >= 15.0 and filters > sensory * 1.5
     ]
     if filter_candidates:
         top = max(
             filter_candidates,
-            key=lambda it: (float(it["filter_per_1000"]) - float(it.get("sensory_per_1000") or 0.0), -pos_by_id[str(it["id"])]),
+            key=lambda it: (float(it["filter_per_1000"]) - float(it["sensory_per_1000"]), -pos_by_id[str(it["id"])]),
         )
         questions.append({
             "kind": "filter_heavy_scene",
@@ -342,7 +351,7 @@ def compute_story_arc(
             "chapter": int(top["chapter"]),
             "values": {
                 "filter": round(float(top["filter_per_1000"]), 2),
-                "sensory": round(float(top.get("sensory_per_1000") or 0.0), 2),
+                "sensory": round(float(top["sensory_per_1000"]), 2),
             },
         })
 

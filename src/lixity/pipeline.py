@@ -19,6 +19,7 @@ from .config import (
 )
 from .corridors import evaluate_genre_corridor, pacing_corridor_observation
 from .dialogue import dialogue_report
+from .grammatical_tense import reuse_paragraph_syntax
 from .language import ResolvedLanguage, resolve_language
 from .log import get_logger, log_event
 from .markdown_parser import parse_markdown_blocks, reuse_chapter_spans, split_chapters
@@ -44,6 +45,7 @@ from .style_profile import (
     ParagraphText,
     ProfileThresholds,
 )
+from .tense import tense_method
 
 
 class _ChapterProjections:
@@ -162,6 +164,64 @@ def profile_document(
     )
 
 
+TENSE_PREVIEW_SCHEMA = "tense-pattern-preview/1"
+
+
+def preview_tense_patterns(
+    text: str, config: CorpusConfig, thresholds: FingerprintThresholds, *,
+    present: str | None = None, past: str | None = None,
+) -> dict[str, Any]:
+    """Compare two profiles of precisely the same projected manuscript in memory."""
+    overrides = {field: pattern for field, pattern in (
+        ("praesens_regex", present), ("praeteritum_regex", past),
+    ) if pattern is not None}
+    if not overrides:
+        raise ValueError("A tense pattern preview requires a present or past regex")
+    if config.tense_model:
+        raise ValueError("Cannot preview independent tense patterns with an active tense_model")
+    language = resolve_language(config, sample_text=text)
+    if not language.has_tense_rules(config):
+        raise ValueError("Tense preview unavailable without baseline patterns for both tenses")
+    try:
+        proposed = CorpusConfig.model_validate({**config.model_dump(), **overrides})
+    except ValueError as exc:
+        # Validation errors include the proposed expression and may include other settings.
+        raise ValueError("Invalid tense regex. Check the proposed present and past patterns.") from exc
+    blocks = parse_markdown_blocks(text, config, _quote_lines=True)
+    projection = project_quotations(blocks, config, language)
+    current_rows, current_chapters = profile_document(
+        text, config, thresholds, _blocks=blocks, _projection=projection,
+    )
+    proposed_rows, proposed_chapters = profile_document(
+        text, proposed, thresholds, _blocks=blocks, _projection=projection,
+    )
+
+    def totals(settings: CorpusConfig, chapters: list[ChapterProfile]) -> dict[str, Any]:
+        return {"method": tense_method(settings), "present_hits": sum(c.present_hits for c in chapters),
+                "past_hits": sum(c.past_hits for c in chapters), "flagged": sum(c.flagged for c in chapters)}
+
+    def changes(before: Sequence[ChapterProfile | ParagraphProfile],
+                after: Sequence[ChapterProfile | ParagraphProfile], *extra: str) -> dict[str, Any]:
+        counts = dict.fromkeys(("present_hits", "past_hits", "dominant", "flagged", *extra), 0)
+        changed = 0
+        for a, b in zip(before, after, strict=True):
+            differences = False
+            for key in counts:
+                field_name = "is_flagged" if key == "flagged" and isinstance(a, ParagraphProfile) else key
+                if getattr(a, field_name) != getattr(b, field_name):
+                    counts[key] += 1
+                    differences = True
+            changed += differences
+        return {"total": len(before), "changed": changed, "by_field": counts}
+
+    return {
+        "overrides": list(overrides),
+        "current": totals(config, current_chapters), "proposed": totals(proposed, proposed_chapters),
+        "paragraphs": changes(current_rows, proposed_rows, "mixed", "switch", "severity"),
+        "chapters": changes(current_chapters, proposed_chapters),
+    }
+
+
 def fingerprint_document(
     text: str,
     config: CorpusConfig,
@@ -183,6 +243,7 @@ logger = get_logger("pipeline")
 
 
 @reuse_chapter_spans()
+@reuse_paragraph_syntax()
 def analyze_document(
     text: str, config: CorpusConfig, thresholds: FingerprintThresholds, *,
     include_evidence: bool = False,

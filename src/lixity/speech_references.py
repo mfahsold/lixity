@@ -348,7 +348,8 @@ def _validate_probe(
         raise ValueError("Unsupported or mismatched voice probe script")
     if probe["status"] != "ready":
         raise ValueError("Voice probe script is not ready for reference publication")
-    if probe["method_version"] != speech_probe.PROBE_METHOD_VERSION:
+    # Retained v1 recordings are bound to their original immutable script.
+    if probe["method_version"] not in ("lixity-voice-probe-method/1", speech_probe.PROBE_METHOD_VERSION):
         raise ValueError("Unsupported voice probe method version")
     if probe["duration_method"] != speech_probe.DURATION_METHOD:
         raise ValueError("Unsupported voice probe duration method")

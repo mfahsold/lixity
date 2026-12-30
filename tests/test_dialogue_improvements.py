@@ -118,3 +118,77 @@ def test_corpus_weights_sentences_and_resets_exchanges_between_chapters() -> Non
     assert profiles["character_interactions"]["pairs"] == [
         {"a": "Jonas", "b": "Mara", "turn_exchanges": 1, "co_chapters": 1}
     ]
+
+
+@pytest.mark.parametrize(
+    ("lang", "body"),
+    [
+        ("de", "Mara sagte: „Hier ist der Schlüssel.“ Jonas nickte."),
+        ("en", "Mara said, “Here is the key.” Jonas nodded."),
+    ],
+)
+def test_voice_profiles_do_not_assign_speech_to_a_listener(lang: str, body: str) -> None:
+    for gap in (" ", "\n\n"):
+        text = "## Start\n\n" + "\n\n".join([body.replace(" Jonas", gap + "Jonas")] * 3)
+        profile = character_voice_profiles(text, ["Mara", "Jonas"], CorpusConfig(language=lang))
+        assert [(row["name"], row["turns"], row["status"]) for row in profile["characters"]] == [
+            ("Mara", 3, "available"), ("Jonas", 0, "insufficient_turns"),
+        ]
+
+
+@pytest.mark.parametrize(
+    ("passage", "speaker"),
+    [
+        ("Mara nodded. “Here is the key,” Jonas said.", "Jonas"),
+        ("Mara said, “Here is the key,” Jonas added.", None),
+        ("Mara: “Here is the key.”", "Mara"),
+        ("“Here is the key.” Jonas nodded.", None),
+        ("Mara said nothing. “Here is the key.”", None),
+        ("“Here is the key,” Mara said to Jonas.", None),
+        ("“Here is the key,” she said to Jonas.", None),
+        ("“Here is the key,” said Mara.", "Mara"),
+        ("“Here is the key,” said a friend of Jonas.", None),
+    ],
+)
+def test_attribution_requires_unambiguous_local_evidence(passage: str, speaker: str | None) -> None:
+    profile = character_voice_profiles("## Start\n\n" + passage, ["Mara", "Jonas"])
+    assert [row["name"] for row in profile["characters"] if row["turns"]] == ([speaker] if speaker else [])
+
+
+@pytest.mark.parametrize(
+    ("lang", "passage"),
+    [
+        ("en", "Mara said, “Here is the key.” Jonas said, “It is broken.”"),
+        ("de", "Mara sagte: „Hier ist der Schlüssel.“ Jonas antwortete: „Er ist kaputt.“"),
+    ],
+)
+def test_new_speech_introduction_in_one_paragraph_starts_a_new_turn(lang: str, passage: str) -> None:
+    config = CorpusConfig(language=lang)
+    text = "## Start\n\n" + passage
+    profile = character_voice_profiles(text, ["Mara", "Jonas"], config)
+    assert profile["character_interactions"]["pairs"][0]["turn_exchanges"] == 1
+    assert dialogue_report(text, config).dialogue_tags == 2
+
+
+@pytest.mark.parametrize(
+    ("ending", "tag", "line"),
+    [
+        ("I am cold,” she added.", "added", 5),
+        ("I am cold.”", "said", 3),
+    ],
+)
+def test_multiblock_turn_tags_are_selected_once_before_projection(ending: str, tag: str, line: int) -> None:
+    from lixity.pipeline import analyze_document, document_passage_evidence
+    from lixity.style_fingerprint import FingerprintThresholds
+
+    text = "## Start\n\nMara said, “Here is the key.\n\n" + ending
+    config = CorpusConfig(language="en")
+    analysis = analyze_document(text, config, FingerprintThresholds(), include_evidence=True)
+    assert dialogue_report(text, config).dialogue_tags == 1
+    for i, paragraph in enumerate(analysis.paragraphs):
+        expected = [tag] if paragraph.start_line == line else []
+        report = document_passage_evidence(text, config, paragraph.start_line)[0][1]
+        for evidence in (analysis.evidence[i], report):
+            layer = evidence["layers"]["dialogue_tag"]
+            assert layer["count"] == len(expected)
+            assert [paragraph.text[s["start"]:s["end"]] for s in layer["spans"]] == expected

@@ -357,6 +357,7 @@ pub fn set_dirty_state(
         let target = match source_name.as_str() {
             "editor" => DirtySource::Editor,
             "research" => DirtySource::Research,
+            "voice_review" => DirtySource::VoiceReview,
             "unsaved_take" => DirtySource::UnsavedTake,
             _ => return Err("Unknown dirty state source".to_string()),
         };

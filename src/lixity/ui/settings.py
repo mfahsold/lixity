@@ -21,6 +21,7 @@ from ..registers import REGISTER_PROFILE_TEMPLATES
 from ..site import docs_url
 from ..site_publications import site_publication_control_limits
 from ..style_fingerprint import FEATURE_UNITS, FEATURES, THRESHOLD_PRESETS, FingerprintThresholds
+from ..word_bank import LANGUAGES, parse_word_bank
 from .components import (
     attr_json,
     checkbox_field,
@@ -245,6 +246,26 @@ def _word_list_field(control_id: str, title: str, hint: str, words: Sequence[str
     )
 
 
+def _word_bank_settings(labels: Mapping[str, str] | None, raw: object, language: str) -> str:
+    if language not in LANGUAGES:
+        return ""
+    translated = panel_label(labels)
+    words = parse_word_bank({} if raw is None else raw).get(language, [])
+    return (
+        '<details class="settings-advanced" id="settings-word-bank">'
+        f'<summary>{translated("word_bank_title")} · {esc(language.upper())}</summary>'
+        + _word_list_field("set-word-bank", translated("word_bank_forms"), translated("word_bank_hint"), words)
+        + '<div class="row">'
+        f'<button type="button" class="ctl" id="word-bank-download">{translated("word_bank_download")}</button>'
+        f'<button type="button" class="ctl" id="word-bank-open">{translated("word_bank_open")}</button>'
+        '<input type="file" id="word-bank-report" accept=".json,application/json" hidden/>'
+        '</div>'
+        f'<p class="ctl-note">{translated("word_bank_report_hint")}</p>'
+        '<p class="ctl-note" id="word-bank-status" role="status"></p>'
+        '<div id="word-bank-results"></div></details>'
+    )
+
+
 def _starter_settings(labels: Mapping[str, str] | None, config: CorpusConfig, metrics: CorpusMetrics | None) -> str:
     if metrics is None or metrics._starter_hits is None or not metrics.total_sentences:
         return ""
@@ -424,6 +445,7 @@ def settings_form(
     publication_error: str = "",
     project_token: str = "",
     register_settings: Mapping[str, Any] | None = None,
+    word_bank: object = None,
     site_publications: Mapping[str, Any] | None = None,
     collaboration: Mapping[str, Any] | None = None,
     site_publication_context_token: str = "",
@@ -437,13 +459,20 @@ def settings_form(
 ) -> str:
     translated = panel_label(labels)
     number_language = language_key or current_language
-    details = (_corpus_detail_settings(labels, corpus_config, number_language, metrics, frequent_names)
-               if author_setting_enabled and project_token else "")
-
+    editable = author_setting_enabled and bool(project_token)
     defaults = FingerprintThresholds()
     publication_values = _publication_values(publication)
-    collaboration_section = (_collaboration_settings(labels, collaboration)
-                             if author_setting_enabled and project_token else "")
+    project_controls: list[str] = []
+    if editable:
+        project_controls = [
+            _word_bank_settings(labels, word_bank, corpus_config.language) if corpus_config else "",
+            _location_names_settings(labels, location_names),
+            _dossier_draft_settings(labels, dossier_drafts),
+            _genre_corridor_settings(labels, corpus_config or CorpusConfig()),
+            _excerpt_settings(labels, excerpt_settings),
+            _corpus_detail_settings(labels, corpus_config, number_language, metrics, frequent_names),
+        ]
+    save_hint = translated("settings_save_analysis_hint" if editable else "settings_save_analysis_unavailable")
     project_save_hint = (f'<p class="ctl-note" id="settings-project-save-help">{translated("settings_project_save_hint")}</p>'
                          if author_setting_enabled else "")
     parts = [
@@ -688,26 +717,22 @@ def settings_form(
         '</div></details>',
         checkbox_field(
             '<input type="checkbox" id="set-save-analysis-defaults" '
-            f'data-help="{translated("settings_save_analysis_hint" if author_setting_enabled and project_token else "settings_save_analysis_unavailable")}" '
+            f'data-help="{save_hint}" '
             'aria-describedby="save-analysis-defaults-help"'
-            f'{"" if author_setting_enabled and project_token else " disabled"}/>',
+            f'{"" if editable else " disabled"}/>',
             translated("settings_save_analysis_defaults"),
         ),
         '<p class="ctl-note" id="save-analysis-defaults-help">'
-        f'{translated("settings_save_analysis_hint" if author_setting_enabled and project_token else "settings_save_analysis_unavailable")}</p>',
-        _location_names_settings(labels, location_names) if author_setting_enabled and project_token else "",
-        _dossier_draft_settings(labels, dossier_drafts) if author_setting_enabled and project_token else "",
-        _genre_corridor_settings(labels, corpus_config or CorpusConfig()) if author_setting_enabled and project_token else "",
-        _excerpt_settings(labels, excerpt_settings) if author_setting_enabled and project_token else "",
-        details,
+        f'{save_hint}</p>',
+        *project_controls,
         '</fieldset>',
-        register_editor(labels, register_settings or {}, editable=author_setting_enabled and bool(project_token),
+        register_editor(labels, register_settings or {}, editable=editable,
                         language_key=language_key or current_language),
         *publication_parts,
         site_publication_editor(labels, site_publications if site_publications is not None else {},
-                                editable=author_setting_enabled and bool(project_token),
+                                editable=editable,
                                 context_token=site_publication_context_token),
-        collaboration_section,
+        _collaboration_settings(labels, collaboration) if editable else "",
         '<div class="settings-actions">',
         f'<button type="submit" class="ctl primary" data-action="settings" data-payload="settings" '
         f'title="{translated("apply")}" data-help="{translated("settings_apply_hint")}">'

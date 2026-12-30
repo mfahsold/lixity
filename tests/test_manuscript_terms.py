@@ -245,6 +245,16 @@ class ManuscriptTermsTests(unittest.TestCase):
         decomposed, = _find_variant_spans("Eine Mu\u0308hle stand dort.", "Mühle", case_sensitive=True)
         self.assertEqual(decomposed, (5, 11, ["unicode_normalization"]))
 
+    def test_terms_keep_visible_link_text_and_ignore_hidden_markdown(self) -> None:
+        paragraph = "🧭 [Mu\u0308hle](https://phantom.invalid) and a lantern. `phantom` ![phantom](phantom.png)"
+        self.manuscript.write_text(f"## Arrival\n\n{paragraph}\n\n[ref]: https://phantom.invalid\n", encoding="utf-8")
+        api.set_term_profiles(self.root, {"Mühle": {"aliases": ["phantom"]}, "lantern": {}})
+        hits = api.review_manuscript_terms(self.root, self.manuscript)["occurrences"]
+        self.assertEqual([hit["quote"] for hit in hits], ["Mu\u0308hle", "lantern"])
+        self.assertIn("unicode_normalization", hits[0]["ambiguity_reasons"])
+        for hit in hits:
+            self.assertEqual(paragraph[hit["start"]:hit["end"]], hit["quote"])
+
     def test_scoped_dossier_keeps_overlap_evidence_without_other_rows(self) -> None:
         dossier = api.create_dossier(self.root, title="Object", body="A synthetic prop.")
         dossier_id = dossier["dossier_id"]

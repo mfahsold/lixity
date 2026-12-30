@@ -110,9 +110,13 @@ server.serve_forever()
           });
           await page.evaluate(async () => {
             const dialog = document.querySelector('#modal-speech');
-            const finiteAnimations = dialog.getAnimations({subtree: true}).filter(animation =>
-              animation.effect?.getTiming().iterations !== Infinity);
-            await Promise.all(finiteAnimations.map(animation => animation.finished.catch(() => {})));
+            // Hidden controls can retain paused or idle transitions whose
+            // finished promise never resolves. Audit the settled dialog.
+            for (const animation of dialog.getAnimations({subtree: true})) {
+              if (animation.playState === 'running' && animation.playbackRate !== 0 &&
+                  Number.isFinite(animation.effect?.getComputedTiming().endTime)) animation.finish();
+            }
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           });
           const audit = await page.evaluate(async () => {
             const result = await window.axe.run('#modal-speech');

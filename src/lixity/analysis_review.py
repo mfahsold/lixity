@@ -36,7 +36,9 @@ _MAX_STATE_BYTES = 4 * 1024 * 1024
 _LEXICAL_ANCHOR_POLICY = "finite-anchors/1"
 _ANALYSIS_POLICY = "tense-review/6"
 _DIRECTION_POLICY = "symmetric-dominance-and-priority/1"
-_ENGLISH_REVIEW_POLICY = "en-tense-review/verb-groups-and-order-1"
+_ENGLISH_REVIEW_POLICY = "en-tense-review/clause-lead-2"
+_ENGLISH_GRAMMAR_REVIEW_POLICY = "en-tense-review/component-scope-and-clause-lead-3"
+_GERMAN_ANCHOR_POLICY = "finite-anchors/paragraph-edges-2"
 _GERMAN_LEXICAL_POLICY = "de-tense-cues/conservative-1"
 _SPANISH_LEXICAL_POLICY = "es-tense-cues/haber-perfect-1"
 
@@ -147,6 +149,38 @@ def _passage_observations(repository: Repository, relative: str, text: str, conf
     return observations
 
 
+def _review_fingerprints(config: CorpusConfig, thresholds: FingerprintThresholds) -> tuple[str, str]:
+    """Keep passage review stable when only tense direction or priority changes."""
+    linguistic_identity = None
+    if config.tense_model is not None:
+        from .grammatical_tense import model_identity
+
+        linguistic_identity = model_identity(config.tense_model)
+    analysis_context = {"policy": _ANALYSIS_POLICY, "config": config.measurement_settings(),
+                        "thresholds": asdict(thresholds), "linguistics": linguistic_identity}
+    if (config.language == "de" and config.tense_model is None and _GERMAN_LEXICAL_POLICY is not None
+            and (config.praesens_regex is None or config.praeteritum_regex is None)):
+        analysis_context["lexical_policy"] = _GERMAN_LEXICAL_POLICY
+    if (config.language == "es" and config.tense_model is None and _SPANISH_LEXICAL_POLICY is not None
+            and config.praesens_regex is None and config.praeteritum_regex is None):
+        analysis_context["lexical_policy"] = _SPANISH_LEXICAL_POLICY
+    passage_hash = _hash({**analysis_context, "passage_policy": "paragraph-evidence/1"})
+    # Direction and priority apply only to tense reviews. Keep deferred
+    # echo and passive observations on their existing fingerprint.
+    if _DIRECTION_POLICY is not None:
+        analysis_context["direction_policy"] = _DIRECTION_POLICY
+    if config.language == "en" and _ENGLISH_REVIEW_POLICY is not None and (
+        config.praesens_regex is None or config.praeteritum_regex is None
+    ):
+        analysis_context["english_review_policy"] = (
+            _ENGLISH_GRAMMAR_REVIEW_POLICY if config.tense_model else _ENGLISH_REVIEW_POLICY
+        )
+    if (config.language in {"de", "en", "es", "fr", "it", "nl", "pt"} and _LEXICAL_ANCHOR_POLICY is not None
+            and config.tense_model is None and config.praesens_regex is None and config.praeteritum_regex is None):
+        analysis_context["anchor_policy"] = _GERMAN_ANCHOR_POLICY if config.language == "de" else _LEXICAL_ANCHOR_POLICY
+    return passage_hash, _hash(analysis_context)
+
+
 def review_analysis(project: str | Path, *, manuscript: str | Path | None = None,
                     language: str | None = None, thresholds: FingerprintThresholds | None = None,
                     tense_model: str | None = None, tense_scope: str | None = None,
@@ -165,32 +199,8 @@ def review_analysis(project: str | Path, *, manuscript: str | Path | None = None
     config, resolved = resolve_document_config(text, language or settings.get("language", "en"),
                                               project_config=settings, **overrides)
     effective = thresholds or resolve_thresholds(project_config=settings)
-    linguistic_identity = None
-    if config.tense_model is not None:
-        from .grammatical_tense import model_identity
-
-        linguistic_identity = model_identity(config.tense_model)
-    analysis_context = {"policy": _ANALYSIS_POLICY, "config": config.measurement_settings(),
-                        "thresholds": asdict(effective), "linguistics": linguistic_identity}
-    if (resolved.key == "de" and config.tense_model is None and _GERMAN_LEXICAL_POLICY is not None
-            and (config.praesens_regex is None or config.praeteritum_regex is None)):
-        analysis_context["lexical_policy"] = _GERMAN_LEXICAL_POLICY
-    if (resolved.key == "es" and config.tense_model is None and _SPANISH_LEXICAL_POLICY is not None
-            and config.praesens_regex is None and config.praeteritum_regex is None):
-        analysis_context["lexical_policy"] = _SPANISH_LEXICAL_POLICY
-    passage_hash = _hash({**analysis_context, "passage_policy": "paragraph-evidence/1"})
-    # Direction and priority apply only to tense reviews. Keep deferred
-    # echo and passive observations on their existing fingerprint.
-    if _DIRECTION_POLICY is not None:
-        analysis_context["direction_policy"] = _DIRECTION_POLICY
-    if resolved.key == "en" and _ENGLISH_REVIEW_POLICY is not None and (
-        config.praesens_regex is None or config.praeteritum_regex is None
-    ):
-        analysis_context["english_review_policy"] = _ENGLISH_REVIEW_POLICY
-    if (resolved.key in {"de", "en", "es", "fr", "it", "nl", "pt"} and _LEXICAL_ANCHOR_POLICY is not None
-            and config.tense_model is None and config.praesens_regex is None and config.praeteritum_regex is None):
-        analysis_context["anchor_policy"] = _LEXICAL_ANCHOR_POLICY
-    analysis_hash = passage_hash if scope else _hash(analysis_context)
+    passage_hash, tense_hash = _review_fingerprints(config, effective)
+    analysis_hash = passage_hash if scope else tense_hash
     state, state_hash = _read(repository)
     saved = {
         item.observation_id: item for item in state.decisions

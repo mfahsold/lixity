@@ -238,6 +238,7 @@ fn watch_observations(handle: AppHandle, receiver: Receiver<Observation>) {
     let expected_dirty = WindowDirtyFlags {
         editor: false,
         research: true,
+        voice_review: true,
         unsaved_take: true,
     };
     let dirty_matches = handle

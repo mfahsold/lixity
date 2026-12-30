@@ -11,12 +11,8 @@ from hashlib import sha256
 from typing import TYPE_CHECKING, Any, Literal, TypedDict
 from unicodedata import is_normalized, normalize
 
-from .dialogue import (
-    dialogue_tag_pattern,
-    find_dialogue_tag_spans,
-    find_indirect_speech_spans,
-    indirect_speech_available,
-)
+from .dialogue import find_indirect_speech_spans, indirect_speech_available
+from .dialogue_tags import dialogue_tag_pattern, find_dialogue_tag_spans
 from .filter_cues import FilterMatcher
 from .language import (
     CUE_WORD_RE,
@@ -25,6 +21,7 @@ from .language import (
     compile_word_pattern,
     count_nominal_matches,
     resolve_language,
+    unavailable_style_features,
 )
 from .markdown_parser import counting_inline_text, parse_markdown_blocks, strip_inline_markup
 from .models import CorpusConfig
@@ -38,8 +35,9 @@ from .quotation import (
 )
 from .quotation_projection import project_quotations
 from .sentences import split_sentence_spans
+from .status import LAYER_FEATURES
 from .sticky import measure_function_words
-from .tense import TenseMatcher
+from .tense import TenseMatcher, tense_method
 from .tense_context import Constructions, EvidenceLocations, TenseLinks, annotate_tense
 from .text_normalization import CountingText, counting_view
 
@@ -123,25 +121,16 @@ def available_paragraph_layers(
     language: ResolvedLanguage, *, config: CorpusConfig | None = None,
 ) -> frozenset[str]:
     """Return the layers with a counting rule in the effective language profile."""
-    def has_cue(field: str, pattern: str) -> bool:
-        # An explicitly empty configured pattern intentionally counts zero.
-        return bool(pattern) or (config is not None and getattr(config, field) == "")
-
-    dialogue = has_cue("dialogue_regex", language.dialogue_regex)
-    return frozenset(key for key, available in (
-        ("asl", True),
-        ("function", bool(language.function_words)),
-        ("dialogue", dialogue),
-        ("filter", has_cue("filter_verbs_regex", language.filter_verbs_regex)),
-        ("sensory", has_cue("sensory_regex", language.sensory_regex)),
-        ("modal", bool(language.lexicon.get("modals"))),
-        ("nominal", has_cue("nominal_regex", language.nominal_regex)),
-        ("passive", has_cue("passive_regex", language.passive_regex)),
-        ("sticky", bool(language.function_words)),
-        ("dialogue_tag", dialogue and dialogue_tag_pattern(language.key) is not None),
-        ("echo", True),
-        ("indirect_speech", indirect_speech_available(language.key)),
-    ) if available)
+    unavailable = unavailable_style_features(language, config)
+    layers = {key for key, field in LAYER_FEATURES.items() if field not in unavailable}
+    layers.add("echo")
+    if "function" in layers:
+        layers.add("sticky")
+    if "dialogue" in layers and dialogue_tag_pattern(language.key) is not None:
+        layers.add("dialogue_tag")
+    if indirect_speech_available(language.key):
+        layers.add("indirect_speech")
+    return frozenset(layers)
 
 
 @dataclass(frozen=True)
@@ -282,13 +271,9 @@ class ParagraphMatcher:
     def __init__(self, config: CorpusConfig, language: ResolvedLanguage) -> None:
         self.language = language
         self.available_layers = available_paragraph_layers(language, config=config)
-        custom = config.praesens_regex is not None or config.praeteritum_regex is not None
-        self.tense_basis = "grammar" if config.tense_model else "custom" if custom else "lexical"
+        self.tense_basis = tense_method(config)
         self.tense_scope = config.tense_scope
-        self.context_available = "dialogue" in self.available_layers and bool(
-            (language.praesens_regex or config.praesens_regex == "")
-            and (language.praeteritum_regex or config.praeteritum_regex == "")
-        )
+        self.context_available = "dialogue" in self.available_layers and language.has_tense_rules(config)
         self.word = compile_word_pattern(language.word_regex)
         self.dialogue = compile_pattern(config.dialogue_regex) if config.dialogue_regex is not None else None
         self.filter = FilterMatcher(config, language)
@@ -378,9 +363,11 @@ class ParagraphMatcher:
         return _WordScan(count, function, modal, [matches for matches in positions.values() if len(matches) >= 2])
 
     def _quotation_cues(self, clean: str, context: QuotationAnalysis) -> tuple[list[Range], list[Range]]:
-        tags = find_dialogue_tag_spans(
-            clean, context.quote_ranges, self.dialogue_tag, unclear_spans=context.unclear,
-        ) if self.dialogue_tag_available else []
+        tags: list[Range] = []
+        if self.dialogue_tag_available:
+            tags = list(context.dialogue_tags) if context.dialogue_tags is not None else find_dialogue_tag_spans(
+                clean, context.quote_ranges, self.dialogue_tag, unclear_spans=context.unclear,
+            )
         indirect = find_indirect_speech_spans(
             clean, sorted((*context.quote_ranges, *context.unclear)), self.language.key,
         ) if self.indirect_speech_available else []
@@ -529,7 +516,8 @@ class ParagraphMatcher:
                         source_span["quotation_marker"] = marker
                 spans["dialogue"].append(source_span)
         if (last_scan is not None and last_scan.quote_ranges == context.quote_ranges
-                and last_scan.unclear_ranges == tuple(context.unclear)):
+                and last_scan.unclear_ranges == tuple(context.unclear)
+                and (context.dialogue_tags is None or tuple(last_scan.dialogue_tags) == context.dialogue_tags)):
             tags, indirect = last_scan.dialogue_tags, last_scan.indirect_speech
         else:
             tags, indirect = self._quotation_cues(clean, context)

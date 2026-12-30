@@ -14,11 +14,14 @@ const fixture = spawnSync(process.env.PYTHON_BIN || path.join(root,'.venv/bin/py
 assert.equal(fixture.status,0,fixture.stderr);
 return fixture.stdout;
 }
+function settleReader(page) {
+  // The reader restores the passage in a frame after the toolbar changes height.
+  return page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
 async function checkScrolledControls(page, width) {
-  const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.locator('#manuscript-analysis-toggle').click();
   await page.locator('#chapters .ptext').nth(7).evaluate(node => node.scrollIntoView({block:'center', behavior:'instant'}));
-  await settle();
+  await settleReader(page);
   assert.ok(await page.evaluate(() => scrollY > 0), 'The reader is scrolled into the book');
   if (width > 600) {
     const gap = await page.evaluate(() => document.querySelector('.toolbar').getBoundingClientRect().top -
@@ -26,7 +29,7 @@ async function checkScrolledControls(page, width) {
     assert.ok(Math.abs(gap) <= 1, 'No manuscript text shows between the pinned controls and search');
   }
   await page.locator('#reader-analysis-guide > summary').click();
-  await settle();
+  await settleReader(page);
   const guide = page.locator('#reader-analysis-guide .reader-settings-body');
   assert.ok(await guide.locator('.ctl.primary:visible').evaluate(button => {
     const box = button.getBoundingClientRect();
@@ -34,7 +37,7 @@ async function checkScrolledControls(page, width) {
   }), `The guide opens with its primary action reachable at ${width}px`);
   await page.keyboard.press('Escape');
   await page.locator('#reader-analysis-options > summary').click();
-  await settle();
+  await settleReader(page);
   assert.ok(await page.locator('#filter-flags').evaluate(input => {
     const box = input.getBoundingClientRect();
     return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === input;
@@ -46,9 +49,9 @@ async function checkScrolledControls(page, width) {
     await page.keyboard.press('Escape');
     await page.setViewportSize({width:1100, height:720});
     await page.evaluate(() => {document.documentElement.style.fontSize = '200%';});
-    await settle();
+    await settleReader(page);
     await page.locator('#reader-settings > summary').click();
-    await settle();
+    await settleReader(page);
     assert.ok(await page.locator('#reader-settings .reader-settings-body').evaluate(body => {
       const box = body.getBoundingClientRect(), sidebar = document.querySelector('.workspace-shell').getBoundingClientRect();
       return box.left >= sidebar.right && box.right <= innerWidth &&
@@ -130,6 +133,7 @@ async function checkScrolledControls(page, width) {
    if (page === phone) await analysis.tap();
    else await analysis.click();
    if (width <= 390) {
+     await settleReader(page);
      assert(await page.locator('#style-layer').evaluate(field => {
        const box = field.getBoundingClientRect();
        const bar = field.closest('#manuscript-reader-controls').getBoundingClientRect();

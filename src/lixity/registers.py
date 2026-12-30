@@ -42,6 +42,17 @@ REGISTER_PROFILE_TEMPLATES: dict[str, dict[str, dict[str, float]]] = {
 }
 
 
+def target_position(value: float | None, lower: float | None, upper: float | None) -> str:
+    """Compare a measured scene or chapter with the author's inclusive bounds."""
+    if value is None:
+        return "unavailable"
+    if lower is not None and value < lower:
+        return "below"
+    if upper is not None and value > upper:
+        return "above"
+    return "within"
+
+
 def validate_target_ranges(
     values: Any, fields: Collection[str], *, allow_scalar: bool = False,
 ) -> dict[str, list[float | None]]:

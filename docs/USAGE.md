@@ -1583,6 +1583,32 @@ The [research reference](research/USAGE.md#manuscript-driven-dossier-drafts)
 covers the preview, exact place lists, inference limits and saved character
 report sections.
 
+### Project word bank
+
+Use the [word bank](WORKSPACE.md#settings-and-interpretation) for
+neologisms, specialist vocabulary and intentional spellings. In the
+selected project's `lixity.toml`, list forms by language.
+
+```toml
+[word_bank]
+de = ["Wolkenglas", "Wolkengläser", "Küsten-Kai"]
+en = ["Starfell", "O’Lu"]
+```
+
+In `pyproject.toml` the equivalent table is `[tool.lixity.word_bank]`.
+Supported keys are `de`, `en`, `es`, `fr`, `it`, `nl` and `pt`. Each list
+accepts up to 5,000 forms of up to 100 Unicode code points after NFC
+normalization. A form contains a letter and may include digits, combining
+marks and internal apostrophes or hyphens. Capitalization and apostrophe
+variants remain distinct. Duplicate normalized forms keep their first
+position. An empty list clears that language.
+
+The bank applies to imported spelling alerts in this project. A form
+does not become a motif, pronunciation rule or frequent-word exclusion.
+It has no effect on cadence, fragment, tense or word-count measurements.
+The plain text export contains one spelling per line for the current
+language. Check which import formats your external editor accepts.
+
 ### Chapter register settings
 
 In the native workspace, **Project → Settings → Chapter registers** edits named
@@ -1977,8 +2003,24 @@ For advanced use, each table also accepts `dialogue_regex`,
 `filter_verbs_regex`, `passive_regex`, `nominal_regex`, `adjective_regex`,
 `sensory_regex`, `praesens_regex` and `praeteritum_regex`. Each expression
 replaces that field completely. An empty expression disables its matches.
-Leave a field out to inherit its project setting or language default.
-Avoid combining either tense expression with a grammatical tense model.
+Leave a field out to inherit its project expression or language default.
+Setting **either** tense expression switches **both** tenses to independent
+pattern matching. Even copying the default past pattern can change the
+present count because the analysis stops resolving compound forms. A
+grammatical tense model cannot be combined with these expressions.
+
+Preview the effect on the selected manuscript before editing the project.
+This example tests a deliberately narrow English past pattern.
+
+```sh
+lixity profile --project ./novel --language en --preview-past-regex '\b(was|were)\b'
+```
+
+Use `--preview-present-regex` to test the present pattern alone or supply
+both options together. An empty string disables matches for that tense.
+Compare `current` and `proposed`, then read `chapters.by_field.dominant` for
+the number of chapters whose dominant tense changes. The preview prints a
+JSON summary and leaves your manuscript, settings and review decisions intact.
 
 Lixity selects the table by analysis language, including after explicit
 automatic detection. Use `generic` for inconclusive detection. An explicit

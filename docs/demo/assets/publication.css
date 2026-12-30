@@ -1309,6 +1309,15 @@ margin: 0;
 &[open] { padding-bottom: 1rem; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
 &[open] > summary { margin-bottom: .75rem; border-bottom: 1px solid var(--line); padding-bottom: .55rem; }
 }
+#settings-word-bank {
+& .row { display: flex; flex-wrap: wrap; gap: .5rem; }
+& button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+& textarea { resize: vertical; min-height: 6rem; width: 100%; }
+& #word-bank-results { overflow-wrap: anywhere; }
+& ol { padding-inline-start: 1.5rem; }
+& li { border-top: 1px solid var(--line); padding-block: .4rem; }
+& li p { margin-block: .25rem; }
+}
 .settings-section .settings-advanced { background: var(--surface-raised, var(--surface)); border-color: color-mix(in srgb, var(--line) 80%, transparent); margin: 0; }
 .matrix-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem var(--space-4); margin-top: .8rem; }
 .settings-form > .settings-actions {

@@ -367,7 +367,7 @@ def build_server_dashboard(
             artifacts=artifacts,
         ),
         options=DashboardOptions(
-            tense_available=bool(resolved.praesens_regex and resolved.praeteritum_regex),
+            tense_available=resolved.has_tense_rules(config),
             controls=controls,
             api_base=api_base,
             manuscript_name=manuscript_name,
@@ -398,6 +398,7 @@ def build_server_dashboard(
                 project_root or (Path(source_input).parent if source_input else None)
             ),
             register_settings=settings,
+            word_bank=identity_settings.get("word_bank", {}),
             project_token=settings_token,
             manuscript_source_sha256=manuscript_source_sha256,
             literary_source=_literary_source_identity(source_input, token_root, research_root, readable=manuscript_readable),

@@ -74,6 +74,16 @@ class TestScenes(unittest.TestCase):
 
 
 class TestHooks(unittest.TestCase):
+    def test_chapter_and_scene_use_the_last_measurable_sentence(self):
+        for suffix in ("…", "—", "!!!", "> …", "`code`"):
+            with self.subTest(suffix=suffix):
+                text = "## Eins\n\n»Bleibst du hier?«\n\n" + suffix
+                chapter = pacing_report(text, DE).chapter_list[0]
+                self.assertEqual(chapter.closing_sentence_words, 3)
+                self.assertEqual(chapter.closing_terminal, "?")
+                self.assertTrue(chapter.closing_is_dialogue)
+                self.assertEqual(chapter.hook_score, chapter.scene_list[0].exit_hook_score)
+
     def test_short_closing_sentence_scores(self):
         report = pacing_report(HOOKS, DE)
         by_num = {chapter.chapter_num: chapter for chapter in report.chapter_list}

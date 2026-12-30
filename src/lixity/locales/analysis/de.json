@@ -441,7 +441,7 @@
   "chr_pov_missing": "Kapitel ohne deklariertes POV",
   "genre_corridor_title": "Genre-Referenzkorridor",
   "genre_corridor_metric": "Kennzahl",
-  "genre_corridor_note": "Orientierungsspanne ohne Qualitätswertung (keine Normvorgabe).",
+  "genre_corridor_note": "Die Spannen dienen zur Orientierung. Satzlänge und Kurzsatzanteil beziehen sich auf alle gemessenen Sätze der Kapitel. Kurz bedeutet hier bis zu sechs Wörter.",
   "genre_corridor_observed": "Beobachtet",
   "genre_corridor_range": "Korridor",
   "genre_corridor_position": "Lage",

@@ -10,15 +10,15 @@ from .analyzer import CorpusAnalyzer
 from .diversity import MIN_TOKENS_LD
 from .dramaturgy import classify_opening_connector, compute_story_arc, summarize_transitions
 from .filter_cues import FilterMatcher
-from .language import compile_word_pattern, resolve_language
+from .language import compile_word_pattern, unavailable_style_features
 from .markdown_parser import split_chapters, split_scenes
 from .math_core import mad, median
 from .models import ChapterMetrics, CorpusConfig
-from .pacing import HOOK_TYPES, _classify_span_hook, _hook_score
+from .pacing import HOOK_TYPES, scene_hooks
 from .quotation import count_words_and_quoted_words
 from .quotation_projection import QuotedProse, quoted_prose
-from .registers import MAX_REGISTER_NAME_CHARS, validate_target_ranges
-from .style_fingerprint import FEATURES
+from .registers import MAX_REGISTER_NAME_CHARS, target_position, validate_target_ranges
+from .style_fingerprint import FEATURES, SENTENCE_DISTRIBUTION_FEATURES
 
 _INTRA_SCENE_MIN_WORDS = 120
 _INTRA_SCENE_MIN_SENTENCES = 2
@@ -431,7 +431,10 @@ def scene_report(
     except ValueError as exc:
         raise SceneSettingsError(str(exc)) from exc
     analyzer = CorpusAnalyzer(config, sample_text=text)
-    resolved = resolve_language(config, sample_text=text)
+    resolved = analyzer.lang
+    unavailable = unavailable_style_features(resolved, config)
+    missing_cues = [name + "_per_1000" for name in ("filter", "sensory")
+                    if name + "_density" in unavailable]
     word_re = compile_word_pattern(resolved.word_regex)
     read_prose = _read_prose or partial(quoted_prose, config=config, language=resolved, chapter_body=True)
     content_blacklist = resolved.function_words | resolved.stopwords
@@ -478,9 +481,12 @@ def scene_report(
                     break
             if not scene_heading:
                 scene_heading = title if not scene_breaks else f"{title} · {index}"
-            features = {field: getattr(measured, field) for field, _, _ in FEATURES}
+            features = {field: None if field in unavailable else getattr(measured, field)
+                        for field, _, _ in FEATURES}
             if measured.sentences == 0:
                 features["asl"] = None
+                for field in SENTENCE_DISTRIBUTION_FEATURES:
+                    features[field] = None
             if measured.sentences < 2:
                 features["sentence_cv"] = None
             errors = {field: se for field, se in measured.style_se.items()
@@ -488,24 +494,14 @@ def scene_report(
             comparisons = {}
             for field, bounds in targets.get(group or "", {}).items():
                 value = features[field]
-                position = ("unavailable" if value is None else
-                            "below" if bounds[0] is not None and value < bounds[0] else
-                            "above" if bounds[1] is not None and value > bounds[1] else "within")
+                position = target_position(value, bounds[0], bounds[1])
                 comparisons[field] = {"lower": bounds[0], "upper": bounds[1], "position": position}
             scene_sentences = [
                 (start, end) for start, end in scene.sentence_spans
                 if word_re.search(scene.text[start:end])
             ]
-            first = scene_sentences[0] if scene_sentences else (0, 0)
-            last = scene_sentences[-1] if scene_sentences else (0, 0)
-            exit_sentence = scene.text[last[0]:last[1]]
-            entry_hook_type = _classify_span_hook(scene.text, first, scene.analysis, filter_verbs_re)
-            exit_hook_type = _classify_span_hook(scene.text, last, scene.analysis, filter_verbs_re)
-            exit_hook_score, _, _ = _hook_score(
-                exit_sentence,
-                exit_hook_type == "dialogue",
-                word_re,
-                hook_short_sentence=config.hook_short_sentence,
+            entry_hook_type, exit_hook_type, exit_hook_score = scene_hooks(
+                scene, scene_sentences, filter_verbs_re, word_re, config.hook_short_sentence,
             )
             asl_shift, dialogue_shift, scene_dynamic, within_scene = _intra_scene_dynamics(
                 scene, scene_sentences, measured.words, word_re,
@@ -534,15 +530,20 @@ def scene_report(
                 "data_support": {"diversity_min_tokens": MIN_TOKENS_LD,
                                  "diversity_available": measured.words >= MIN_TOKENS_LD},
             }
+            if missing_cues:
+                # The two original summary fields remain numeric on the wire.
+                item_dict["data_support"]["unavailable_cues"] = missing_cues.copy()
             if pov_by_chapter is not None:
                 item_dict["pov_characters"] = list(pov_by_chapter.get(chapter_num, ()))
             if _include_draft_evidence:
+                first = scene_sentences[0] if scene_sentences else (0, 0)
+                last = scene_sentences[-1] if scene_sentences else (0, 0)
                 _record_edges(_passage_edges, identifier, scene, para_offset, first, last)
                 item_dict.update(
                     chapter_as_unit=not scene_breaks,
                     source_sha256=sha256(scene.text.encode("utf-8")).hexdigest(),
                     opening=scene.text[first[0]:first[1]],
-                    closing=exit_sentence,
+                    closing=scene.text[slice(*last)],
                 )
             items.append(item_dict)
     missing = assignments.keys() - {item["id"] for item in items}

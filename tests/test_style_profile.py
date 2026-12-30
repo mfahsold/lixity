@@ -712,3 +712,21 @@ def test_configured_override_patterns_apply_in_every_profile(language):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@pytest.mark.parametrize(("text", "present", "past"), [
+    ("The child, who was tired and had waited, is here.", ["is"], ["was", "had"]),
+    ("Although it was late, she is here.", ["is"], ["was"]),
+    ("The child, who is tired, was here.", ["is"], ["was"]),
+    ("The child was tired, but is here.", ["is"], ["was"]),
+])
+def test_english_lead_respects_closed_clauses(text, present, past):
+    from lixity.quotation import QuotationAnalysis
+    from lixity.style_profile import _english_sequence
+
+    def positions(forms):
+        return [(text.index(f), text.index(f) + len(f)) for f in forms]
+
+    sequence = _english_sequence(text, (positions(present), positions(past)), QuotationAnalysis())
+    assert sequence.leads == 1
+    assert (sequence.present, sequence.past) == ((1, 1) if "but" in text else (0, 1) if "who is" in text else (1, 0))

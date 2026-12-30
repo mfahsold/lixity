@@ -631,6 +631,22 @@ def test_guarded_paragraph_evidence_rejects_an_edit_after_render(tmp_path: Path)
         assert server.request(path).body == published.body
 
 
+@pytest.mark.parametrize(("disabled", "present", "past"), [
+    ("praesens_regex", 0, 1),
+    ("praeteritum_regex", 1, 0),
+])
+def test_tense_dashboard_agrees_with_evidence_for_empty_project_pattern(tmp_path, disabled, present, past):
+    source = tmp_path / "draft.md"
+    source.write_text("## A\n\nShe is here. He was here.", encoding="utf-8")
+    (tmp_path / "lixity.toml").write_text(f'{disabled} = ""\n', encoding="utf-8")
+    html, info = build_server_dashboard(str(source), language="en", project_root=tmp_path)
+    evidence = json.loads(info["paragraph_evidence_batches"].get("0"))["paragraphs"]["p-0"]
+    context = evidence["tense"]["context"]
+    assert context["basis"] == "custom"
+    assert (context["present"]["outside"], context["past"]["outside"]) == (present, past)
+    assert 'id="triage-method">Custom patterns' in html
+
+
 def test_deferred_evidence_identity_binds_schema_and_measured_model(tmp_path, monkeypatch):
     from lixity import grammatical_tense
     from lixity.server import views

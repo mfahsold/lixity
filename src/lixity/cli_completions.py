@@ -191,6 +191,9 @@ _lixity_complete() {
             COMPREPLY=( $(compgen -W "auto de en fr es it pt nl generic" -- "$cur") )
             return 0
             ;;
+        --preview-present-regex|--preview-past-regex)
+            return 0
+            ;;
         --layer)
             if [[ ${COMP_WORDS[1]} == profile ]]; then
                 COMPREPLY=( $(compgen -W "__LIXITY_PARAGRAPH_LAYERS__" -- "$cur") )
@@ -257,7 +260,7 @@ _lixity_complete() {
         return 0
     fi
     if [[ ${COMP_WORDS[1]} == profile ]]; then
-        COMPREPLY=( $(compgen -W "$opts $style_opts --layer --only-notable --evidence" -- "$cur") )
+        COMPREPLY=( $(compgen -W "$opts $style_opts --layer --only-notable --evidence --preview-present-regex --preview-past-regex" -- "$cur") )
         _lixity_complete_paths -f "$cur"
         return 0
     fi
@@ -518,6 +521,8 @@ __LIXITY_ZSH_COMMANDS__
             '--layer[Paragraph metric]:layer:(__LIXITY_PARAGRAPH_LAYERS__)' \
             '--only-notable[With a layer, select notable paragraphs after comparison]' \
             '--evidence[With a layer, show exact counted passage evidence]' \
+            '--preview-present-regex[Preview both tense counts with this present pattern]:regex:' \
+            '--preview-past-regex[Preview both tense counts with this past pattern]:regex:' \
             '-o[output file]:file:_files' \
             '--output[output file]:file:_files' \
             "${_lixity_style_flags[@]}"

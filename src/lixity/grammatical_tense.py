@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import re
 from collections import OrderedDict
-from collections.abc import Sequence
-from dataclasses import asdict
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import asdict, dataclass, field, replace
 from threading import RLock
 from typing import Any
 
@@ -21,10 +23,68 @@ from .quotation import QuotationAnalysis, scan_quotations
 from .verb_grammar import SUPPORTED_LANGUAGES, VerbGroup, classify_german, classify_other, is_finite
 
 POLICY = "multilingual-verb-groups/2"
-_LOCK = RLock()
-_CACHE: OrderedDict[tuple[str, str], tuple[VerbGroup, ...]] = OrderedDict()
 _MAX_CACHE_CHARS = 1_000_000
 _MAX_TEXT_CHARS = 250_000
+
+
+@dataclass(frozen=True, slots=True)
+class _Syntax:
+    groups: tuple[VerbGroup, ...]
+    # Counting offsets of modifier onset, nominal head and head end.
+    nominals: tuple[tuple[int, int, int], ...]
+
+
+@dataclass(slots=True)
+class _DocumentSyntax:
+    paragraphs: dict[tuple[str, str], _Syntax] = field(default_factory=dict)
+    remaining: int = _MAX_CACHE_CHARS
+
+
+_LOCK = RLock()
+_CACHE: OrderedDict[tuple[str, str], _Syntax] = OrderedDict()
+_document: ContextVar[_DocumentSyntax | None] = ContextVar("document_syntax", default=None)
+
+
+@contextmanager
+def reuse_paragraph_syntax() -> Iterator[None]:
+    """Keep immutable parses across sequential passes without retaining quotation decisions."""
+    if _document.get() is not None:
+        yield
+        return
+    token = _document.set(_DocumentSyntax())
+    try:
+        yield
+    finally:
+        _document.reset(token)
+
+
+def _modified_nouns(tokens: tuple[SyntaxToken, ...]) -> Iterator[tuple[int, int, int]]:
+    """Require a sentence-root common noun with directly attached, preceding modifiers."""
+    for index, noun in enumerate(tokens):
+        if noun.pos != "NOUN" or noun.head != noun.i:
+            continue
+        first = index
+        while first and tokens[first - 1].head == noun.i and tokens[first - 1].pos in ("DET", "ADJ", "NUM"):
+            first -= 1
+        if first < index:
+            yield tokens[first].start, noun.start, noun.end
+
+
+def _relative_clause_tokens(tokens: tuple[SyntaxToken, ...]) -> set[int]:
+    """Include complements and coordinated predicates under each relative-clause head."""
+    relative = {t.i for t in tokens if t.dep in ("rc", "relcl", "acl:relcl") and t.head != t.i}
+    if not relative:
+        return relative
+    children: dict[int, list[int]] = {}
+    for token in tokens:
+        children.setdefault(token.head, []).append(token.i)
+    pending = list(relative)
+    while pending:
+        for child in children.get(pending.pop(), []):
+            if child not in relative:
+                relative.add(child)
+                pending.append(child)
+    return relative
 
 
 def compose_verbs(text: str, tokens: tuple[SyntaxToken, ...], language: str) -> tuple[VerbGroup, ...]:
@@ -66,6 +126,7 @@ def compose_verbs(text: str, tokens: tuple[SyntaxToken, ...], language: str) -> 
         return min((token for token in members if token.dep in ("conj", "cj")
                     and token.head not in indices), key=lambda token: token.start, default=None)
 
+    relative = _relative_clause_tokens(tokens)
     result: list[VerbGroup] = []
     for members in groups.values():
         effective = members
@@ -91,7 +152,8 @@ def compose_verbs(text: str, tokens: tuple[SyntaxToken, ...], language: str) -> 
                 first = coordination_anchor(inherited_group)
         indices = {t.i for t in effective}
         reflexive = bool(indices & reflexive_heads)
-        result.append(classify_german(effective) if language == "de" else classify_other(effective, language, reflexive=reflexive))
+        group = classify_german(effective) if language == "de" else classify_other(effective, language, reflexive=reflexive)
+        result.append(replace(group, in_relative_clause=indices <= relative))
     return tuple(sorted(result, key=lambda g: g.span))
 
 
@@ -104,24 +166,44 @@ def model_identity(name: str) -> dict[str, str]:
     return {"policy": POLICY, **_parser_identity(name)}
 
 
-def analyze_verbs(text: str, model: str) -> tuple[VerbGroup, ...]:
-    """Bounded private in-memory reuse of exact input, shared by all adapters."""
+def _syntax(text: str, model: str) -> _Syntax:
     if len(text) > _MAX_TEXT_CHARS:
         raise ValueError("Grammatical tense input exceeds 250000 characters; split the chapter explicitly")
     key = model, text
+    document = _document.get()
+    if document is not None and key in document.paragraphs:
+        return document.paragraphs[key]
     with _LOCK:
         if key in _CACHE:
             _CACHE.move_to_end(key)
-            return _CACHE[key]
-        language = parser_language(model)
-        try:
-            result = compose_verbs(text, parse_tokens(text, model), language)
-        except Exception as exc:
-            raise ValueError(f"Grammatical tense analysis failed for {model!r}; no pattern fallback was used") from exc
-        while _CACHE and (sum(len(k[1]) for k in _CACHE) + len(text) > _MAX_CACHE_CHARS or len(_CACHE) >= 256):
-            _CACHE.popitem(last=False)
-        _CACHE[key] = result
-        return result
+            result = _CACHE[key]
+        else:
+            language = parser_language(model)
+            try:
+                tokens = parse_tokens(text, model)
+                groups = compose_verbs(text, tokens, language)
+                result = _Syntax(groups, tuple(_modified_nouns(tokens)) if language in ("de", "en") else ())
+            except Exception as exc:
+                raise ValueError(f"Grammatical tense analysis failed for {model!r}; no pattern fallback was used") from exc
+            while _CACHE and (sum(len(k[1]) for k in _CACHE) + len(text) > _MAX_CACHE_CHARS or len(_CACHE) >= 256):
+                _CACHE.popitem(last=False)
+            _CACHE[key] = result
+    # Keep the first pass stable. LRU eviction here would repeat the full
+    # inference pass as soon as the chapter exceeded the cache capacity.
+    if document is not None and len(text) <= document.remaining and len(document.paragraphs) < 8192:
+        document.paragraphs[key] = result
+        document.remaining -= len(text)
+    return result
+
+
+def analyze_verbs(text: str, model: str) -> tuple[VerbGroup, ...]:
+    """Bounded private in-memory reuse of exact input, shared by all adapters."""
+    return _syntax(text, model).groups
+
+
+def nominal_roots(text: str, model: str) -> tuple[tuple[int, int, int], ...]:
+    """Return possible modified noun phrases from the same parse as the verb groups."""
+    return _syntax(text, model).nominals
 
 
 def grammatical_observation(text: str, model: str, scope: str, quotation_regex: re.Pattern[str] | None, *,

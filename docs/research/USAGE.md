@@ -891,6 +891,12 @@ manuscript snapshot. Each match is highlighted in its sentence, with up to 160
 characters on each side. Use **Exclude match** for one occurrence, then save the
 profile. **Restore match** brings it back.
 
+The term manager searches visible prose, including the text of links.
+Link targets, link definitions, images and closed inline code are excluded.
+Each highlight must fit one continuous range of the original paragraph.
+When Markdown separates the words of a phrase, the term manager can omit
+that phrase even if a chapter-wide motif expression counts it.
+
 An exclusion follows a unique, unchanged paragraph when earlier lines move.
 It stays with the same manuscript path and exact span. If the paragraph changes
 or has several possible matches, the affected hits remain visible. Check

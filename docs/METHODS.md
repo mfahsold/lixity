@@ -889,6 +889,11 @@ with $M = \tfrac12(P+Q)$. The implementation uses natural logarithms, so the
 divergence is in $[0,\ln 2]$ nats. It is zero for identical distributions,
 regardless of their token counts. This is the equal-weight form of
 [Lin's Jensen–Shannon divergence (1991, §IV)](https://www.cise.ufl.edu/~anand/sp06/jensen-shannon.pdf).
+Build the reference by summing the chapter token frequencies and adding
+countable introductory prose as its own partition. Subtract the chapter's
+frequencies from this pool to obtain the rest. A word pattern anchored to
+a text boundary can count different words on a whole-document scan. The
+whole-document vocabulary still uses that scan.
 Driver words present in the chapter are ranked by their positive additive
 contribution, excluding configured function words, stopwords and
 single-character tokens. This display filter does not change the divergence.
@@ -1237,6 +1242,11 @@ The default mixture test uses the exact integer condition
    Mask those spans when checking the gaps between cues, so a quoted
    *why* or comma cannot open or close an embedded clause. Sentence
    boundaries still come from the original text.
+   Before selecting a lead, skip cues inside the first closed,
+   comma-delimited relative or adverbial insertion, or a fronted
+   adverbial clause with a listed opener and closing comma. A configured
+   grammar model also excludes groups wholly attached to relative clauses
+   from this support sequence. Raw counts stay unchanged.
    After the first eligible cue of a sentence, an explicit subordinator such
    as *what*, *whether* or *because* discounts following cues through the next
    comma, semicolon, colon, dash or sentence boundary. Count changes among
@@ -1299,8 +1309,14 @@ windows and two-bucket decisions are Lixity heuristics. Neither paper
 validates them.
 
 The same `TenseMatcher` supplies paragraph, scene and chapter counts.
-Overriding either tense pattern retains independent regex matching, including
-empty patterns. The optional grammatical model has its own composition rules.
+Setting either tense expression selects independent regex matching for
+**both** counts, even when the expression copies the default. The other
+expression retains its spelling. Compound resolution and English contextual
+priority no longer apply. Empty patterns disable their matches.
+German productive perfect matching stops at paragraph breaks and ellipses.
+In grammatical English narration, priority checks the verb components
+against quotation boundaries. Quoting an intervening adverb alone therefore
+leaves the group eligible. The optional grammatical model has its own composition rules.
 A new policy fingerprint marks previous default lexical tense decisions for
 rechecking across the seven languages. It leaves the stored decisions intact.
 The independent word-pattern inventory used by the vocabulary measures
@@ -1382,6 +1398,19 @@ and separate Markdown quote blocks bound recognition. Physical line starts
 survive paragraph folding for language profiles that accept marked replies.
 An open or mismatched delimiter marks an uncertain region. Recognized ranges
 and uncertainty project to paragraph evidence through the same source map.
+In English a straight apostrophe immediately inside an opening double
+quote can start an elided word. A matched inner quotation takes priority.
+If the apostrophe precedes a letter and remains unmatched at a punctuated
+outer close followed by a word break or the end of the text, the scanner
+treats it as an elision. Sentence splitting uses the same apostrophe test
+to keep the next opening mark with the next sentence. An unmatched
+directional inner opener remains uncertain. A project-supplied quotation
+pattern changes quotation membership only.
+
+German sentence splitting protects the first full stop in a dotted range
+such as “2. bis 4.” with one to three digits per number, lowercase “bis”
+and horizontal spacing. Protect the second stop only before a listed month,
+calendar unit or chapter label. Otherwise it can still end a sentence.
 
 For a configured quotation pattern, the full match selects the quotation when
 there are no capture groups. Otherwise, the first group selects it. An unmatched
@@ -1612,7 +1641,7 @@ timings for that gap and reports level-based silence separately.
 
 `audio-reference probe-script` and `POST /api/voice-probe` build
 `lixity-voice-probe-script/1` under method version
-`lixity-voice-probe-method/1`. The input is the selected manuscript's supported
+`lixity-voice-probe-method/2`. The input is the selected manuscript's supported
 prose projection plus the explicit project configuration. The script retains
 whole recognized sentences; it does not generate new prose or rewrite the
 manuscript. `source_sha256` binds the original retained source bytes when a
@@ -1650,7 +1679,11 @@ ordinary sentence-final word are excluded from special-form candidates.
 #### Sentence filters, deduplication and selection
 
 Sentence boundaries and word counts use the existing language profile, configured
-word pattern and Markdown prose scope. Only sentences with 4–32 counted words are
+word pattern and Markdown prose scope. Both sentence selection and term
+matching use NFC prose. Link labels remain, destinations, images and
+closed inline code are excluded. Quote ranges come from the complete prose
+projection, including quotes continuing across paragraphs and soft wraps.
+Only sentences with 4–32 counted words are
 eligible. A dialogue flag records overlap with the configured quotation scanner;
 it is not speaker attribution. Exact duplicate sentence text is removed after NFC
 normalization, retaining the earliest source occurrence. Source line spans in
@@ -1905,12 +1938,21 @@ they do not estimate literary quality or a reader's experienced immersion.
   - `romance` (*Romance*): `asl` `11.0–18.0`, `dialogue_pct` `30.0–55.0`, `staccato_pct` `12.0–30.0` (Gamma tail `~13.4%–31.6%`), `avg_scene_words` `1000.0–2800.0`
   - `speculative` (*Speculative / Sci-Fi / Fantasy*): `asl` `13.0–20.0`, `dialogue_pct` `20.0–45.0`, `staccato_pct` `10.0–28.0` (Gamma tail `~11.0%–28.4%`), `avg_scene_words` `1200.0–3200.0`
 
+  Compute the genre mean as the sum of sentence lengths divided by the
+  number of token-bearing sentences in all included chapters. Compute the
+  short share as 100 times the count with at most six words divided by the
+  same denominator. The reference keeps its six-word limit even when the
+  author chooses another limit for the pacing report. Dialogue share uses
+  chapter word counts as weights. Mean scene length uses the scene count.
+  A chapter ending uses the last sentence containing a counted word, so a
+  following paragraph made of punctuation alone contributes no closing cue.
+
   Cross-checking Lixity's public-domain fixtures illustrates legitimate
   period and subgenre departures: Austen's *Pride and Prejudice* (1813, `en`)
-  measures `asl = 21.43`, `dialogue_pct = 42.25%`, `staccato_pct = 13.17%`,
+  measures `asl = 20.44`, `dialogue_pct = 42.25%`, `staccato_pct = 14.33%`,
   `avg_scene_words = 1933.02` (chapter fallback); Fontane's *Effi Briest*
-  (1895, `de`) measures `asl = 15.93`, `dialogue_pct = 55.15%`,
-  `staccato_pct = 30.15%` (`asl_cv = 0.91`), `avg_scene_words = 2651.31`
+  (1895, `de`) measures `asl = 15.55`, `dialogue_pct = 55.15%`,
+  `staccato_pct = 30.88%` (`asl_cv = 0.91`), `avg_scene_words = 2651.31`
   (chapter fallback). Both conversation-driven literary novels sit above the
   `literary` `dialogue_pct` upper bound (`40%`), demonstrating why corridors
   never act as quality grades.
@@ -2018,9 +2060,13 @@ they do not estimate literary quality or a reader's experienced immersion.
   dialogue_asl, question_excl_rate, function_word_share, narrator_asl_delta,
   narrator_question_excl_delta, narrator_function_word_delta}]}`. Rates and
   shares are percentages in `[0, 100]`, and deltas are `character - narrator`.
-  Attribution uses deterministic single-speaker adjacent-window matching
-  (ambiguous turns are skipped; below `min_turns = 3`, `status` is
-  `"insufficient_turns"` with `null` metrics). Both `character_voice_profiles()`
+  Examine up to 50 characters before the turn and 60 after it, bounded
+  by nearby turns, paragraphs and sentence punctuation. A speaker needs a
+  supported reporting verb and name in context or an explicit name label
+  before a colon. Skip conflicting assignments. Select a tag once per turn,
+  preferring a following tag to a preceding one, then project its span to
+  the paragraph. Below `min_turns = 3`, `status` is `"insufficient_turns"`
+  with `null` metrics. Both `character_voice_profiles()`
   and `presence_report()` also expose `character_interactions`:
   `{pairs: [{a, b, turn_exchanges, co_chapters}], turn_dominance: [{name, turns,
   words, word_share, turn_share}]}`, where `turn_exchanges` counts adjacent
@@ -2179,29 +2225,94 @@ length is total sentence words divided by total sentences. The short share
 uses the project word limit and includes every counted sentence. Changes
 are comparison minus reference, in words per sentence or percentage points.
 
-Three additional cues use sentences that map back to reader text. For each
+Filter both ranges by the same author-declared viewpoint or register
+before pooling. For a viewpoint shared with another character, choose
+either the chapters with only that declaration or every chapter containing
+it. Mixed and undeclared chapters are separate choices.
+The name of a character in the prose does not supply a declaration.
+These comparisons leave the whole-manuscript reference for style scores intact.
+
+The quotation filter partitions mapped sentences into four groups using
+the existing sentence evidence. A sentence can fall inside a recognized
+quotation, outside quotations, across a boundary or in text with an
+unclear boundary. A boundary-crossing sentence stays whole. In each group use only its
+sentences for all numerators, denominators and samples. Sentences that
+cannot be mapped still contribute to the unfiltered rhythm totals.
+
+Additional cues use sentences that map back to reader text. For each
 cue, divide the number of matching sentences by the number of mapped
 sentences in the range and multiply by 100. Show coverage when some
 sentences could not be located. A missing denominator leaves the comparison
 unavailable. The same sentence can contribute once to each separate cue.
 
-For German and English manuscripts, `context/1` checks the following
-patterns. These are reading cues. A match does not establish a syntactic
+German and English use `context/6` for lexical checks and `context/7`
+with an explicitly selected local grammar model. Both check these patterns. These are reading cues. A match does not establish a syntactic
 analysis or the intent of a speaker.
 
 | Cue | Evidence and limits |
 | --- | --- |
-| Possible fragment | A sentence of 2–16 counted words opens with a listed form, optionally after punctuation and up to three particles. Look for a phrase with no detected predicate in its main group. Check the existing present and past spans, additional pronouns and modal forms, and local word endings. A trailing relative clause with no further comma can have its own verb. One-word utterances are excluded, including genuine ellipses. |
+| Possible unmarked speech | In German and English with default quotation settings, look outside quotations for a listed speech verb with a pronoun or capitalized word, in either order. Look for a colon followed by an uppercase opening, or a preceding utterance ending in a comma, dash, question mark or exclamation mark. The tag can also interrupt an utterance between commas. A two-word tag directly after a question or exclamation in the same paragraph can supply evidence for the preceding sentence. Count that sentence once and keep the original sentence denominator. |
+| Possible fragment | A sentence of 2–16 counted words opens with a listed form, optionally after punctuation and up to three particles. Look for a phrase with no detected predicate in its main group. Check verb evidence, pronouns, modal forms and local word endings. A trailing relative clause can have its own verb. A second detected predicate can indicate that the main clause resumes. One-word utterances are excluded, including genuine ellipses. |
 | Self-correction | An explicit reformulation such as “or rather”, or a context-dependent marker. For example, an isolated “no” or “nein” needs surrounding text and punctuation on both sides. Repeated denials are excluded. “I mean” can follow a break, precede punctuation or signal a contrast such as “the other”. |
 | Explanation | Explicit reason, consequence, purpose or clarifying restatement. Check ambiguous forms in context. For example, “denn” needs a clause boundary and “since” needs a plausible following subject without certain temporal or perfect cues to its left. |
 
+For a comma-delimited relative clause, check the text before and after
+the insertion for predicates. A remaining prepositional phrase can
+continue a fragment. A detected main predicate rules it out.
+For explanation cues, exclude some prepositional uses of “darum”,
+demonstrative “so that” before a copula or modal, and fronted “since”
+with a following main clause showing selected perfect forms.
+
+In English, “so as” needs a following “to” or “not to” and a word
+beginning with a letter. After a clause break, causal “for” can introduce
+a negative subject with “not a”, “not an” or “not one”, one or two words,
+an optional short “of” group and a listed auxiliary or modal. These checks
+operate within the following 96 characters. Neither confirms the function
+of a clause. See [checks on annotated prose](STABILITY.md#checks-on-annotated-prose).
+
+For fragment checks, use the language profile's original verb patterns even
+when the author customizes the tense markers. With an explicit local grammar
+model, consider the verb groups before filtering for tense, mood or quotation
+scope. A verb chain counts as one group. Ignore groups with no detected
+finite verb (`missing_finite`) and groups wholly inside a relative clause.
+For the latter, follow each component's dependency path to a relative
+clause attachment (`rc`, `relcl` or `acl:relcl`). This includes predicates
+nested within the relative. A remaining predicate rules out a fragment
+candidate. For example, “The train which he
+saw went past.” has evidence of both “saw” and “went”. The shorter “The
+train that he saw.” can still be a fragment candidate.
+
+The model can also identify a self-contained modified noun phrase in the
+same 2–16 word range when the listed opening or word endings do not match.
+It requires a common noun as the root, with preceding direct dependents
+such as determiners, adjectives or numerals and no other words in the
+utterance. This route marks the noun, as in “The last **trains**.”
+Reuse of the same model's paragraph analysis within a request is bounded.
+Quotation scope is evaluated for each occurrence.
+
 For correction and explanation cues, inspect at most 96 characters on
-either side within the sentence. Skip a quoted expression on its own
+either side within the sentence. Use the project's quotation ranges to
+skip an isolated quoted expression, including custom delimiters,
 and common mentions such as “the word because”. A whole quoted sentence
 can still contain a cue. The distinction between
 [ellipses and other utterances](https://grammis.ids-mannheim.de/sgt/2257)
 and the [causal use of since](https://dictionary.cambridge.org/grammar/british-grammar/as-because-or-since)
 illustrate why a word count or connective alone can mislead.
+
+For a marked restart, also consider the immediately preceding mapped
+sentence, up to 96 code points. Require one quotation turn within a
+paragraph, or unquoted prose in the same paragraph or across one blank
+line. A question in the earlier sentence, a chapter break, a scene
+separator or an unclear quotation boundary blocks the link.
+“I wanted to go. No, I had to go.” illustrates the parallel construction.
+Require the same eligible pronoun, a modal or auxiliary frame, a lexical
+complement and one changed word at the same position. Compare English
+contracted negatives in expanded form and allow a marked infinitive after
+selected verbs corresponding to a bare infinitive after a modal.
+An explicit retraction can have a different structure. For example,
+“That's not quite right.” requires preceding context. Count only the
+sentence with the cue. A displayed previous sentence provides context
+and leaves the numerator and denominator unchanged.
 
 French, Spanish, Italian, Portuguese and Dutch use `literal/1`. A possible
 fragment is a single alphabetic word ending with a full stop or two to
@@ -2217,9 +2328,29 @@ per chapter at evenly spaced positions including the ends. For each range
 show up to three from that ordered sample, taking the first, middle and
 last when there are more. Sampling never changes the calculation.
 
+### Blind passage review
+
+The evaluation unit is one passage and one question. At least one cue
+in the passage counts as a positive prediction. An unexpected sentence
+count or incomplete mapping stays out of the confusion matrix. Separately
+report uncertain and conflicting ratings. Only unanimous yes or no answers
+enter the comparison with the engine. A selected span records evidence
+for the reviewer and does not change passage-level scoring.
+
+Each pair of readers contributes its own number of jointly binary answers
+\(n\). For \(n>0\), observed agreement \(p_o\) is the fraction with equal
+answers. Let \(a\) and \(b\) denote those readers' respective yes fractions
+on the same items. Expected agreement is \(p_e=ab+(1-a)(1-b)\).
+Cohen's \(\kappa=(p_o-p_e)/(1-p_e)\) is unavailable for \(p_e=1\).
+With no comparable answers both agreement measures are unavailable.
+Read the number of exclusions alongside each coefficient.
+
 ### Recurring language
 
-Automatic traces use the language word pattern and lowercase forms. Words
+Automatic traces use the motif report's NFC chapter prose, language word
+pattern and lowercase forms. With one capture, the captured word supplies
+the form and offsets. Bare link destinations, inline code and images never
+supply tokens. Display offsets refer to the unchanged reader paragraph. Words
 outside stop and function lists are motif candidates. Adjacent pairs need
 at least one such word. A frame needs two such endpoints and at least two
 distinct intervening forms of one to three tokens. Compare the lowercase
@@ -2229,9 +2360,14 @@ overlapping matches within each displayed paragraph. Keep cross-chapter
 candidates, preferring chapter coverage, then frequency, then earlier onset.
 Ending candidates require a final-chapter occurrence and prefer later last
 paragraphs, fewer matching chapters and earlier onset. Each automatic list
-retains up to 100 groups per kind. Project terms use the term matcher, and
-configured motif expressions use non-empty matches in reader text. In
-literary review, an expression and a project term with the same name share
+retains up to 100 groups per kind. Project terms search the visible
+paragraph prose, including link labels. The matcher keeps the original
+Unicode spelling for ambiguity checks and only anchors contiguous matches
+in the displayed paragraph. Configured motif expressions run on whole
+chapters. An expression can
+span paragraphs or match a block quotation. Such matches count even when
+they lack an exact, contiguous reader span. Unmapped matches have no saved
+passage action. In literary review, an expression and a project term with the same name share
 one group. Count each distinct paragraph, start and end combination once.
 Keep the term's dossier and declared search forms.
 

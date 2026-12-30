@@ -22,6 +22,7 @@ class VerbGroup:
     voice: str
     reason: str = ""
     aspect: str = "unspecified"
+    in_relative_clause: bool = False
 
     @property
     def span(self) -> tuple[int, int]:

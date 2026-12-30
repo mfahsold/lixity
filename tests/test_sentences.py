@@ -157,6 +157,51 @@ def test_utterance_abbreviations_no_longer_merge_sentences():
     assert split_sentences("He answered. She said co.", "en") == ["He answered.", "She said co."]
 
 
+def test_german_ordinal_ranges_protect_dates_durations_and_chapters_without_moving_offsets():
+    cases = (
+        "Vom 2. bis 4. Mai regnete es.",
+        "Im 18. bis 19. Jahrhundert war das anders.",
+        "Er sprach von 2. bis 4. Jahren.",
+        "Das 10.\u00a0bis\u202f12. Kapitel fehlt.",
+        "»Wir bleiben vom 03. bis 05. März!«",
+        "🌊 Sie blieb vom 2. bis 4.",
+    )
+    for first in cases:
+        text = first + " Dann kam sie zurück."
+        spans = split_sentence_spans(text, "de")
+        expected = [first, "Dann kam sie zurück."]
+        assert [text[a:b] for a, b in spans] == split_sentences(text, "de") == expected
+
+
+def test_ordinal_range_does_not_merge_other_numbers_languages_or_paragraphs():
+    for first, second in (
+        ("Die Reihe endet bei 4.", "Mai ist der schönste Monat."),
+        ("Es war 2.", "Bis 4. Mai warteten sie."),
+        ("Es waren 3,2.", "bis 4. Jahre später."),
+        ("Die alten Daten enden 1784.", "bis 1790. Jahre vergehen."),
+        ("Die Reihe endet mit A2.", "bis 4. Kapitel weiter."),
+        ("Er wählte 1.2.", "bis 4. Kapitel weiter."),
+        ("Das erste Paar war 2.", "bis 4.2. ging es weiter."),
+    ):
+        assert split_sentences(first + " " + second, "de")[0] == first
+    for lang in ("generic", "en", "es", "fr", "it", "nl", "pt"):
+        assert split_sentences("2. bis 4. Mai.", lang) == ["2.", "bis 4.", "Mai."]
+    assert split_sentences("2.\n\nbis 4. Mai.", "de") == ["2.", "bis 4.", "Mai."]
+    assert split_sentences("2. bis 4.\n\nMai beginnt.", "de") == ["2. bis 4.", "Mai beginnt."]
+
+
+def test_german_ordinal_ranges_share_the_reader_and_analyzer_path():
+    from lixity.markdown_parser import parse_markdown_blocks
+    from lixity.style_profile import ParagraphProfiler
+
+    text = "## Termin\n\nSie kam vom 2. bis 5. September. Wir gingen.\n"
+    config = CorpusConfig(language="de")
+    metrics = CorpusAnalyzer(config).analyze_text(text)
+    paragraphs, chapters = ParagraphProfiler(config).profile_blocks(parse_markdown_blocks(text))
+    assert metrics.total_sentences == paragraphs[0].sentences == 2
+    assert metrics.chapters[0].asl == chapters[0].asl == paragraphs[0].asl
+
+
 def test_spanish_honorific_d_abbreviation_protects_initials():
     assert split_sentences("Vino don d. Gómez. Luego salió.", "es") == [
         "Vino don d. Gómez.",

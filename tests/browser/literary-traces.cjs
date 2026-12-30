@@ -5,12 +5,108 @@ const path = require("node:path");
 const os = require("node:os");
 const {launchChromium} = require("../../scripts/browser_tools.cjs");
 const {startNativeServer} = require("./support/native-server.cjs");
+const {verifyVoiceReview} = require("./support/voice-review.cjs");
+
+async function verifyRangeLayout(p, view, dir, name) {
+  const original = p.viewportSize();
+  for (const width of [2560,1350,768,320]) {
+    await p.setViewportSize({width,height:820});
+    assert(await view.evaluate(node=>node.scrollWidth <= node.clientWidth+1));
+    assert.deepEqual(await view.locator("label, select, button, .lt-metric, .ctl-note").evaluateAll(nodes =>
+      nodes.filter(node=>node.scrollWidth > node.clientWidth+1).map(node=>node.outerHTML.slice(0,120))), []);
+    if (width === 1350 || width === 320) {
+      const height = await view.evaluate(node=>node.scrollHeight + 420);
+      await p.setViewportSize({width,height});
+      await view.evaluate(node=>node.scrollIntoView({block:"center",behavior:"instant"}));
+      await view.screenshot({path:path.join(dir,width+"-rhythm-"+name+".png")});
+    }
+  }
+  await p.setViewportSize(original);
+}
+
+async function verifyRangeFilters(p, rhythm, view, pickers, dir) {
+  const metric = rhythm.locator("select").nth(1);
+  const context = view.getByRole("combobox",{name:"Erkannte Zitate",exact:true});
+  const pov = view.getByRole("combobox",{name:"Deklarierte Perspektive",exact:true});
+  const register = view.getByRole("combobox",{name:"Kapitelregister",exact:true});
+  const excerpts = view.locator("article blockquote");
+  const values = view.locator(".lt-metric strong");
+  const requests = [];
+  const observe = request => {
+    if (new URL(request.url()).pathname.endsWith("/analysis-review")) requests.push(request.method());
+  };
+  p.on("request",observe);
+  assert.equal(await context.count(), 1);
+  await pickers.nth(3).selectOption("23");
+  await pov.selectOption("named:Lea");
+  await register.selectOption("named:Erinnerung");
+  await context.selectOption("in_quotation");
+  assert.deepEqual(await excerpts.allTextContents(), ["„Ich sehe.", "Das Licht.“", "„Der Lotse winkt, weil die Sonne sinkt.“"]);
+  assert.equal(await values.first().innerText(),"2 → 7");
+  await verifyRangeLayout(p, view, dir, "filters");
+  await metric.selectOption("explanation");
+  assert.match(await view.innerText(),/0 \/ 2 Sätze/);
+  assert.match(await view.innerText(),/1 \/ 1 Satz/);
+  assert.equal(await excerpts.locator("mark").innerText(),"weil");
+  const witness = view.locator("article button");
+  await witness.click();
+  const hit = p.locator("mark.motif-hit-current");
+  await hit.first().waitFor();
+  assert.equal((await hit.allTextContents()).join(""),"„Der Lotse winkt, weil die Sonne sinkt.“");
+  await p.locator("#motif-selection-bar button").last().click();
+  await witness.and(p.locator(":focus")).waitFor();
+  assert.equal(await context.inputValue(),"in_quotation");
+  assert.equal(await pov.inputValue(),"named:Lea");
+  assert.equal(await register.inputValue(),"named:Erinnerung");
+  await metric.selectOption("asl");
+  // The only mixed sentence and the unresolved opening occur on the right.
+  for (const [filter, expected] of [["overlaps_quotation","Lea sagt „komm“."], ["unresolved","„Morgen."]]) {
+    await context.selectOption(filter);
+    assert.equal(await values.count(),0);
+    assert.deepEqual(await excerpts.allTextContents(),[expected]);
+    assert.doesNotMatch(await view.innerText(),/NaN|Infinity|undefined/);
+  }
+  await context.selectOption("outside_quotation");
+  if (process.env.LIXITY_TRACE_LONG !== "1") {
+    assert.equal(await values.first().innerText(),"4,5 → 2");
+    assert.deepEqual(await excerpts.allTextContents(), [
+      "Der Hafen riecht nach Salz.", "Ich sehe das Boot.", "Station 21.", "Noch einmal."
+    ]);
+  }
+  await register.selectOption("all");
+  assert.match(await view.innerText(),/Referenz · 1, 3/);
+  assert.match(await view.innerText(),/Vergleich · 7, 23/);
+  if (process.env.LIXITY_TRACE_LONG !== "1") {
+    assert.match(await view.innerText(), /Wörter 11 · Sätze 3/);
+    assert.match(await view.innerText(), /Wörter 6 · Sätze 3/);
+  }
+  await pov.selectOption("includes:Lea");
+  assert.match(await view.innerText(),/Referenz · 1–3/);
+  assert.match(await view.innerText(),/Vergleich · 7–8, 23/);
+  await pov.selectOption("includes:Tom");
+  assert.match(await view.innerText(),/Referenz · 2/);
+  assert.match(await view.innerText(),/Vergleich · 8/);
+  await pov.selectOption("mixed");
+  if (process.env.LIXITY_TRACE_LONG !== "1") {
+    assert.deepEqual(await excerpts.allTextContents(), ["Station 0.", "Station 6."]);
+  }
+  await register.selectOption("named:Erinnerung");
+  assert.equal(await values.count(),0);
+  assert.equal(await excerpts.count(),0);
+  assert.match(await view.innerText(),/Keine passenden Sätze/);
+  await pov.selectOption("all");
+  await register.selectOption("all");
+  await context.selectOption("all");
+  await pickers.nth(3).selectOption("20");
+  p.off("request",observe);
+  assert.deepEqual(requests, [], "Range and context changes must use the loaded report");
+}
 
 async function verifyRhythmRanges(p, rhythm, dir) {
   const original = p.viewportSize();
   await rhythm.locator("select").first().selectOption("ranges");
   const view = rhythm.locator(".lt-ranges");
-  const pickers = view.locator("select");
+  const pickers = view.locator("[role=group] select");
   await pickers.nth(3).selectOption("20");
   assert.deepEqual(await pickers.evaluateAll(items=>items.map(e=>e.value)), ["1","5","6","20"]);
   if (process.env.LIXITY_TRACE_LONG !== "1") {
@@ -23,22 +119,11 @@ async function verifyRhythmRanges(p, rhythm, dir) {
   assert.equal(await view.locator("article").count(), 0);
   await pickers.nth(1).selectOption("5");
   assert.equal(await view.locator("article").count(), 6);
+  await verifyRangeFilters(p, rhythm, view, pickers, dir);
   await rhythm.locator("select").nth(1).selectOption("short");
   assert.equal(await pickers.nth(3).inputValue(), "20");
   assert.equal(await view.locator("article").count(), 6);
-  for (const width of [2560,1350,768,320]) {
-    await p.setViewportSize({width,height:820});
-    assert(await view.evaluate(node=>node.scrollWidth <= node.clientWidth+1));
-    assert.deepEqual(await view.locator("label, select, button, .lt-metric").evaluateAll(nodes =>
-      nodes.filter(node=>node.scrollWidth > node.clientWidth+1).map(node=>node.outerHTML.slice(0,120))), []);
-    if (width === 1350 || width === 320) {
-      const height = await view.evaluate(node=>node.scrollHeight + 420);
-      await p.setViewportSize({width,height});
-      await view.evaluate(node=>node.scrollIntoView({block:"center",behavior:"instant"}));
-      await view.screenshot({path:path.join(dir,width+"-rhythm-ranges.png")});
-    }
-  }
-  await p.setViewportSize(original);
+  await verifyRangeLayout(p, view, dir, "ranges");
   const witness = view.locator("article").first();
   const sentence = await witness.locator("blockquote").textContent();
   await witness.locator("button").click();
@@ -49,12 +134,14 @@ async function verifyRhythmRanges(p, rhythm, dir) {
   await pickers.nth(3).selectOption("22");
   const metric = rhythm.locator("select").nth(1);
   for (const [key, cue, context] of [
+    ["unmarked","sagte",/Redebegleitsatz/],
     ["fragment","Ohne",/gebeugte Verbform/],
     ["correction","Besser gesagt",/Selbstkorrektur/],
     ["explanation","weil",/mehrdeutigen Ausdrücken/]
   ]) {
     await metric.selectOption(key);
     assert.match(await view.innerText(),context);
+    assert.match(await view.locator(".lt-metric").innerText(),/Fehlzuordnungen/);
     const disclosure = view.locator("details");
     const summary = disclosure.locator("summary");
     const forms = disclosure.locator("p");
@@ -64,6 +151,7 @@ async function verifyRhythmRanges(p, rhythm, dir) {
     const expressions = (await forms.innerText()).split(" · ");
     assert(expressions.includes(cue.toLowerCase()));
     assert.equal(await summary.innerText(),"Geprüfte Ausdrücke (" + expressions.length + ")");
+    const example = view.locator("article").filter({hasText:cue}).last();
     for (const width of [2560,1350,768,320]) {
       await p.setViewportSize({width,height:820});
       assert(await view.evaluate(node=>node.scrollWidth <= node.clientWidth+1));
@@ -72,11 +160,16 @@ async function verifyRhythmRanges(p, rhythm, dir) {
       if (key === "fragment" && (width === 1350 || width === 320)) {
         await disclosure.screenshot({path:path.join(dir,width+"-rhythm-forms.png")});
       }
+      if (key === "correction" && (width === 1350 || width === 320)) {
+        await example.screenshot({path:path.join(dir,width+"-rhythm-correction.png")});
+      }
     }
     await summary.click();
     assert.equal(await forms.isVisible(),false);
-    const example = view.locator("article").filter({hasText:cue}).last();
-    assert.equal(await example.locator("mark").textContent(),cue);
+    assert.equal(await example.locator("mark").textContent(),key === "unmarked" ? "sagte sie" : cue);
+    if (key === "correction") {
+      assert.equal(await example.locator(".lt-previous-sentence").textContent(), "Ohne Licht.");
+    }
     if (process.env.LIXITY_TRACE_LONG !== "1") assert.match(await view.innerText(),/1 \/ 24 Sätze/);
     const sentence = await example.locator("blockquote").textContent();
     await example.locator("button").click();
@@ -103,6 +196,9 @@ api.create_dossier(root, title="Andere Notizen", body="Ohne Bezug.")
 linked = api.create_dossier(root, title="Der Kutter", body="Die rote Kajüte.")["dossier_id"]
 (root / "lixity.toml").write_text('language="de"\nmanuscript="book.md"\n')
 with (root / "lixity.toml").open("a") as out:
+    out.write('[characters.Lea]\npov_in_chapters=[1,2,3,7,8,23]\n'
+              '[characters.Tom]\npov_in_chapters=[2,8]\n'
+              '[register_profiles.Erinnerung]\n[chapter_registers]\n"1"="Erinnerung"\n"23"="Erinnerung"\n')
     out.write('[terms.Boot]\ndossier_id="' + linked + '"\naliases=["Kutter"]\n')
     out.write('[terms.Truhe]\ndossier_id="' + linked + '"\naliases=["Kiste","Nussschale"]\n'
               '[terms.Kasten]\naliases=["Kiste","Nussschale"]\n'
@@ -110,7 +206,8 @@ with (root / "lixity.toml").open("a") as out:
 from lixity.manuscript_editing import ManuscriptStore
 source = root / "book.md"
 stages = "".join(f"## Etappe {i}\n\nStation {i}.\n\n" for i in range(24))
-stages = stages.replace("Station 20.", "Station 20. Ohne Licht. Besser gesagt, im Dunkeln. Ich blieb, weil es regnete.")
+stages = stages.replace("Station 20.", "Station 20. Ohne Licht. Besser gesagt, im Dunkeln. Ich blieb, sagte sie, weil es regnete.")
+stages = stages.replace("Station 21.", "Station 21. „Der Lotse winkt, weil die Sonne sinkt.“ Lea sagt „komm“. Noch einmal. „Morgen.")
 stages = stages.replace("Station 23.\n\n", "Station 23.\n\nDamals.\n\nDie Boje glänzt.\n\n")
 stages = stages.replace("Station 11.\n\n", "Station 11.\n\nDer Kutter legt an.\n\nEin Ruderboot treibt vorbei.\n\n"
                         "Die Truhe steht neben dem Kasten. Die Kiste kippt.\n\n")
@@ -200,6 +297,7 @@ with LoopbackServer(handler) as server:
     await openTraces();
     await rhythm.locator(".lt-chart").waitFor();
     assert.equal(await rhythm.locator(".lt-chart button").count(),26);
+    await verifyVoiceReview(p, rhythm, dir);
     await verifyRhythmRanges(p, rhythm, dir);
     await rhythm.locator("select").first().selectOption("scenes");
     assert.equal(await rhythm.locator(".lt-chart button").count(),28);
@@ -346,9 +444,10 @@ with LoopbackServer(handler) as server:
     }
     await readEnding.click();
     const mark = p.locator("mark.motif-hit-current").first();
-    await mark.waitFor();
+    // The mark exists before the deferred chapter has settled in the viewport.
+    const arrivedMark = p.locator("mark.motif-hit-current.flash").first();
+    await arrivedMark.waitFor();
     assert.equal(await mark.innerText(),"Schnee");
-    await p.locator("mark.motif-hit-current.flash").first().waitFor();
     assert(await mark.evaluate(e=>e.getBoundingClientRect().top >= readingViewportTop() &&
       e.getBoundingClientRect().bottom <= innerHeight));
     await p.setViewportSize({width:1440,height:900});
@@ -680,7 +779,7 @@ with LoopbackServer(handler) as server:
       await currentRhythm.locator("select").first().selectOption("scenes");
       await currentRhythm.locator(".lt-chart button").last().click();
       await currentRhythm.locator(".lt-detail button").last().click();
-      await mark.waitFor();
+      await arrivedMark.waitFor();
       assert.equal(await mark.innerText(),"Noch ein Satz.");
     }
     await p.reload();
@@ -895,7 +994,25 @@ with LoopbackServer(handler) as server:
     assert.match(await fold.innerText(), /Wiederholung bewusst beibehalten/);
     await p.reload();
     if (await p.locator("#tab-view-analysis").isVisible()) await p.click("#tab-view-analysis");
-    await wind.scrollIntoViewIfNeeded();
+    // The paragraph spans several screens. Finish the layer change and bring
+    // its first line into view before pinning the first echo. A later scroll
+    // intentionally closes the evidence card.
+    const analysis = p.locator("#manuscript-analysis-toggle");
+    if (await analysis.getAttribute("aria-pressed") !== "true") await analysis.click();
+    await p.locator("#style-layer").selectOption("echo");
+    await wind.evaluate(async panel => {
+      panel.scrollIntoView({block:"start",behavior:"instant"});
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await p.waitForFunction(async panel => {
+      const text = panel.querySelector(".ptext-inner > p");
+      const offset = () => text.getBoundingClientRect().top - innerHeight / 2;
+      window.scrollBy({top:offset(),behavior:"instant"});
+      const position = scrollY;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return position === scrollY && Math.abs(offset()) < 2;
+    }, await wind.elementHandle());
     assert(await wind.evaluate(panel => window.LixityAnalysisEvidence.inspectSpan(panel, "echo", 0)));
     const echo = p.locator("#analysis-evidence-card");
     await echo.getByRole("button",{name:"Prüfentscheidung öffnen"}).click();

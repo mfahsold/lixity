@@ -53,6 +53,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     await bridge.setWorkspaceTitle(" A synthetic project ");
     await bridge.setDirtyState({ unsavedEditor: true });
     await bridge.setDirtyState({ source: "research", dirty: true });
+    await bridge.setDirtyState({ source: "voice_review", dirty: true });
     await bridge.setDirtyState({ source: "unsaved_take", dirty: true });
     await bridge.setDirtyState({ unsavedEditor: false });
     const rejectedSource = await bridge.setDirtyState({ source: "unknown", dirty: true }).then(

@@ -14,12 +14,14 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from itertools import accumulate
 from typing import TYPE_CHECKING, Any
 from unicodedata import normalize
 from urllib.parse import urlsplit
+
+from .text_normalization import CountingText, counting_view
 
 if TYPE_CHECKING:
     from .models import CorpusConfig
@@ -557,7 +559,30 @@ def counting_inline_text(text: str) -> str:
     """
     if not any(marker in text for marker in ("\\", "`", "[")):
         return normalize("NFC", strip_inline_markup(text))
-    text = _LINK_DEFINITION.sub(" ", text)
+    return normalize("NFC", strip_inline_markup(_inline_prose(_LINK_DEFINITION.sub(" ", text))))
+
+
+def inline_counting_view(display: str, *, preserve_unicode: bool = False) -> CountingText:
+    """Map countable inline prose to an already emphasis-stripped paragraph.
+
+    Callers verify the result against the count from raw Markdown. Never
+    guess an offset through a link destination, image or inline code.
+    The term matcher needs original Unicode to flag equivalent spellings.
+    """
+    if not any(marker in display for marker in ("\\", "`", "[")):
+        return CountingText(display, len(display)) if preserve_unicode else counting_view(display)
+    offsets: list[int] = []
+    # Keep the original display indices after removing reference definitions.
+    masked = _LINK_DEFINITION.sub(lambda m: " " * len(m[0]), display)
+    prose = _inline_prose(masked, offsets)
+    start = len(prose) - len(prose.lstrip())
+    clean = prose.strip()
+    view = CountingText(clean, len(clean)) if preserve_unicode else counting_view(clean)
+    return replace(view, _offsets=tuple(offsets[start:start + len(clean)]))
+
+
+def _inline_prose(text: str, offsets: list[int] | None = None) -> str:
+    """Use one delimiter pass for counting and for optional reader locations."""
     delimiters = _InlineDelimiters(text)
     pending = [(0, len(text))]
     parts: list[str] = []
@@ -567,12 +592,16 @@ def counting_inline_text(text: str) -> str:
             char = text[index]
             if char == "\\" and index + 1 < limit and text[index + 1] in r"\`*_{}[]()#+-.!":
                 parts.append(text[index + 1])
+                if offsets is not None:
+                    offsets.append(index + 1)
                 index += 2
                 continue
             if char == "`":
                 code = _code_end(text, index, delimiters=delimiters)
                 if code and code[0] <= limit:
                     parts.append(" ")
+                    if offsets is not None:
+                        offsets.append(-1)
                     index = code[0]
                     continue
             if char in "![":
@@ -581,13 +610,17 @@ def counting_inline_text(text: str) -> str:
                     label, _destination, end, image = link
                     if image:
                         parts.append(" ")
+                        if offsets is not None:
+                            offsets.append(-1)
                         index = end
                         continue
                     pending.extend(((end, limit), label))
                     break
             parts.append(char)
+            if offsets is not None:
+                offsets.append(index)
             index += 1
-    return normalize("NFC", strip_inline_markup("".join(parts)))
+    return "".join(parts)
 
 
 def _soft_break_offsets(lines: list[str], hard_breaks: list[bool] | None = None) -> tuple[int, ...]:
