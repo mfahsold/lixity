@@ -5,6 +5,9 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Use smaller images for social link previews on the blog, guides and
+  examples while preserving the original artwork on the pages.
+
 - Highlight possible German and English speech tags outside quotations
   in chapter comparisons. Label heuristic percentages in all seven
   interfaces. Check for resumed predicates after embedded relative

@@ -33,7 +33,13 @@ from lixity.ui.asset_bundle import (
 )
 from lixity.ui.components import FAVICON_DATA_URI, modal_footer, script_json
 from scripts.build_demo_audio import read_reviewed_recording
-from scripts.build_public_site import home_path, home_share_card_alt, home_share_card_path
+from scripts.build_public_site import (
+    PREVIEW_BYTE_LIMIT,
+    home_path,
+    home_share_card_alt,
+    home_share_card_path,
+    preview_path,
+)
 from scripts.example_project import (
     DEMO_MANUSCRIPT,
     DEMO_MANUSCRIPT_DE,
@@ -461,10 +467,11 @@ def _head_metadata(
     escaped = html.escape(description, quote=True)
     escaped_title = html.escape(title, quote=True)
     image_path, image_alt = preview_image or ("screenshots/dashboard-light.png", OG_IMAGE_ALT)
+    image_path = preview_path(image_path)
     image_url = f"{SITE}/{image_path}"
     image_bytes = (ROOT / "docs" / image_path).read_bytes()
-    _require(len(image_bytes) <= 1024 * 1024,
-             f"social preview image must stay under 1 MB for link unfurls: {image_path}")
+    _require(len(image_bytes) <= PREVIEW_BYTE_LIMIT,
+             f"social preview image exceeds {PREVIEW_BYTE_LIMIT} bytes: {image_path}")
     image_header = image_bytes[:24]
     _require(image_header[:8] == b"\x89PNG\r\n\x1a\n", "the preview image must be a PNG")
     width, height = struct.unpack(">II", image_header[16:24])

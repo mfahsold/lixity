@@ -50,10 +50,13 @@ from lixity.ui.render_contracts import DashboardContent, DashboardOptions  # noq
 from scripts.build_public_site import (  # noqa: E402
     BASE,
     HERO_RESPONSIVE_WIDTHS,
+    PREVIEW_BYTE_LIMIT,
+    PREVIEW_SOURCES,
     home_screenshot_paths,
     home_share_card_alt,
     home_share_card_path,
     image_dimensions,
+    preview_path,
     tour_share_url,
 )
 from scripts.example_project import DEMO_MANUSCRIPT, manuscript_title  # noqa: E402
@@ -464,6 +467,45 @@ def sync_screenshot_catalog() -> None:
     rows.extend(f"| {item['question']} | [{item['file']}]({item['file']}) | {item['role']}: {item['caption']} |"
                 for item in images)
     path.write_text(before + start + "\n\n" + "\n".join(rows) + "\n\n" + end + after, encoding="utf-8")
+
+
+def build_link_previews(docs: Path) -> None:
+    """Encode the reviewed originals as indexed PNGs, preserving their dimensions."""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise SystemExit("FFmpeg is required to rebuild link previews.")
+    docs = docs.absolute()
+    destination = docs / "assets/previews"
+    if destination.resolve() != destination:
+        raise ValueError("The link preview directory must not use symlinks")
+    destination.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".previews-", dir=destination) as temporary:
+        rendered = []
+        for relative in PREVIEW_SOURCES:
+            original = docs / relative
+            target = docs / preview_path(relative)
+            if original.resolve() != original or not original.is_file():
+                raise ValueError(f"Expected a regular preview source for {relative}")
+            if target.is_symlink() or (target.exists() and not target.is_file()):
+                raise ValueError(f"Invalid preview destination for {relative}")
+            scratch = Path(temporary) / target.name
+            subprocess.run(  # noqa: S603 -- fixed encoder and reviewed local PNGs
+                [ffmpeg, "-nostdin", "-v", "error", "-i", str(original), "-filter_complex",
+                 "split[art][copy];[copy]palettegen=max_colors=128:reserve_transparent=0[palette];"
+                 "[art][palette]paletteuse=dither=none",
+                 "-frames:v", "1", "-compression_level", "9", "-pix_fmt", "pal8", str(scratch)],
+                check=True, timeout=60,
+            )
+            size = scratch.stat().st_size
+            if size > PREVIEW_BYTE_LIMIT:
+                raise ValueError(f"Link preview exceeds {PREVIEW_BYTE_LIMIT} bytes: {relative}")
+            with original.open("rb") as source, scratch.open("rb") as encoded:
+                if image_dimensions(source.read(24), relative) != image_dimensions(encoded.read(24), scratch.name):
+                    raise ValueError(f"Link preview dimensions changed: {relative}")
+            rendered.append((scratch, target))
+        for scratch, target in rendered:
+            scratch.replace(target)
+            print(target.relative_to(docs), target.stat().st_size)
 
 
 def build_share_cards(source: Path, languages: tuple[str, ...]) -> None:
@@ -945,7 +987,14 @@ def main() -> int:
     parser.add_argument("--outreach-package", type=Path, help="Build one unpublished asset package in a new directory, without recapturing.")
     parser.add_argument("--check-hero-webp", action="store_true", help="Verify the published homepage hero sizes.")
     parser.add_argument("--share-cards", action="store_true", help="Render link preview cards from the current homepage copy and stills.")
+    parser.add_argument("--link-previews", action="store_true", help="Compress reviewed covers and screenshots for link previews.")
     args = parser.parse_args()
+    if args.link_previews:
+        if (args.check_hero_webp or args.share_cards or args.outreach_package or args.only
+                or args.video or args.locale or args.manuscript != "samples/first-look.md"):
+            parser.error("--link-previews only processes the reviewed preview sources")
+        build_link_previews(BASE_DIR / "docs")
+        return 0
     if args.check_hero_webp:
         if args.outreach_package or args.only or args.video or args.locale or args.share_cards or args.manuscript != "samples/first-look.md":
             parser.error("--check-hero-webp checks existing homepage screenshots without recapturing")

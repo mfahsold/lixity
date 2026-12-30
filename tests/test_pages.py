@@ -1167,7 +1167,13 @@ class TestPagesStaging(unittest.TestCase):
                 self.assertFalse(output.exists())
 
     def test_social_sharing_uses_distinct_landscape_previews(self):
-        from scripts.build_public_site import home_share_card_alt, home_share_card_path
+        from scripts.build_public_site import (
+            PREVIEW_BYTE_LIMIT,
+            PREVIEW_SOURCES,
+            home_share_card_alt,
+            home_share_card_path,
+            preview_path,
+        )
         from scripts.public_demos import DEMOS
 
         output = _staged_docs_site()
@@ -1185,47 +1191,47 @@ class TestPagesStaging(unittest.TestCase):
             head = text.split("</head>", 1)[0]
             if relative.startswith("blog/") and 'http-equiv="refresh"' in head:
                 continue  # Retired article signposts are tested separately.
-            links = re.findall(r'<link rel="canonical" href="([^"]*)"', head)
+            # A crawler may read only the opening bytes and never run JavaScript.
+            prefix = (head.encode("utf-8")[:8192].rpartition(b">")[0] + b">").decode("utf-8")
+            page_head = PageHead()
+            page_head.feed(prefix)
+            meta = page_head.meta
+            for key in meta:
+                if key.startswith(("og:", "twitter:")):
+                    attribute = "property" if key.startswith("og:") else "name"
+                    self.assertIn(f'<meta {attribute}="{key}"', prefix, relative)
+            links = [link["href"] for link in page_head.links if link.get("rel") == "canonical"]
             self.assertEqual(len(links), 1, f"{relative}: exactly one canonical")
-            canonical = links[0]
-            og_url = re.findall(r'<meta property="og:url" content="([^"]*)"', head)
-            self.assertEqual(og_url, [canonical], f"{relative}: og:url must match canonical")
-            for prop in ("og:title", "og:description", "og:image"):
-                self.assertIn(f'property="{prop}"', head, f"{relative}: missing {prop}")
-            # Every shareable page uses a large summary card with matching Twitter copy.
-            self.assertIn('<meta name="twitter:card" content="summary_large_image"/>', head,
-                          f"{relative}: twitter card must be large")
-            for prop, name in (("og:title", "twitter:title"), ("og:description", "twitter:description"),
-                               ("og:image", "twitter:image")):
-                og_value = re.search(rf'<meta property="{prop}" content="([^"]*)"', head)
-                tw_value = re.search(rf'<meta name="{name}" content="([^"]*)"', head)
-                self.assertIsNotNone(og_value, f"{relative}: missing {prop}")
-                self.assertIsNotNone(tw_value, f"{relative}: missing {name}")
-                self.assertEqual(tw_value.group(1), og_value.group(1),
-                                 f"{relative}: {name} must match {prop}")
-            og_image = re.search(r'<meta property="og:image" content="([^"]*)"', head).group(1)
-            self.assertTrue(og_image.startswith("https://lixity.de/"), f"{relative}: og:image must be apex")
-            self.assertIn('<meta property="og:image:secure_url" content="' + og_image + '"/>', head,
-                          f"{relative}: missing secure_url")
-            self.assertIn('<meta property="og:image:type" content="image/png"/>', head,
-                          f"{relative}: missing image type")
-            width = int(re.search(r'<meta property="og:image:width" content="(\d+)"', head).group(1))
-            height = int(re.search(r'<meta property="og:image:height" content="(\d+)"', head).group(1))
+            self.assertEqual(meta.get("og:url"), links, relative)
+            self.assertEqual(meta.get("twitter:card"), ["summary_large_image"], relative)
+            for key in ("title", "description", "image", "image:alt"):
+                values = meta.get("og:" + key, [])
+                self.assertEqual(len(values), 1, f"{relative}: expected one early og:{key}")
+                self.assertTrue(values[0].strip(), f"{relative}: empty og:{key}")
+                self.assertEqual(meta.get("twitter:" + key), values, f"{relative}: Twitter {key}")
+            og_image = meta["og:image"][0]
+            self.assertTrue(og_image.startswith(SITE), f"{relative}: og:image must be apex")
+            self.assertEqual(meta.get("og:image:secure_url"), [og_image], relative)
+            self.assertEqual(meta.get("og:image:type"), ["image/png"], relative)
+            image_path = output / og_image.removeprefix(SITE)
+            self.assertTrue(image_path.is_file(), f"{relative}: preview file missing")
+            self.assertLessEqual(image_path.stat().st_size, PREVIEW_BYTE_LIMIT,
+                                 f"{relative}: oversized preview {og_image}")
+            with image_path.open("rb") as stream:
+                header = stream.read(24)
+            self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n", relative)
+            width, height = struct.unpack(">II", header[16:24])
+            self.assertEqual(meta.get("og:image:width"), [str(width)], relative)
+            self.assertEqual(meta.get("og:image:height"), [str(height)], relative)
             self.assertGreaterEqual(width, 1000, f"{relative}: preview too narrow")
             self.assertGreaterEqual(height, 500, f"{relative}: preview too short")
             self.assertGreaterEqual(width, height, f"{relative}: preview must be landscape")
-            alt = re.search(r'<meta property="og:image:alt" content="([^"]*)"', head)
-            self.assertIsNotNone(alt, f"{relative}: missing image alt")
-            self.assertTrue(alt.group(1).strip(), f"{relative}: empty image alt")
+            self.assertLessEqual(width, 4 * height, f"{relative}: preview too wide")
             if language := localized_reports.get(relative):
                 copy = json.loads((Path(__file__).resolve().parents[1] / "docs" / "locales"
                                    / f"{language}.json").read_text(encoding="utf-8"))
                 self.assertEqual(og_image, SITE + home_share_card_path(language))
-                self.assertEqual(html.unescape(alt.group(1)), home_share_card_alt(copy))
-            image_path = output / og_image.removeprefix("https://lixity.de/")
-            self.assertTrue(image_path.is_file(), f"{relative}: preview file missing")
-            self.assertLessEqual(image_path.stat().st_size, 1024 * 1024,
-                                 f"{relative}: preview over 1 MB")
+                self.assertEqual(meta["og:image:alt"], [home_share_card_alt(copy)])
             if relative.startswith("blog/") and relative != "blog/index.html":
                 for prop in ("article:published_time", "article:modified_time",
                              "article:author", "article:section"):
@@ -1235,6 +1241,55 @@ class TestPagesStaging(unittest.TestCase):
         self.assertGreater(checked, 30, "social check must cover published pages")
         # Distinct sections must not all share one fallback image.
         self.assertGreater(len(images), 5, "share previews must vary by page")
+
+        previews = {preview_path(source) for source in PREVIEW_SOURCES}
+        self.assertEqual(len(previews), len(PREVIEW_SOURCES), "preview paths must be unique")
+        self.assertEqual(previews, {path.relative_to(output).as_posix()
+                                    for path in (output / "assets/previews").glob("*.png")})
+        for source in PREVIEW_SOURCES:
+            preview = preview_path(source)
+            self.assertIn(SITE + preview, images, f"unused preview: {preview}")
+            self.assertNotIn(SITE + source, images, f"uncompressed preview: {source}")
+            with (output / source).open("rb") as original, (output / preview).open("rb") as compact:
+                self.assertEqual(original.read(24), compact.read(24), f"PNG dimensions: {preview}")
+
+    def test_preview_encoder_failure_preserves_existing_cards(self):
+        from unittest.mock import patch
+
+        from scripts import make_screenshots
+        from scripts.build_public_site import PREVIEW_BYTE_LIMIT, PREVIEW_SOURCES, preview_path
+
+        with tempfile.TemporaryDirectory() as directory:
+            docs = Path(directory).resolve()
+            sources = PREVIEW_SOURCES[:2]
+            targets = [docs / preview_path(item) for item in sources]
+            png = (_staged_docs_site() / preview_path(sources[0])).read_bytes()
+            for relative, target in zip(sources, targets, strict=True):
+                source = docs / relative
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_bytes(png)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"previous")
+
+            encoded = {target.name: png for target in targets}
+
+            def encode(command, **_kwargs):
+                output = Path(command[-1])
+                output.write_bytes(encoded[output.name])
+
+            with (patch.object(make_screenshots, "PREVIEW_SOURCES", sources),
+                  patch.object(shutil, "which", return_value="ffmpeg"),
+                  patch.object(subprocess, "run", side_effect=encode)):
+                for second, message in ((png + bytes(PREVIEW_BYTE_LIMIT), "exceeds"),
+                                        (png[:16] + struct.pack(">II", 20, 10), "dimensions changed")):
+                    encoded[targets[1].name] = second
+                    with self.assertRaisesRegex(ValueError, message):
+                        make_screenshots.build_link_previews(docs)
+                    self.assertEqual([path.read_bytes() for path in targets], [b"previous"] * 2)
+                encoded[targets[1].name] = png
+                make_screenshots.build_link_previews(docs)
+            self.assertEqual([path.read_bytes() for path in targets], [png] * 2)
+            self.assertCountEqual(targets[0].parent.iterdir(), targets)
 
     def test_only_product_paths_are_published(self):
         with tempfile.TemporaryDirectory() as directory:

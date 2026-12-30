@@ -10,7 +10,7 @@ defines how to regenerate and review the output.
 | Brand mark and icons | `docs/assets/mark.svg` | `docs/assets/brand/mark-{adaptive,dark,mono}.svg`, `icon-*.png`, `icon-512.webp`, `apple-touch-icon.png`, `docs/favicon.ico` | [Brand assets](#brand-assets) |
 | Social and header artwork | `docs/assets/brand/*.svg` banners | Matching `.png` files, website preloads | [Backgrounds and banners](#backgrounds-and-banners) |
 | Homepage link previews | Homepage headlines, canonical brand mark and localized light workspace captures | `docs/assets/brand/share-card-*.png`, Open Graph and Twitter metadata | [Sharing media](#sharing-media) |
-| Article link previews | Reviewed screenshot or cover based on the article’s scene | `docs/assets/brand/`, `docs/assets/writing/`, and the article’s Open Graph and Twitter metadata | [Sharing media](#sharing-media) |
+| Article link previews | Reviewed screenshot or cover based on the article’s scene | Original PNG or a compact copy in `docs/assets/previews/`, linked in the page metadata | [Sharing media](#sharing-media) |
 | Public site layout and controls | Packaged `design-tokens.css` and `components.css`, `docs/assets/site.css`, `docs/assets/home.css`, `docs/templates/` and `docs/locales/` | Shared components, seven localized homepages, standard guide and article controls | [Public site](#public-site) |
 | Public demo editions | [Demo catalog](https://github.com/mfahsold/lixity/blob/main/scripts/public_demos.py) and [sample manuscripts](https://github.com/mfahsold/lixity/blob/main/samples/README.md) | Localized workspace reports and their configured reading assets via `make examples`. The catalog also supplies the demo pages and review dates in the sitemap via `make docs-sync`. | [Demo build](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#rebuild-the-public-examples) |
 | Historical sources and fictional exhibits | `docs/assets/research/`, with provenance for historical images in its [source manifest](assets/research/sources.json) | Native dossier resources, staged demo copies, reviewed guide screenshots and outreach handoffs | [Demo editions](https://github.com/mfahsold/lixity/blob/main/docs/demo/README.md#editions-at-a-glance) |
@@ -79,12 +79,24 @@ cards are the homepages' social link previews. The
 canonical mark, the light product palette and a localized line naming the
 writing task. Pass the art as `illustration` and the localized task as
 `subtitle`. Screenshots and film posters in the articles show the Lixity
-workflows. Keep the image, dimensions and localized description in sync
-across Open Graph, Twitter and BlogPosting metadata. Run `make docs-sync`
-after updating a card, then check the link and preview using
-`make pages-preview`. The card renderer checks the actual artwork scale after
-cropping and rejects inputs that would be upscaled. Some social platforms
-cache preview images.
+workflows. The card renderer checks the actual artwork scale after cropping
+and rejects inputs that would be upscaled.
+
+Keep the social tags in the first 8 KiB of HTML and the linked PNG at or
+below 300,000 bytes. These are local budgets for small, static responses.
+Keep the original image in the article. For larger covers or screenshots,
+add the reviewed source to `PREVIEW_SOURCES` in `scripts/build_public_site.py`
+and run `make link-previews` with FFmpeg. This produces indexed PNGs at the
+original dimensions. Check the lettering and colours before committing.
+Use the same absolute image URL in `og:image`, `og:image:secure_url`,
+`twitter:image` and the structured article image. Match the dimensions and
+localized alternative text. Rebuild the compact copies when the originals
+change, then refresh affected examples and run `make docs-sync` and
+`make docs-check`.
+
+Check the staged pages with `make pages-preview`. After deployment, fetch
+both the published URL and its image. A platform may retain earlier metadata
+or an earlier image in its cache even after both requests succeed.
 
 Run `node scripts/capture_workshop_assets.cjs` to refresh the English
 sentence-rhythm screenshot and explanatory diagram. Both read the same A/B

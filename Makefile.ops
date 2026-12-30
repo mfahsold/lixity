@@ -7,7 +7,7 @@
 # without this file keeps the everyday targets working.
 
 .PHONY: screenshots videos videos-manifest videos-fetch videos-upload
-.PHONY: website-media share-cards video-review examples brand-assets media
+.PHONY: website-media share-cards link-previews video-review examples brand-assets media
 .PHONY: media-check video-review-published help-ops
 
 help-ops: ## Show only the maintainer media operations in this file
@@ -40,6 +40,9 @@ website-media: ## Refresh localized screenshots, share cards and tours from the 
 
 share-cards: ## Render localized link previews from the current homepage copy and screenshots
 	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --share-cards
+
+link-previews: ## Compress reviewed social previews without changing article images (needs FFmpeg)
+	PYTHONPATH=src $(VPY) scripts/make_screenshots.py --link-previews
 
 media-check: ## Verify hero screenshots, media checksums and published English tours
 	$(SCRIPT_PYTHON) scripts/media_assets.py manifest --check --require-local

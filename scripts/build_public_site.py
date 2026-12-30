@@ -37,6 +37,17 @@ ROOT = Path(__file__).resolve().parents[1]
 LANGUAGES = {code: demo.language_name for code, demo in DEMOS.items()}
 OG_LOCALES = {code: demo.open_graph_locale for code, demo in DEMOS.items()}
 BASE = 'https://lixity.de/'
+# Keep lightweight social images separate from the full-size artwork in the page.
+PREVIEW_BYTE_LIMIT = 300_000
+PREVIEW_SOURCES = (
+    'assets/brand/social-preview-1280x640.png',
+    *(f'assets/writing/{subject}-cover-{language}.png'
+      for subject in ('lixity-overview', 'warehouse-4-start', 'warehouse-4-revise',
+                      'warehouse-4-finish', 'warehouse-4-098')
+      for language in ('en', 'de')),
+    *(f'screenshots/dashboard-{view}.png'
+      for view in ('light', 'dark', 'heatmap-de', 'reader-focus-de')),
+)
 TOUR_ANCHOR = 'product-tour-preview'
 TOUR_MEDIA = {
     'tour_landscape_mp4': 'videos/product-tour.mp4',
@@ -311,6 +322,13 @@ def _png_fields(base: Path, role: str, path: str) -> dict[str, str]:
 
 def home_share_card_path(language: str) -> str:
     return f'assets/brand/share-card-{language}.png'
+
+
+def preview_path(source: str) -> str:
+    """Use a compact copy only for reviewed originals that need one."""
+    if source in PREVIEW_SOURCES:
+        return f'assets/previews/{Path(source).name}'
+    return source
 
 
 def home_share_card_alt(locale_fields: dict[str, str]) -> str:

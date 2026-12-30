@@ -33,8 +33,8 @@
   "entrypoint": "index.html",
   "files": {
     "analysis.html": {
-      "byte_length": 10112,
-      "sha256": "1ab4f855064c646f477f026f42509b6c8177202af9c81be371a33ddaa8a5f361"
+      "byte_length": 10128,
+      "sha256": "87aaf985f787832389fa2721594b5a2af01ecb8603aec75fc577a95472c7adc3"
     },
     "assets/analysis.css": {
       "byte_length": 333406,
@@ -61,8 +61,8 @@
       "sha256": "cad6f1f0f01c4049c533258d9365e71f06e8705c3490e629c555d6ebdb009ff8"
     },
     "index.html": {
-      "byte_length": 345084,
-      "sha256": "09a0ac308ebde87c489ae7abd798f9fb2d7bc912935cc91a39a0da697da99c9e"
+      "byte_length": 345100,
+      "sha256": "2da9fcaac32a1a959f03cb9b567e74cb97b7923b6a231f7ed980990332b15664"
     },
     "licenses/Lixity-LICENSE": {
       "byte_length": 34523,

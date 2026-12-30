@@ -749,7 +749,7 @@ Every active blog article in `docs/blog/` must meet this operational contract:
    reading step), and substantive prose (~700–1,400 words for new articles).
 2. **Visible media in the article body:** at least one verified screenshot or
    illustration inside `<main>` (no text-only articles), a visible editorial
-   cover (`.article-hero-cover`, matching `og:image`) for series, overview and
+   cover (`.article-hero-cover`, same artwork as `og:image`) for series, overview and
    release articles, and an embedded captioned walkthrough video (`.article-film`)
    whenever an interactive workflow is available.
 3. **Bilingual parity for new articles:** publish new series, overview and
@@ -790,6 +790,7 @@ proofs staged verbatim by Pages, not account credentials.
 | --- | --- |
 | Website layout, homepage copy, templates or Markdown manuals | `make docs-sync` |
 | Homepage headline, brand mark or workspace still used in link previews | Refresh the underlying asset if needed, run `make share-cards`, then `make docs-sync`. |
+| Large covers and screenshots used in link previews | Run `make link-previews` after updating the originals. Review the [compact PNGs and metadata](docs/ASSETS.md#sharing-media) and refresh any affected examples. |
 | Packaged UI assets or edits that change captured guide examples | `make screenshots`, `make examples`, then `make docs-sync` |
 | Demo editions or localized capture inputs | Build the updated reports with `make examples`, then run `make website-media` to refresh localized images, link previews, full and short tours, and generated pages. Follow the screenshot-first order above when also changing shared UI assets. |
 | Selected image or film | Use the scoped commands and inspect the outputs. [Screenshots](docs/screenshots/README.md) · [Videos](docs/videos/README.md) |
