@@ -630,6 +630,42 @@ class TestPagesStaging(unittest.TestCase):
                 self.assertEqual([link["href"] for link in page.enlarge],
                                  [f"../assets/live-editing/{name}-{language}.webp" for name in figures])
 
+    def test_overview_films_match_the_example_passage_and_language(self):
+        from scripts.build_public_site import image_dimensions
+        from scripts.media_assets import video_asset_sha256
+
+        root = Path(__file__).resolve().parents[1]
+        output = _staged_docs_site()
+        for language, article, demo, reply in (
+            ("en", "what-is-lixity", "demo/report.html#p-21", "it can wait"),
+            ("de", "was-ist-lixity-de", "demo/de/report.html#p-24", "der Karren warten kann"),
+        ):
+            with self.subTest(language=language):
+                markup = (output / "blog" / f"{article}.html").read_text(encoding="utf-8")
+                self.assertIn(f'href="../{demo}"', markup)
+                report, paragraph = demo.split("#")
+                text = (output / report).read_text(encoding="utf-8").split(f'id="{paragraph}"', 1)[1]
+                self.assertIn(reply, text.split("</p>", 1)[0])
+                self.assertIn(reply, markup)
+                page = _EditingArticle()
+                page.feed(markup)
+                page.close()
+                video, = page.videos
+                track, = page.tracks
+                self.assertIn("controls", video)
+                self.assertNotIn("autoplay", video)
+                self.assertIn("default", track)
+                self.assertEqual((track["kind"], track["srclang"]), ("captions", language))
+                stem = f"videos/overview-repetition-{language}"
+                for suffix, link in (("mp4", page.sources[0]), ("webp", video["poster"]), ("vtt", track["src"])):
+                    media = f"{stem}.{suffix}"
+                    self.assertEqual(link, f"../{media}?v={video_asset_sha256(root, media)[:12]}")
+                poster = output / f"{stem}.webp"
+                self.assertEqual(image_dimensions(poster.read_bytes()[:30], poster.name), (1600, 900))
+                captions = (output / f"{stem}.vtt").read_text(encoding="utf-8")
+                self.assertIn("--> 00:00:40.000", captions)
+                self.assertIn('id="walkthrough"', markup)
+
     def test_blog_articles_meet_editorial_media_chrome_and_substance_guards(self):
         root = Path(__file__).resolve().parents[1]
         blog = root / "docs" / "blog"

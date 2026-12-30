@@ -5,6 +5,11 @@ Changes in development and the current release. Earlier entries are in the
 
 ## [Unreleased]
 
+- Follow the third use of a phrase in the English and German Lixity
+  overviews. Try the shorter reply, inspect two chapter comparisons and
+  follow a saved decision into a chapter overview. The captioned films
+  end inside a reading copy of chapter three.
+
 - Use smaller images for social link previews on the blog, guides and
   examples while preserving the original artwork on the pages.
 

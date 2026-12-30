@@ -206,7 +206,7 @@
   </url>
   <url>
     <loc>https://lixity.de/blog/index.html</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
   </url>
   <url>
     <loc>https://lixity.de/blog/edit-with-your-editor.html</loc>
@@ -290,26 +290,26 @@
   </url>
   <url>
     <loc>https://lixity.de/blog/what-is-lixity.html</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <video:video>
-      <video:thumbnail_loc>https://lixity.de/videos/product-tour.webp</video:thumbnail_loc>
-      <video:title>Lixity product tour</video:title>
-      <video:description>An 83-second walkthrough from a marked passage to its linked research source, a draft comparison and a shared reading copy.</video:description>
-      <video:content_loc>https://lixity.de/videos/product-tour.mp4</video:content_loc>
-      <video:duration>83</video:duration>
-      <video:publication_date>2026-12-23</video:publication_date>
+      <video:thumbnail_loc>https://lixity.de/videos/overview-repetition-en.webp</video:thumbnail_loc>
+      <video:title>Why Hansen repeats the line</video:title>
+      <video:description>Mark a deliberate repetition, find the reason in the chapter overview and open a reading copy of chapter three without the private note.</video:description>
+      <video:content_loc>https://lixity.de/videos/overview-repetition-en.mp4</video:content_loc>
+      <video:duration>40</video:duration>
+      <video:publication_date>2026-12-30</video:publication_date>
     </video:video>
   </url>
   <url>
     <loc>https://lixity.de/blog/was-ist-lixity-de.html</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <video:video>
-      <video:thumbnail_loc>https://lixity.de/videos/product-tour-de.webp</video:thumbnail_loc>
-      <video:title>Lixity-Produktrundgang auf Deutsch</video:title>
-      <video:description>Ein kurzer Rundgang von einer markierten Textstelle über den verknüpften Beleg und den Fassungsvergleich bis zur Lesefassung.</video:description>
-      <video:content_loc>https://lixity.de/videos/product-tour-de.mp4</video:content_loc>
-      <video:duration>50</video:duration>
-      <video:publication_date>2026-12-23</video:publication_date>
+      <video:thumbnail_loc>https://lixity.de/videos/overview-repetition-de.webp</video:thumbnail_loc>
+      <video:title>Warum Hansen den Satz wiederholt</video:title>
+      <video:description>In Lixity eine Wiederholung markieren, die Begründung im Kapitelüberblick nachlesen und Kapitel drei als Lesekopie ohne die Notiz öffnen.</video:description>
+      <video:content_loc>https://lixity.de/videos/overview-repetition-de.mp4</video:content_loc>
+      <video:duration>40</video:duration>
+      <video:publication_date>2026-12-30</video:publication_date>
     </video:video>
   </url>
   <url>

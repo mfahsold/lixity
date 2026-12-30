@@ -129,6 +129,29 @@ Raw takes, editable FilmCraft sequences and review frames for this series are
 local under `.artifacts/filmcraft/writing-series/`. Publish reviewed MP4s using
 the [media asset delivery workflow](#release-asset-storage).
 
+### Why Hansen repeats the line
+
+The [English overview](../blog/what-is-lixity.html) and
+[German overview](../blog/was-ist-lixity-de.html) use separate captures of
+chapter three in writable Warehouse 4 projects. The development build shows
+the selection menu, saved decision and chapter overview. Keep the exercise
+linked to Hansen's reply in the matching read-only example.
+
+| Time | Picture and check |
+| --- | --- |
+| 0–6 s | Select the third reply, including the speech tag. |
+| 6–12 s | Open the author decision and choose to keep the repetition. |
+| 12–20 s | Type a reason, confirm local storage and save. Check the dialog bounds again when the confirmation appears. |
+| 20–27 s | Reload the workspace. Open chapter three's overview and check the reason and exact quotation. |
+| 27–33 s | Select only chapter three in the reading website dialog. |
+| 33–40 s | Open the unpacked ZIP. Confirm the three replies, original chapter number, absence of the private reason and unchanged source bytes. |
+
+Use the `overview-repetition-en` and `overview-repetition-de` MP4, WebP
+poster and WebVTT sets. Both silent 1600 × 900 films run at 25 fps. Use
+`make media-check` to decode all 1,000 frames per film. Check the written
+walkthrough, disclosures and the 2.6 s poster against the selected language.
+Keep portrait excerpts under the local `docs/videos/social/` path.
+
 ### Editing a chapter together
 
 `live-editing-en` and `live-editing-de` show the author and an editor deciding
