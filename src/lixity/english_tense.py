@@ -8,7 +8,7 @@ establish the time of an event, the speaker, or the intended narrative tense.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from itertools import pairwise
 from typing import NamedTuple
 
@@ -254,6 +254,26 @@ def _auxiliary_head(words: list[str], parts: list[bool], index: int, question: b
            or words[head + 1] == "to" or words[head + 1] in _PREPOSITIONS)):
         word = "is" if passive else "has"
     return word, head
+
+
+def combined_english_hits(
+    text: str, paragraph_hits: Mapping[str, tuple[int, int]],
+) -> tuple[int, int] | None:
+    """Reuse exact counting text only across independent English segments.
+
+    A blank line always terminates a segment. The only state carried between
+    segments is an infinitive list with a single comma in the intervening
+    whitespace. That comma must touch an edge of a part (possibly a part
+    consisting solely of the comma). Rescan the whole chapter in that case.
+    """
+    present = past = 0
+    for part in text.split("\n\n"):
+        hits = paragraph_hits.get(part)
+        if hits is None or part.rstrip().endswith(",") or part.lstrip().startswith(","):
+            return None
+        present += hits[0]
+        past += hits[1]
+    return present, past
 
 
 def english_spans(

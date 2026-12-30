@@ -9,10 +9,10 @@ retain the finite auxiliary where available.
 
 import re
 from bisect import bisect_right
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from .english_tense import english_spans
+from .english_tense import combined_english_hits, english_spans
 from .language import ResolvedLanguage, compile_pattern
 from .language_data import (
     DUTCH_SUBJECT_PAST,
@@ -271,8 +271,24 @@ class TenseMatcher:
                 constructions.append(best)
         return constructions
 
-    def count(self, text: str, *, quotation: QuotationAnalysis | None = None) -> tuple[int, int]:
+    @property
+    def english_defaults(self) -> bool:
+        """Whether the English profile uses its unmodified lexical patterns."""
+        return self._english and self._protect_finite_forms
+
+    @property
+    def reusable_paragraph_counts(self) -> bool:
+        return self.english_defaults and self._model is None
+
+    def count(
+        self, text: str, *, quotation: QuotationAnalysis | None = None,
+        _paragraph_hits: Mapping[str, tuple[int, int]] | None = None,
+    ) -> tuple[int, int]:
         """Return present/past counts, preserving custom capture/zero-width cues."""
+        if _paragraph_hits and self.reusable_paragraph_counts:
+            hits = combined_english_hits(text, _paragraph_hits)
+            if hits is not None:
+                return hits
         present, past = self.spans(text, quotation=quotation)
         return len(present), len(past)
 

@@ -1,7 +1,12 @@
 """Synthetic English minimal pairs for the default lexical matcher."""
 
+from itertools import product
+from unittest.mock import patch
+
 import pytest
 
+from lixity.analyzer import CorpusAnalyzer
+from lixity.english_tense import english_spans
 from lixity.language import resolve_language
 from lixity.models import CorpusConfig
 from lixity.pipeline import analyze_document
@@ -13,6 +18,51 @@ from lixity.tense import TenseMatcher
 def english():
     config = CorpusConfig(language="en")
     return TenseMatcher(config, resolve_language(config))
+
+
+def test_chapter_hits_match_whole_text_across_blank_lines(english):
+    left = ("To walk", "I want to sleep", "She'd", "They were", "Have they", "I waited", "“I am”")
+    right = ("wait.", "and walk.", "gone?", "been here.", "asked.", "I am.", "He left.")
+    joins = ("\n\n", ",\n\n", "\n\n,", "  , \n\n ", "\n\n,\n\n", "\n\n \n\n", "?\n\n", ".\n\n“")
+    for before, join, after in product(left, joins, right):
+        text = before + join + after
+        parts = {s: english.count(s) for s in text.split("\n\n")}
+        assert english.count(text, _paragraph_hits=parts) == english.count(text), text
+    # A comma really can change the count, even across a blank line.
+    assert english.count("wait.") == (1, 0)
+    assert english.count("To walk,\n\nwait.") == (0, 0)
+
+
+def test_document_reuses_exact_english_counting_text_only():
+    config = CorpusConfig(language="en")
+    text = (
+        "## One\n\n[She walked.](https://example.org)\n\nHe waits.\n\nHe waits.\n\n"
+        "## Two\n\nTo walk,\n\nwait.\n\n"
+        "## Three\n\nI am here.\n\n> He left."
+    )
+    expected = CorpusAnalyzer(config).analyze_text(text)
+    with patch("lixity.tense.english_spans", wraps=english_spans) as scan:
+        analysis = analyze_document(text, config, FingerprintThresholds(), include_evidence=True)
+    assert analysis.metrics == expected
+    chapters_scanned = [call.args[0] for call in scan.call_args_list if "\n\n" in call.args[0]]
+    assert chapters_scanned == ["To walk,\n\nwait.", "I am here.\n\nHe left."]
+
+
+@pytest.mark.parametrize(("config", "reusable"), [
+    (CorpusConfig(language="en"), True),
+    (CorpusConfig(language="en", tense_model="en_test"), False),
+    (CorpusConfig(language="en", praeteritum_regex="moved"), False),
+    (CorpusConfig(language="auto"), False),
+    (CorpusConfig(language="de"), False),
+])
+def test_only_collect_composable_tense_counts(config, reusable):
+    assert CorpusAnalyzer(config).reusable_paragraph_tense is reusable
+
+
+def test_custom_patterns_may_match_across_paragraphs():
+    config = CorpusConfig(language="en", praesens_regex=r"red\s+door", praeteritum_regex=r"never")
+    matcher = TenseMatcher(config, resolve_language(config))
+    assert matcher.count("red\n\ndoor", _paragraph_hits={"red": (0, 0), "door": (0, 0)}) == (1, 0)
 
 
 @pytest.mark.parametrize(("expanded", "contracted", "expected"), [

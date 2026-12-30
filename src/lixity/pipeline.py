@@ -151,12 +151,14 @@ def profile_document(
     _reader_sources: dict[int, ReaderEvidenceSource] | None = None,
     _reader_metadata: dict[int, dict[str, Any]] | None = None,
     _reader_trends: list[dict[str, int]] | None = None,
+    _paragraph_hits: dict[str, tuple[int, int]] | None = None,
 ) -> tuple[list[ParagraphProfile], list[ChapterProfile]]:
     profile_thresholds = ProfileThresholds(flag_min_severity=thresholds.flag_min_severity)
     return ParagraphProfiler(config, thresholds=profile_thresholds, sample_text=text).profile_blocks(
         _blocks if _blocks is not None else parse_markdown_blocks(text, config, _quote_lines=True),
         evidence=evidence, include_reader_details=include_reader_details, projection=_projection,
         reader_sources=_reader_sources, reader_metadata=_reader_metadata, reader_trends=_reader_trends,
+        _paragraph_hits=_paragraph_hits,
     )
 
 
@@ -193,7 +195,7 @@ def analyze_document(
         analyzer = CorpusAnalyzer(config, sample_text=text)
         projection = project_quotations(blocks, config, analyzer.lang)
         chapter_projections = _ChapterProjections(text, config, analyzer.lang)
-        metrics = analyzer.analyze_text(text, projection=projection, _read_chapter=chapter_projections.prose)
+        paragraph_hits: dict[str, tuple[int, int]] | None = {} if analyzer.reusable_paragraph_tense else None
         reader_sources: dict[int, ReaderEvidenceSource] | None = {} if _defer_reader_evidence else None
         reader_metadata: dict[int, dict[str, Any]] | None = {} if _defer_reader_evidence else None
         evidence: dict[int, ParagraphEvidence] | None = {} if include_evidence or _defer_reader_evidence else None
@@ -202,6 +204,10 @@ def analyze_document(
             text, config, thresholds, evidence=evidence, include_reader_details=include_evidence or _defer_reader_evidence,
             _blocks=blocks, _projection=projection, _reader_sources=reader_sources, _reader_metadata=reader_metadata,
             _reader_trends=trends if evidence is not None else None,
+            _paragraph_hits=paragraph_hits,
+        )
+        metrics = analyzer.analyze_text(
+            text, projection=projection, _read_chapter=chapter_projections.prose, _paragraph_hits=paragraph_hits,
         )
         fingerprint = fingerprint_document(
             text, config, thresholds, metrics, _chapter_projections=chapter_projections,

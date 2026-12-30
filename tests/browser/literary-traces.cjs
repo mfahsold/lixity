@@ -48,13 +48,36 @@ async function verifyRhythmRanges(p, rhythm, dir) {
   assert(await witness.locator("button").evaluate(button=>button === document.activeElement));
   await pickers.nth(3).selectOption("22");
   const metric = rhythm.locator("select").nth(1);
-  for (const [key, cue] of [["fragment","Ohne"],["correction","Besser gesagt"],["explanation","weil"]]) {
+  for (const [key, cue, context] of [
+    ["fragment","Ohne",/gebeugte Verbform/],
+    ["correction","Besser gesagt",/Selbstkorrektur/],
+    ["explanation","weil",/mehrdeutigen Ausdrücken/]
+  ]) {
     await metric.selectOption(key);
+    assert.match(await view.innerText(),context);
+    const disclosure = view.locator("details");
+    const summary = disclosure.locator("summary");
+    const forms = disclosure.locator("p");
+    assert.equal(await forms.isVisible(),false);
+    await summary.press("Enter");
+    await forms.waitFor();
+    const expressions = (await forms.innerText()).split(" · ");
+    assert(expressions.includes(cue.toLowerCase()));
+    assert.equal(await summary.innerText(),"Geprüfte Ausdrücke (" + expressions.length + ")");
+    for (const width of [2560,1350,768,320]) {
+      await p.setViewportSize({width,height:820});
+      assert(await view.evaluate(node=>node.scrollWidth <= node.clientWidth+1));
+      assert.deepEqual(await view.locator("summary, .ctl-note").evaluateAll(nodes =>
+        nodes.filter(node=>node.scrollWidth > node.clientWidth).map(node=>node.textContent)),[]);
+      if (key === "fragment" && (width === 1350 || width === 320)) {
+        await disclosure.screenshot({path:path.join(dir,width+"-rhythm-forms.png")});
+      }
+    }
+    await summary.click();
+    assert.equal(await forms.isVisible(),false);
     const example = view.locator("article").filter({hasText:cue}).last();
     assert.equal(await example.locator("mark").textContent(),cue);
     if (process.env.LIXITY_TRACE_LONG !== "1") assert.match(await view.innerText(),/1 \/ 24 Sätze/);
-    await p.setViewportSize({width:320,height:820});
-    assert(await view.evaluate(node=>node.scrollWidth <= node.clientWidth+1));
     const sentence = await example.locator("blockquote").textContent();
     await example.locator("button").click();
     await p.locator("mark.motif-hit-current").first().waitFor();

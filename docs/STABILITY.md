@@ -1414,13 +1414,24 @@ Quoted text can include titles and thoughts. A marker can also be a homograph.
 Literal variant searches may match inside longer words. Automatic lists and
 sample excerpts are bounded. Open the full passage to check context.
 
-The chapter range cues are reading prompts with no validated accuracy
-estimate. “Wait.” can be a complete imperative. “After we left.” and
-“After we left, she called.” illustrate how the length cut changes which
-forms appear. A speaker saying “I mean” can be insisting on a claim.
-“Because” can introduce a quoted excuse. Dialogue and narration both
-count. Missing spans, spelling variants, punctuation within a phrase and
-implicit explanations can all change the results. Lists differ by language.
+Chapter range cues are reading prompts. German and English candidate
+phrases exclude one-word imperatives like “Wait.” and one-word ellipses
+alike. An unrecognized verb can make a sentence look incomplete. Tense
+settings, unfamiliar names, relative clauses and sentence boundaries
+affect the result. A speaker saying “I mean” can be insisting on a claim.
+An unmarked correction can be missed entirely. “Since” can refer to time.
+A purpose clause need not explain a narrator's reasoning. Both dialogue
+and narration contribute. Compare results only under the same
+`range_cue_method`, language profile and settings.
+
+The [evaluation protocol](https://github.com/mfahsold/lixity/blob/main/tests/fixtures/voice_cues/README.md)
+separates known regression examples, synthetic challenges and selected
+passages from two novels. AI judgments and deliberately balanced cases
+cannot establish how often an author will encounter a false alarm.
+English literary self-corrections lack agreed positive cases in this
+selection. Independent human annotations across authors and genres
+are still needed.
+
 Use ranges within the same edition and inspect the counts, especially when
 one range is short or coverage differs. A larger share alone cannot
 establish a change of voice. The first, middle and last examples describe

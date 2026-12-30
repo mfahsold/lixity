@@ -10,7 +10,10 @@ Changes in development and the current release. Earlier entries are in the
 - Compare earlier text, check linked translations and preview a single term
   exclusion from a selection. Show an author's choice beside a repeated word.
 - Compare possible fragments, self-corrections and explanation cues in two
-  chapter ranges. Each count links to examples and names its matching rule.
+  chapter ranges. German and English use local context to filter ambiguous
+  forms. Inspect examples and expand the matching expressions in the reader.
+- Reuse English paragraph tense counts for matching chapter text when
+  the paragraph boundaries preserve the analysis.
 - Restore a cut sentence and discover the earlier note in the seven localized
   homepage exercises. Include the research summary in exported reading demos.
 

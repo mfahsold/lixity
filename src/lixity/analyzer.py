@@ -11,7 +11,7 @@ import os
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from .diversity import (
@@ -446,6 +446,7 @@ class CorpusAnalyzer:
 
     def _chapter_metrics(
         self, num: int, title: str, body: str, lw_min: int, *, projection: QuotedProse | None = None,
+        paragraph_hits: Mapping[str, tuple[int, int]] | None = None,
     ) -> tuple[ChapterMetrics | None, list[str]]:
         """Per-chapter metrics (style features, uncertainty, tense, JSD input)."""
         prose = projection or quoted_prose(body, self.config, language=self.lang, chapter_body=True)
@@ -470,7 +471,9 @@ class CorpusAnalyzer:
             for m_name, m_re in self._compiled_motifs.items()
         }
         c_fil, c_sensory_cnt, c_nominal_cnt, c_adjective_cnt = self._count_cue_tokens(cl_b)
-        dominance = dominance_from_hits(*self._tense.count(cl_b, quotation=prose.analysis))
+        dominance = dominance_from_hits(*self._tense.count(
+            cl_b, quotation=prose.analysis, _paragraph_hits=paragraph_hits,
+        ))
 
         c_passive_cnt = len(self._passive_re.findall(cl_b))
         c_modal_cnt = sum(1 for t in c_lower if t in self._modals)
@@ -559,15 +562,22 @@ class CorpusAnalyzer:
         lix = stats.asl + (long_words / n_tokens) * 100.0
         return _Readability(syllables, long_words, asw, flesch, variant, lix)
 
+    @property
+    def reusable_paragraph_tense(self) -> bool:
+        """Only collect paragraph counts for a known, composable tense profile."""
+        return not self._detect_per_input and self._tense.reusable_paragraph_counts
+
     def _corpus_chapters(
         self, main_text: str, freqs: Counter[str], n_tokens: int, lw_min: int,
         read_chapter: Callable[[str], QuotedProse] | None,
+        paragraph_hits: Mapping[str, tuple[int, int]] | None,
     ) -> list[ChapterMetrics]:
         """Measure each chapter against the same manuscript vocabulary."""
         chapters: list[ChapterMetrics] = []
         for number, title, body in split_chapters(main_text, self._chapter_config):
             chapter, c_lower = self._chapter_metrics(
                 number, title, body, lw_min, projection=read_chapter(body) if read_chapter else None,
+                paragraph_hits=paragraph_hits,
             )
             if chapter is None:
                 # Preserve structural chapter identity when its old visible
@@ -585,6 +595,7 @@ class CorpusAnalyzer:
     def analyze_text(
         self, full_text: str, *, projection: QuotedProse | None = None,
         _read_chapter: Callable[[str], QuotedProse] | None = None,
+        _paragraph_hits: Mapping[str, tuple[int, int]] | None = None,
     ) -> CorpusMetrics:
         """Analyze prose, retaining separate legacy whitespace counts for the source."""
         if self._detect_per_input:
@@ -611,7 +622,7 @@ class CorpusAnalyzer:
         dialog_words = sum(prose.quoted_counts(self._word_re))
         total_paras, avg_para_len, single_line_paras = self._paragraph_stats(prose.parts)
         filter_cnt, sensory_cnt, nominal_cnt, adjective_cnt = self._count_cue_tokens(prose_main)
-        chapters = self._corpus_chapters(main_text, freqs, n_tokens, lw_min, _read_chapter)
+        chapters = self._corpus_chapters(main_text, freqs, n_tokens, lw_min, _read_chapter, _paragraph_hits)
 
         metrics = CorpusMetrics(
             raw_words=len(cleaned_full.split()),

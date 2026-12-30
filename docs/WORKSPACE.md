@@ -404,10 +404,12 @@ all its counted sentences and offers up to three examples to read in context.
 The examples illustrate the measure. They cannot establish a change of voice.
 
 Try **Possible fragments**, **Self-correction cues** and **Explanation cues**
-to compare literal forms in sentences that can be mapped to the manuscript.
-Check the displayed forms and follow a highlighted expression on each side.
-For example, “Wait.” can be a complete imperative despite matching the
-single-word rule. See [the sampling method](METHODS.md#comparing-two-chapter-ranges).
+to compare passages that can be located in the manuscript. For German
+and English, expand **Expressions checked** to see the forms behind each
+contextual rule. “The last train.” can appear as a possible fragment.
+“Wait.” is excluded along with other single words. Open a highlighted
+passage on each side and decide whether the difference matters.
+See [the sampling method](METHODS.md#comparing-two-chapter-ranges).
 
 The [development workspace](USAGE.md#literary-traces-in-the-local-workspace)
 lets you compare sampled motifs and closing echoes, explore variable phrases,

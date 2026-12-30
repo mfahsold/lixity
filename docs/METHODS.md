@@ -2185,17 +2185,33 @@ sentences in the range and multiply by 100. Show coverage when some
 sentences could not be located. A missing denominator leaves the comparison
 unavailable. The same sentence can contribute once to each separate cue.
 
-| Cue | Rule applied within a mapped sentence |
-| --- | --- |
-| Possible fragment | A single alphabetic word ending with a full stop, or two to four counted words starting with a listed form such as “without” or “ohne”. Leading punctuation is allowed. |
-| Self-correction | At least one listed phrase such as “or rather” or “besser gesagt”. |
-| Explanation | At least one listed connective or phrase such as “because” or “mit anderen Worten”. |
+For German and English manuscripts, `context/1` checks the following
+patterns. These are reading cues. A match does not establish a syntactic
+analysis or the intent of a speaker.
 
-The manuscript profile selects the literal lists for German, English,
-French, Spanish, Italian, Portuguese or Dutch. The generic profile supplies
-no lists. The interface displays the active list. Match case-insensitively
-at Unicode word boundaries in NFC text with whitespace between phrase
-words. Highlight the first matching expression and link the original
+| Cue | Evidence and limits |
+| --- | --- |
+| Possible fragment | A sentence of 2–16 counted words opens with a listed form, optionally after punctuation and up to three particles. Look for a phrase with no detected predicate in its main group. Check the existing present and past spans, additional pronouns and modal forms, and local word endings. A trailing relative clause with no further comma can have its own verb. One-word utterances are excluded, including genuine ellipses. |
+| Self-correction | An explicit reformulation such as “or rather”, or a context-dependent marker. For example, an isolated “no” or “nein” needs surrounding text and punctuation on both sides. Repeated denials are excluded. “I mean” can follow a break, precede punctuation or signal a contrast such as “the other”. |
+| Explanation | Explicit reason, consequence, purpose or clarifying restatement. Check ambiguous forms in context. For example, “denn” needs a clause boundary and “since” needs a plausible following subject without certain temporal or perfect cues to its left. |
+
+For correction and explanation cues, inspect at most 96 characters on
+either side within the sentence. Skip a quoted expression on its own
+and common mentions such as “the word because”. A whole quoted sentence
+can still contain a cue. The distinction between
+[ellipses and other utterances](https://grammis.ids-mannheim.de/sgt/2257)
+and the [causal use of since](https://dictionary.cambridge.org/grammar/british-grammar/as-because-or-since)
+illustrate why a word count or connective alone can mislead.
+
+French, Spanish, Italian, Portuguese and Dutch use `literal/1`. A possible
+fragment is a single alphabetic word ending with a full stop or two to
+four words starting with a listed form. The other cues require a listed
+expression. The generic profile supplies no cues.
+
+The interface shows the active expressions for the manuscript language.
+Match them case-insensitively at Unicode word boundaries in NFC text
+with whitespace between phrase words. Highlight the first qualifying
+expression and link the original
 sentence using its displayed code-point offsets. Keep up to three examples
 per chapter at evenly spaced positions including the ends. For each range
 show up to three from that ordered sample, taking the first, middle and

@@ -434,6 +434,7 @@ class ParagraphProfiler:
         reader_sources: dict[int, ReaderEvidenceSource] | None = None,
         reader_metadata: dict[int, dict[str, Any]] | None = None,
         reader_trends: list[dict[str, int]] | None = None,
+        _paragraph_hits: dict[str, tuple[int, int]] | None = None,
     ) -> tuple[list[ParagraphProfile], list[ChapterProfile]]:
         """Builds paragraph and chapter profiles from semantic blocks (with line anchors)."""
         paragraphs: list[ParagraphProfile] = []
@@ -446,10 +447,7 @@ class ParagraphProfiler:
         chapter_function_words = 0
         prev_dominant: str | None = None
         previous_sequence = _Sequence()
-        english_priority = (
-            self.lang.key == "en" and self.config.praesens_regex is None
-            and self.config.praeteritum_regex is None
-        )
+        english_priority = self._tense.english_defaults
 
         def close_chapter() -> None:
             if chapter is None or not chapter_paragraphs:
@@ -494,6 +492,8 @@ class ParagraphProfiler:
             constructions: Constructions | None = {} if evidence is not None else None
             tense_spans = self._tense.spans(clean, observation=observation, constructions=constructions)
             present, past = len(tense_spans[0]), len(tense_spans[1])
+            if _paragraph_hits is not None:
+                _paragraph_hits[clean] = present, past
             if reader_trends is not None:
                 row, previous_words = self._matcher.trend_counts(counts, previous_words)
                 reader_trends.append(dict(row, present=present, past=past))

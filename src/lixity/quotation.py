@@ -93,6 +93,11 @@ _ENGLISH_ELISIONS = frozenset({"tis", "twas", "twere", "em", "cause", "bout", "r
 _LINE_BREAKS = frozenset("\r\n\v\f\x1c\x1d\x1e\x85\u2028\u2029")
 
 
+def quotation_pair(opening: str, closing: str, language: str) -> bool:
+    """Check a local pair of delimiters with the same conventions as dialogue recognition."""
+    return _PAIRS.get(language, _GENERIC_PAIRS).get(opening) == closing
+
+
 @cache
 def _markers(language: str) -> re.Pattern[str]:
     pairs = _PAIRS.get(language, _GENERIC_PAIRS)

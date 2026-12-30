@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from typing import Any, TypeVar
@@ -16,13 +15,13 @@ from .manuscript_editing import ManuscriptStore
 from .models import CorpusConfig
 from .paragraph_evidence import LayerEvidence, ParagraphEvidence
 from .pipeline import profile_document, resolve_document_config
+from .range_cues import RangeCues
 from .research.repository import ResearchConflictError
 from .revision_passages import revision_passages
 from .scenes import scene_report
 from .style_fingerprint import FingerprintThresholds
 from .style_profile import ChapterProfile, ParagraphProfile
 from .terms import derive_manuscript_term_occurrences, parse_terms
-from .text_normalization import counting_view
 from .trace_reviews import (
     ApprovalChoice,
     Choice,
@@ -45,44 +44,6 @@ MARKER_KINDS = ("filter", "sensory", "modal")
 Hit = tuple[int, int, int]
 Index = dict[str, list[Hit]]
 _Example = TypeVar("_Example")
-
-# Literal lists are also the legend shown for the manuscript's resolved language.
-_RANGE_FORMS = {
-    "de": (("über", "unter", "ohne", "mit", "vor", "nach", "hinter", "zwischen"),
-           ("besser gesagt", "genauer gesagt", "ich meine", "ich meinte", "stimmt so nicht",
-            "stimmt so auch nicht", "ich korrigiere mich"),
-           ("weil", "nämlich", "deshalb", "deswegen", "das heißt", "mit anderen Worten")),
-    "en": (("about", "under", "without", "with", "before", "after", "behind", "between"),
-           ("or rather", "more precisely", "I mean", "I meant", "let me rephrase", "I take that back"),
-           ("because", "that is why", "the reason is", "in other words", "therefore")),
-    "fr": (("sous", "sans", "avec", "avant", "après", "derrière", "entre"),
-           ("ou plutôt", "plus précisément", "je veux dire", "je me corrige"),
-           ("parce que", "puisque", "autrement dit", "c’est pourquoi", "c'est pourquoi")),
-    "es": (("sobre", "bajo", "sin", "con", "antes", "después", "detrás", "entre"),
-           ("o mejor dicho", "mejor dicho", "más precisamente", "quiero decir", "me corrijo"),
-           ("porque", "puesto que", "por eso", "es decir", "en otras palabras")),
-    "it": (("sotto", "senza", "con", "prima", "dopo", "dietro", "tra", "fra"),
-           ("o meglio", "più precisamente", "voglio dire", "mi correggo"),
-           ("perché", "poiché", "per questo motivo", "in altre parole", "cioè")),
-    "pt": (("sobre", "sob", "sem", "com", "antes", "depois", "atrás", "entre"),
-           ("ou melhor", "mais precisamente", "quero dizer", "retifico"),
-           ("porque", "por isso", "pois", "ou seja", "em outras palavras")),
-    "nl": (("over", "onder", "zonder", "met", "voor", "na", "achter", "tussen"),
-           ("of liever", "beter gezegd", "ik bedoel", "ik bedoelde"),
-           ("omdat", "daarom", "namelijk", "met andere woorden", "dat wil zeggen")),
-}
-_RANGE_KEYS = ("fragment", "correction", "explanation")
-_SINGLE_WORD = re.compile(r"""^\W*?([^\W\d_]+)\.[”’"'»«“)\]]*\s*$""")
-
-
-def _range_patterns(forms: dict[str, tuple[str, ...]]) -> dict[str, re.Pattern[str]]:
-    patterns = {}
-    for key, phrases in forms.items():
-        alternatives = "|".join(r"\s+".join(map(re.escape, phrase.split())) for phrase in phrases)
-        prefix = r"^\W*" if key == "fragment" else ""
-        patterns[key] = compile_pattern(prefix + rf"\b({alternatives})\b")
-    return patterns
-
 
 def _metrics(text: str, config: CorpusConfig) -> dict[str, Any]:
     metrics = CorpusAnalyzer(config, sample_text=text).analyze_text(text)
@@ -256,15 +217,15 @@ def _markers(paragraphs: list[ParagraphProfile], evidence: dict[int, ParagraphEv
 
 def _rhythm_chapters(
     paragraphs: list[ParagraphProfile], chapters: list[ChapterProfile], trends: list[dict[str, int]],
-    evidence: dict[int, ParagraphEvidence], short_limit: int, forms: dict[str, tuple[str, ...]],
+    evidence: dict[int, ParagraphEvidence], short_limit: int, cues: RangeCues,
 ) -> list[dict[str, Any]]:
     """Keep exact counts for pooling and a bounded sample of mapped sentence spans."""
-    patterns = _range_patterns(forms)
     totals: dict[int, Counter[str]] = defaultdict(Counter)
     examples: dict[int, dict[str, list[tuple[int, ...]]]] = defaultdict(lambda: defaultdict(list))
     for index, (paragraph, row) in enumerate(zip(paragraphs, trends, strict=True)):
         totals[paragraph.chapter_num].update(row)
         samples = examples[paragraph.chapter_num]
+        verbs = cues.predicate_positions(evidence[index])
         for span in evidence[index]["layers"]["asl"]["spans"]:
             if not (words := span.get("words")):
                 continue
@@ -273,14 +234,8 @@ def _rhythm_chapters(
             samples["asl"].append(hit)
             if words <= short_limit:
                 samples["short"].append(hit)
-            sentence = counting_view(paragraph.text[start:end])
-            for key, pattern in patterns.items():
-                if key == "fragment" and words > 4:
-                    continue
-                rule = _SINGLE_WORD if key == "fragment" and words == 1 else pattern
-                match = rule.search(sentence.text)
-                if match is not None and (cue := sentence.source_span(*match.span(1))) is not None:
-                    samples[key].append((*hit, start + cue[0], start + cue[1]))
+            for key, left, right in cues.find(paragraph.text, start, end, words, verbs):
+                samples[key].append((*hit, left, right))
     result = []
     for chapter in chapters:
         counts = totals[chapter.num]
@@ -292,8 +247,8 @@ def _rhythm_chapters(
             "short": 100 * counts["short"] / sentences if sentences else None,
             "sentences": sentences, "sentence_words": counts["sentenceWords"], "short_sentences": counts["short"],
             "mapped_sentences": len(samples["asl"]),
-            "cue_counts": {key: len(samples[key]) for key in patterns},
-            "examples": {key: _sample(samples[key], 3) for key in ("asl", "short", *patterns)},
+            "cue_counts": {key: len(samples[key]) for key in cues.forms},
+            "examples": {key: _sample(samples[key], 3) for key in ("asl", "short", *cues.forms)},
         })
     return result
 
@@ -429,13 +384,14 @@ def literary_traces(store: ManuscriptStore, expected: str, base: str | None = No
     paragraphs, chapters = profile_document(
         text, config, FingerprintThresholds(), evidence=evidence, include_reader_details=True, _reader_trends=trends)
     last = chapters[-1].num if chapters else None
-    forms = dict(zip(_RANGE_KEYS, _RANGE_FORMS[language.key], strict=True)) if language.key in _RANGE_FORMS else {}
+    cues = RangeCues.for_language(language)
     result.update(
         metrics=_metrics(text, config),
         reviews=review_data(store, paragraphs, digest, matches_scope=_saved_marker_matcher(paragraphs, evidence)),
         revisions=[row for row in reversed(revisions) if row["revision"] != digest],
-        chapters=_rhythm_chapters(paragraphs, chapters, trends, evidence, config.short_sentence_max, forms),
-        range_cues=forms,
+        chapters=_rhythm_chapters(paragraphs, chapters, trends, evidence, config.short_sentence_max, cues),
+        range_cues=cues.forms,
+        range_cue_method=cues.method,
         short_sentence_max=config.short_sentence_max,
         positions=[p.chapter_num for p in paragraphs],
         scenes=_scene_rows(text, config, store.project_config.get("scene_analysis"), paragraphs),

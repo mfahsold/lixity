@@ -656,7 +656,12 @@
       }
       const forms = data.range_cues?.[metric.value];
       const cue = forms && metric.value;
-      if (cue) {
+      if (cue && data.range_cue_method === "context/1") {
+        add(result, "p", label("context_" + cue), "ctl-note");
+        const disclosure = add(result, "details", null, "panel-disclosure");
+        add(disclosure, "summary", label("cue_forms") + " (" + number(forms.length) + ")");
+        add(disclosure, "p", forms.join(" · "), "ctl-note");
+      } else if (cue) {
         const rule = cue === "fragment" ? "trace_fragment_rule" : "trace_cue_rule";
         add(result, "p", uiFormat(rule,{forms:forms.join(" · ")}), "ctl-note");
       }

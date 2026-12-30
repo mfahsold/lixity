@@ -1816,8 +1816,12 @@ Current chapter rows include `sentences`, `sentence_words`, `short_sentences`
 and up to three `examples` per measure (`asl`, `short`). Each example gives
 paragraph index, start, end and word count. The report's `short_sentence_max`
 is the limit for that edition.
-The optional `range_cues` object lists literal forms for `fragment`,
-`correction` and `explanation`. It is empty for the generic profile. Pool
+The optional `range_cues` object lists candidate forms for `fragment`,
+`correction` and `explanation`. The optional `range_cue_method` identifies
+`context/1` for German and English, `literal/1` for the other five language
+profiles and `unavailable` for the generic profile with empty lists.
+Reports without the field used literal matching where lists were present.
+Recompute both sides under the same rules before comparing them. Pool
 chapter `cue_counts` by key and divide by the sum of `mapped_sentences`
 for these three measures. A zero denominator means unavailable. Their
 `examples` append the cue's start and end within the displayed paragraph
