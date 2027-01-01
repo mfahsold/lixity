@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=84.1.0"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -48,23 +48,23 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "pydantic>=2.4.0",
-    "rich>=13.0.0",
+    "pydantic>=2.14.4",
+    "rich>=15.0.0",
     "tomli>=2.0.1; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]
-langextract = ["langextract==1.7.2"]
-linguistics = ["spacy>=3.8,<3.9"]
-linguistics-stanza = ["stanza>=1.15,<1.16"]
+langextract = ["langextract==1.7.3"]
+linguistics = ["spacy>=3.8.21,<3.9"]
+linguistics-stanza = ["stanza>=1.15.1,<1.16"]
 dev = [
     "pip-audit>=2.10.1; python_version >= '3.11'",
-    "build>=1.2",
-    "mypy>=1.8",
-    "numpy>=1.24",
-    "pytest>=8.0",
-    "pytest-xdist>=3.6",
-    "ruff==0.17.6",
+    "build>=1.6.1",
+    "mypy>=2.5.0",
+    "numpy>=2.2.6",
+    "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
+    "ruff==0.17.8",
 ]
 
 [project.urls]
